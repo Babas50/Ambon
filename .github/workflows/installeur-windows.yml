@@ -1,0 +1,39 @@
+# Construit l'installeur Windows (.exe) d'Ambon sur une machine Windows de GitHub.
+# - À chaque modification de main et de chaque pull request : l'installeur est joint à l'exécution (onglet Actions).
+# - À chaque étiquette de version (v0.2.0...) : l'installeur est publié dans une version (onglet Releases).
+name: Installeur Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installeur:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ambon-installeur-windows
+          path: out/*.exe
+          if-no-files-found: error
+      - name: Publier la version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/*.exe --title "Ambon ${GITHUB_REF_NAME}" \
+            --notes "Installeur Windows d'Ambon. Non signé : Windows SmartScreen affichera un avertissement (Informations complémentaires, puis Exécuter quand même)."

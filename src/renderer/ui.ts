@@ -1,0 +1,141 @@
+// Petits outils d'interface partagés par les écrans.
+
+export const $ = <T extends HTMLElement>(sel: string, racine: ParentNode = document) => racine.querySelector<T>(sel)!;
+
+type Enfant = Node | string | null | undefined | false;
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...enfants: (Enfant | Enfant[])[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
+    else if (k === 'class') el.className = String(v);
+    else if (k in el && typeof v !== 'string') (el as unknown as Record<string, unknown>)[k] = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const e of enfants.flat()) if (e !== null && e !== undefined && e !== false) el.append(e);
+  return el;
+}
+
+export const SVG_PUPITRE = `<svg width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 4v14M27 9h10"/><path d="M8 24c8-4 16-3 24 2 8-5 16-6 24-2v12c-8-4-16-3-24 2-8-5-16-6-24-2z"/><path d="M32 26v12"/><path d="M32 40v18M22 60h20"/></svg>`;
+
+let compteur = 0;
+export function champ(libelle: string, controle: HTMLElement) {
+  const id = `champ_${++compteur}`;
+  controle.id = id;
+  return h('div', { class: 'champ' }, h('label', { for: id }, libelle), controle);
+}
+
+export function entree(valeur: string, attrs: Record<string, unknown> = {}) {
+  const i = h('input', { type: 'text', ...attrs }) as HTMLInputElement;
+  i.value = valeur;
+  return i;
+}
+
+export function zoneTexte(valeur: string, attrs: Record<string, unknown> = {}) {
+  const t = h('textarea', { spellcheck: 'true', lang: 'fr', ...attrs }) as HTMLTextAreaElement;
+  t.value = valeur;
+  return t;
+}
+
+export function liste(options: readonly (readonly [string, string])[], valeur: string, attrs: Record<string, unknown> = {}) {
+  const s = h('select', attrs) as HTMLSelectElement;
+  options.forEach(([v, t]) => s.appendChild(h('option', { value: v, selected: v === valeur }, t)));
+  return s;
+}
+
+/** Cases à cocher pour une liste de valeurs (moments, temps liturgiques...). */
+export function cases(libelle: string, valeurs: readonly string[], coches: string[], surChange: (v: string[]) => void) {
+  const choisies = new Set(coches);
+  return h(
+    'fieldset',
+    { class: 'cases' },
+    h('legend', {}, libelle),
+    ...valeurs.map((v) => {
+      const c = h('input', { type: 'checkbox', checked: choisies.has(v) }) as HTMLInputElement;
+      c.addEventListener('change', () => {
+        if (c.checked) choisies.add(v);
+        else choisies.delete(v);
+        surChange(valeurs.filter((x) => choisies.has(x)));
+      });
+      return h('label', {}, c, v);
+    }),
+  );
+}
+
+export interface BoutonModale {
+  texte: string;
+  principal?: boolean;
+  danger?: boolean;
+  /** Retourner false garde la fenêtre ouverte (saisie à corriger). */
+  action: () => void | boolean | Promise<void | boolean>;
+}
+
+export function modale(titre: string, contenu: (Node | string)[], boutons: BoutonModale[], large = false) {
+  const fond = h('div', { class: 'modale-fond' });
+  const fermer = () => {
+    fond.remove();
+    document.removeEventListener('keydown', echap);
+  };
+  const echap = (e: KeyboardEvent) => e.key === 'Escape' && fermer();
+  document.addEventListener('keydown', echap);
+  const boite = h(
+    'div',
+    { class: `modale${large ? ' large' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': titre },
+    h('h2', {}, titre),
+    ...contenu,
+    h(
+      'div',
+      { class: 'pied' },
+      ...boutons.map((b) =>
+        h(
+          'button',
+          {
+            class: b.principal ? 'principal' : b.danger ? 'danger' : '',
+            onclick: async () => {
+              if ((await b.action()) !== false) fermer();
+            },
+          },
+          b.texte,
+        ),
+      ),
+    ),
+  );
+  fond.appendChild(boite);
+  document.body.appendChild(fond);
+  (boite.querySelector('input, textarea, button.principal') as HTMLElement | null)?.focus();
+  return fermer;
+}
+
+export function confirmer(titre: string, message: string, bouton = 'Confirmer'): Promise<boolean> {
+  return new Promise((ok) =>
+    modale(titre, [h('p', {}, message)], [
+      { texte: 'Annuler', action: () => ok(false) },
+      { texte: bouton, principal: true, action: () => ok(true) },
+    ]),
+  );
+}
+
+export function informer(titre: string, message: string) {
+  modale(titre, [h('p', {}, message)], [{ texte: 'Fermer', principal: true, action: () => undefined }]);
+}
+
+export function dateLisible(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export function telecharger(nom: string, contenu: string, type = 'application/json') {
+  const a = h('a', { href: URL.createObjectURL(new Blob([contenu], { type })), download: nom });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function choisirFichier(accept: string): Promise<File | null> {
+  return new Promise((ok) => {
+    const input = h('input', { type: 'file', accept }) as HTMLInputElement;
+    input.addEventListener('change', () => ok(input.files?.[0] ?? null));
+    input.click();
+  });
+}

@@ -3,11 +3,40 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
+import { BaseAmbon } from './bdd';
 
 const DPI_PNG = 300;
 const A5_PX = { largeur: Math.round((148 / 25.4) * 96), hauteur: Math.round((210 / 25.4) * 96) };
 
 let fenetre: BrowserWindow | null = null;
+let base: BaseAmbon | null = null;
+
+function bdd(): BaseAmbon {
+  if (!base) base = new BaseAmbon(process.env.AMBON_BASE ?? path.join(app.getPath('userData'), 'ambon.sqlite'));
+  return base;
+}
+
+ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
+ipcMain.handle('bdd:enregistrer', (_e, c: string, fiche: { id: string }) => bdd().enregistrer(c, fiche));
+ipcMain.handle('bdd:supprimer', (_e, c: string, id: string) => bdd().supprimer(c, id));
+ipcMain.handle('bdd:emplacement', () => bdd().chemin);
+ipcMain.handle('bdd:sauvegarder', async () => {
+  const date = new Date().toISOString().slice(0, 10);
+  const nom = `Ambon sauvegarde ${date}.sqlite`;
+  const destination = process.env.AMBON_EXPORT_AUTO
+    ? path.join(process.env.AMBON_EXPORT_AUTO, nom)
+    : (
+        await dialog.showSaveDialog(fenetre!, {
+          title: 'Sauvegarder toutes les bibliothèques',
+          defaultPath: nom,
+          filters: [{ name: 'Sauvegarde Ambon', extensions: ['sqlite'] }],
+        })
+      ).filePath;
+  if (!destination) return null;
+  await fs.rm(destination, { force: true });
+  bdd().sauvegarderVers(destination);
+  return destination;
+});
 
 function creerFenetre() {
   fenetre = new BrowserWindow({
@@ -17,6 +46,7 @@ function creerFenetre() {
     minHeight: 700,
     title: 'Ambon',
     backgroundColor: '#eef0f3',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -106,5 +136,7 @@ app.whenReady().then(() => {
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && creerFenetre());
 });
 app.on('window-all-closed', () => {
+  base?.fermer();
+  base = null;
   if (process.platform !== 'darwin') app.quit();
 });

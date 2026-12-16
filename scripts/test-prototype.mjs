@@ -138,6 +138,27 @@ try {
     await page.screenshot({ path: path.join(sortie, '06-huit-pages.png') });
   }
 
+  // 4 ter. Logo de la paroisse : import d'un fichier, placement en haut à gauche du titre.
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.locator('.planche .bloc[data-bloc-id="b_titre"]').click();
+  const choix = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /logo de la paroisse/ }).click();
+  await (await choix).setFiles(path.resolve('scripts/fixtures/logo-test.png'));
+  await page.locator('.modale button.principal').click();
+  await page.waitForTimeout(300);
+  const logo = await page.evaluate(() => {
+    const t = window.__ambon.livret().blocs[0];
+    const el = document.querySelector('.planche .bloc[data-bloc-id="b_titre"] img.flottant-gauche');
+    const r = el?.getBoundingClientRect();
+    const titre = document.querySelector('.planche .titre-livret')?.getBoundingClientRect();
+    const bloc = document.querySelector('.planche .bloc[data-bloc-id="b_titre"]')?.getBoundingClientRect();
+    const logoId = t.images[0]?.imageId ?? '';
+    return { position: t.images[0]?.position, perso: logoId.startsWith('perso_'), aGauche: !!r && !!titre && !!bloc && r.left - bloc.left < 3 && Math.abs(r.top - titre.top) < 40 };
+  });
+  verifier(logo.position === 'gauche' && logo.perso && logo.aGauche, `logo de la paroisse en haut à gauche du titre (${JSON.stringify(logo)})`);
+  await page.screenshot({ path: path.join(sortie, '07-logo-paroisse.png') });
+
   // 5. Exports : on revient au livret de démonstration d'origine (4 pages).
   await page.goto(url);
   await page.waitForSelector('body[data-pret="1"]');

@@ -1,5 +1,9 @@
 # Architecture d'Ambon
 
+## Installation
+
+Installeur NSIS (`Ambon-installation-x.y.z.exe`) construit par GitHub Actions sur Windows. Non signé pour l'instant : SmartScreen avertit au premier lancement.
+
 ## Choix de la pile (validé le 16/12/2026)
 
 Electron + TypeScript. Raison : l'écran, le PDF et le PNG sont produits par le même moteur (Chromium). Ce qu'on voit dans l'éditeur est exactement ce qui s'imprime, y compris l'habillage du texte autour des images en colonnes, qui était le risque principal.
@@ -10,7 +14,8 @@ Contreparties acceptées : installeur d'environ 100 Mo, mémoire plus élevée q
 
 ```
 src/main/            Processus principal Electron
-  main.ts            Fenêtre, export PDF (printToPDF), export PNG 300 dpi (capture DevTools)
+  main.ts            Fenêtre, export PDF (printToPDF), export PNG 300 dpi (capture DevTools), accès à la base
+  bdd.ts             Base SQLite (node:sqlite intégré à Electron) : une table par bibliothèque, sauvegarde VACUUM INTO
   preload.ts         Pont minimal exposé à l'interface (window.ambon)
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, statut des droits, réglages
@@ -21,7 +26,10 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   export/sortie.ts   Préparation des sorties, contrôles avant export, allègement des images
   editor/glisser.ts  Glisser-déposer avec zones aimantées
   library/images.ts  Bibliothèque d'images et métadonnées de droits
-  main.ts            Éditeur (prototype)
+  main.ts            Coquille : en-tête, navigation entre les écrans
+  ui.ts              Outils d'interface (éléments, fenêtres, champs)
+  donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
+  ecrans/            Livrets, éditeur, chants, textes, images, paroisses, écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -42,14 +50,20 @@ Pour N pages (multiple de 4), la feuille s porte au recto [N − 2s | 1 + 2s] et
 
 Encart A5 (hypothèse à confirmer) : placé au centre du livret dans l'ordre de lecture, imprimé en deux exemplaires sur une feuille A4 à couper.
 
+## Données
+
+- Fichier `ambon.sqlite` dans le profil Windows de l'utilisateur (`%APPDATA%\Ambon`). Une table par bibliothèque ; chaque fiche est un document JSON. Les images importées sont dans la base : un seul fichier à sauvegarder.
+- Module `node:sqlite` fourni par Electron : aucune dépendance native à recompiler.
+- Recherche : en mémoire, sans accents ni majuscules. Les bibliothèques d'une paroisse (quelques milliers de fiches) tiennent largement en mémoire. Si elles grossissent beaucoup, la base permet de passer à l'index plein texte FTS5 (`remove_diacritics`, testé).
+- Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
+
 ## Prochaines étapes prévues
 
-1. Stockage SQLite (better-sqlite3) : bibliothèques chants, textes, images, paroisses, livrets ; recherche sans accents ni majuscules (FTS5, `remove_diacritics`).
-2. Écrans Livrets, Chants, Textes, Images, Paroisses selon les maquettes.
-3. Import : Word (mammoth), PDF (pdf.js), JPEG et PDF scannés (Tesseract hors ligne), avec relecture.
-4. Module AELF : présent dans le code, désactivé tant que le droit n'est pas obtenu.
-5. Sauvegarde de toutes les bibliothèques en un clic (archive zip), version gros caractères.
-6. Installeur signé.
+1. Restauration d'une sauvegarde depuis l'application.
+2. Import : Word (mammoth), PDF (pdf.js), JPEG et PDF scannés (Tesseract hors ligne), avec relecture.
+3. Module AELF : bouton présent, désactivé (`AELF_ACTIVE` dans `ecrans/textes.ts`) tant que le droit n'est pas obtenu.
+4. Version gros caractères.
+5. Installeur signé.
 
 ## Points de vigilance
 
