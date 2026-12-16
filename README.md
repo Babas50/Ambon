@@ -23,6 +23,8 @@ Pas encore faits : bibliothèques (chants, textes, paroisses, livrets) en base S
 
 Prérequis : Node.js 22 ou plus récent.
 
+Sous Windows, si PowerShell refuse `npm` (« l'exécution de scripts est désactivée sur ce système »), tapez `npm.cmd` à la place : `npm.cmd install`, `npm.cmd run demo`. Autre solution : utiliser l'invite de commandes (cmd) au lieu de PowerShell.
+
 ```bash
 npm install
 npm start          # compile et ouvre l'application
