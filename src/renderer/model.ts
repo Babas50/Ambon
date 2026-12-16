@@ -43,6 +43,8 @@ export interface Bloc {
   /** Chant : auteurs et cote, imprimés automatiquement sous le chant. */
   auteurs?: string;
   cote?: string;
+  /** Fiche de bibliothèque d'où vient le contenu (historique d'utilisation des chants). */
+  origine?: { collection: 'chants' | 'textes'; id: string };
 }
 
 export interface ReglagesMiseEnPage {

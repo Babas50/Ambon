@@ -26,6 +26,7 @@ const CLE_PERSO = 'ambon.images.perso';
 
 // Le manifeste est intégré à la compilation : pas de fetch(), qui ne fonctionne pas en file:// sous Electron.
 import manifeste from '../../../public/bibliotheque/images/manifest.json';
+import { charger, enregistrer, supprimer } from '../donnees/depot';
 
 let cache: Map<string, ImageBibliotheque> | null = null;
 
@@ -33,32 +34,32 @@ export async function chargerBibliotheque(): Promise<Map<string, ImageBibliotheq
   if (cache) return cache;
   const donnees = manifeste as { images: ImageBibliotheque[] };
   cache = new Map(donnees.images.map((i) => [i.id, i]));
-  for (const i of lirePerso()) cache.set(i.id, i);
+  // Reprise des images importées avec le premier prototype (stockage local du navigateur).
+  const ancien = localStorage.getItem(CLE_PERSO);
+  if (ancien) {
+    try {
+      for (const i of JSON.parse(ancien) as ImageBibliotheque[]) await enregistrer('images', { ...i, perso: true });
+    } catch {
+      /* ignoré */
+    }
+    localStorage.removeItem(CLE_PERSO);
+  }
+  for (const i of await charger('images')) cache.set(i.id, { ...i, perso: true });
   return cache;
 }
 
-function lirePerso(): ImageBibliotheque[] {
-  try {
-    return JSON.parse(localStorage.getItem(CLE_PERSO) ?? '[]') as ImageBibliotheque[];
-  } catch {
-    return [];
-  }
-}
-
 /** Ajoute ou remplace des images personnelles (import, ou ouverture d'un livret qui les contient). */
-export function enregistrerImagesPerso(biblio: Map<string, ImageBibliotheque>, images: ImageBibliotheque[]) {
-  const perso = new Map(lirePerso().map((i) => [i.id, i]));
+export async function enregistrerImagesPerso(biblio: Map<string, ImageBibliotheque>, images: ImageBibliotheque[]) {
   for (const i of images) {
     const img = { ...i, perso: true };
-    perso.set(img.id, img);
     biblio.set(img.id, img);
+    await enregistrer('images', img);
   }
-  localStorage.setItem(CLE_PERSO, JSON.stringify([...perso.values()]));
 }
 
-export function supprimerImagePerso(biblio: Map<string, ImageBibliotheque>, id: string) {
-  localStorage.setItem(CLE_PERSO, JSON.stringify(lirePerso().filter((i) => i.id !== id)));
+export async function supprimerImagePerso(biblio: Map<string, ImageBibliotheque>, id: string) {
   biblio.delete(id);
+  await supprimer('images', id);
 }
 
 export function urlImage(img: ImageBibliotheque): string {

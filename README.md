@@ -4,9 +4,19 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : prototype du risque principal
+## État : version 0.2
 
-Ce premier jalon éprouve ce qui pouvait faire échouer le projet :
+**Bibliothèques** (base SQLite locale, un seul fichier) :
+
+- Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
+- Chants : paroles (refrain et couplets), auteurs, cote, moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
+- Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ; import AELF prévu mais désactivé ;
+- Images : fonds Ambon et images importées, filtres par thème, usage, orientation, licence ;
+- Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
+- partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, enregistrement en variante ou en remplacement, import et export avec détection des doublons ;
+- « Sauvegarder tout » : copie de toutes les bibliothèques en un clic.
+
+**Éditeur** :
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
 - images glissées et aimantées : gauche, droite, centre entre les colonnes, au-dessus, en dessous, filigrane à opacité réglable ;
@@ -18,7 +28,7 @@ Ce premier jalon éprouve ce qui pouvait faire échouer le projet :
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 
-Pas encore faits : bibliothèques (chants, textes, paroisses, livrets) en base SQLite, import Word/PDF/JPEG, module AELF (prévu, désactivé), installeur signé.
+Pas encore faits : import Word/PDF/JPEG avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
 
 ## Lancer
 
@@ -37,7 +47,8 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 
 ```bash
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
-npm run test:electron   # vraie application Electron : PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
+npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
+npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
 ```
 
 Les fichiers produits sont dans `test-output/`.
