@@ -1,0 +1,111 @@
+/* Typographie et géométrie du livret : partagées par l'aperçu, la mesure et l'export. */
+
+.page {
+  position: relative;
+  width: 148mm;
+  height: 210mm;
+  box-sizing: border-box;
+  padding: 11mm;
+  background: #fff;
+  color: #111;
+  font-family: 'EB Garamond', Garamond, Georgia, serif;
+  overflow: hidden;
+}
+.page-contenu,
+.hote-mesure {
+  font-family: 'EB Garamond', Garamond, Georgia, serif;
+  color: #111;
+  line-height: 1.28;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.page-contenu { width: 126mm; height: 188mm; display: flow-root; }
+.hote-mesure {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  contain: layout style;
+}
+.pied-page {
+  position: absolute;
+  left: 11mm;
+  right: 11mm;
+  bottom: 4mm;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 8pt;
+  color: #444;
+  text-align: center;
+}
+.credits { font-size: 6.5pt; color: #555; margin-top: 1mm; }
+
+.bloc { position: relative; display: flow-root; }
+.bloc > *:not(.filigrane) { position: relative; z-index: 1; }
+.filigrane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.filigrane img { object-fit: contain; flex: none; }
+
+.titre-livret {
+  font-size: 2em;
+  font-weight: 600;
+  margin: 0 0 0.15em;
+  line-height: 1.1;
+  text-align: center;
+}
+.sous-titre { text-align: center; font-style: italic; font-size: 1.15em; margin-bottom: 0.3em; }
+.titre-bloc {
+  font-size: 1.15em;
+  font-weight: 700;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+  margin: 0 0 calc(0.35em * var(--espace, 1));
+  color: #7a1f1f;
+}
+.titre-suite { font-size: 0.85em; font-style: italic; color: #666; margin-bottom: 0.2em; }
+
+.corps p {
+  margin: 0 0 calc(0.45em * var(--espace, 1));
+  white-space: pre-line;
+  text-align: left;
+}
+.corps p:last-child { margin-bottom: 0; }
+.colonne { display: flow-root; min-width: 0; }
+.colonnes-2 { position: relative; display: flex; align-items: flex-start; gap: 5mm; }
+.colonnes-2 > .colonne { flex: 1 1 0; }
+
+.image-bloc { display: block; object-fit: contain; }
+.flottant-gauche { float: left; margin: 0.3em 2.5mm 1mm 0; }
+.flottant-droite { float: right; margin: 0.3em 0 1mm 2.5mm; }
+.image-centre { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; }
+.figure-dessus { display: flex; justify-content: center; margin-bottom: calc(2mm * var(--espace, 1)); }
+.figure-dessous { display: flex; justify-content: center; margin-top: calc(2mm * var(--espace, 1)); }
+
+.mention-chant { font-size: 0.75em; font-style: italic; color: #555; margin-top: 0.4em; text-align: right; }
+.mention-chant.manquant { color: #b3261e; }
+
+/* Mode impression : seul #impression est visible. */
+#impression { display: none; }
+body.mode-impression > *:not(#impression) { display: none !important; }
+body.mode-impression { margin: 0; background: #fff; }
+body.mode-impression #impression { display: block; }
+.feuille-a4 {
+  width: 297mm;
+  height: 210mm;
+  display: flex;
+  overflow: hidden;
+  break-after: page;
+}
+.feuille-a4 .page { flex: none; }
+#impression[data-type='pdf-leger'] .page,
+#impression[data-type='png'] .page { break-after: page; }
+@media print {
+  .mention-chant.manquant { display: none; }
+}

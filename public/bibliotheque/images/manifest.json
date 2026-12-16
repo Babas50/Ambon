@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "id": "croix-glorieuse",
+      "titre": "Croix glorieuse",
+      "fichier": "croix-glorieuse.svg",
+      "theme": [
+        "croix",
+        "Pâques",
+        "temps ordinaire"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "colombe",
+      "titre": "Colombe",
+      "fichier": "colombe.svg",
+      "theme": [
+        "Esprit Saint",
+        "Pentecôte",
+        "baptême",
+        "confirmation"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "epi-de-ble",
+      "titre": "Épi de blé",
+      "fichier": "epi-de-ble.svg",
+      "theme": [
+        "eucharistie",
+        "moisson",
+        "communion"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "cierge",
+      "titre": "Cierge",
+      "fichier": "cierge.svg",
+      "theme": [
+        "lumière",
+        "Pâques",
+        "baptême",
+        "défunts"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "chrisme",
+      "titre": "Chrisme alpha oméga",
+      "fichier": "chrisme.svg",
+      "theme": [
+        "Christ",
+        "Pâques"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "ichthus",
+      "titre": "Poisson (ichthus)",
+      "fichier": "ichthus.svg",
+      "theme": [
+        "Christ",
+        "symbole ancien"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.5714,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "calice-hostie",
+      "titre": "Calice et hostie",
+      "fichier": "calice-hostie.svg",
+      "theme": [
+        "eucharistie",
+        "communion",
+        "Jeudi saint"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "grappe-raisin",
+      "titre": "Grappe de raisin",
+      "fichier": "grappe-raisin.svg",
+      "theme": [
+        "eucharistie",
+        "vigne"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "etoile",
+      "titre": "Étoile",
+      "fichier": "etoile.svg",
+      "theme": [
+        "Noël",
+        "Épiphanie"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "couronne-avent",
+      "titre": "Couronne de l’Avent",
+      "fichier": "couronne-avent.svg",
+      "theme": [
+        "Avent"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "livre-ouvert",
+      "titre": "Livre ouvert",
+      "fichier": "livre-ouvert.svg",
+      "theme": [
+        "Parole",
+        "lectures",
+        "Évangile"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "coquille",
+      "titre": "Coquille et eau",
+      "fichier": "coquille.svg",
+      "theme": [
+        "baptême"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "alliances",
+      "titre": "Alliances et croix",
+      "fichier": "alliances.svg",
+      "theme": [
+        "mariage"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "rameau-olivier",
+      "titre": "Rameau d’olivier",
+      "fichier": "rameau-olivier.svg",
+      "theme": [
+        "paix",
+        "Rameaux"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-croix",
+      "titre": "Croix (filigrane)",
+      "fichier": "filigrane-croix.svg",
+      "theme": [
+        "croix"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-chrisme",
+      "titre": "Chrisme (filigrane)",
+      "fichier": "filigrane-chrisme.svg",
+      "theme": [
+        "Christ",
+        "Pâques"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-colombe",
+      "titre": "Colombe (filigrane)",
+      "fichier": "filigrane-colombe.svg",
+      "theme": [
+        "Esprit Saint",
+        "Pentecôte"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-epis",
+      "titre": "Trois épis (filigrane)",
+      "fichier": "filigrane-epis.svg",
+      "theme": [
+        "eucharistie",
+        "moisson"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-rosace",
+      "titre": "Rosace (filigrane)",
+      "fichier": "filigrane-rosace.svg",
+      "theme": [
+        "décor"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "filigrane-ichthus",
+      "titre": "Poisson (filigrane)",
+      "fichier": "filigrane-ichthus.svg",
+      "theme": [
+        "Christ"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.5714,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "separateur-fleuron",
+      "titre": "Séparateur fleuron",
+      "fichier": "separateur-fleuron.svg",
+      "theme": [
+        "décor"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 10.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "separateur-epis",
+      "titre": "Séparateur épis",
+      "fichier": "separateur-epis.svg",
+      "theme": [
+        "décor",
+        "eucharistie"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 7.5,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "separateur-croix",
+      "titre": "Séparateur croix",
+      "fichier": "separateur-croix.svg",
+      "theme": [
+        "décor",
+        "croix"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 10.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "statutDroits": "libre",
+      "dateAjout": "2026-12-16"
+    }
+  ]
+}

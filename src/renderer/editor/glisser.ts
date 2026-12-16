@@ -1,0 +1,146 @@
+// Glisser-déposer d'images avec positions aimantées.
+// L'image se dépose sur un bloc de l'aperçu ; la zone la plus proche s'allume pendant le glissement.
+
+import type { PositionImage } from '../model';
+
+export type SourceGlisser = { type: 'bloc'; blocId: string; imageBlocId: string; url: string } | { type: 'biblio'; imageId: string; url: string };
+
+export interface Depot {
+  blocId: string;
+  position: PositionImage;
+}
+
+interface Zone {
+  position: PositionImage;
+  libelle: string;
+  aire: string;
+}
+
+function zonesPour(colonnes: number): { gabarit: string; lignes: string; zones: Zone[] } {
+  const base: Zone[] = [
+    { position: 'dessus', libelle: 'Au-dessus', aire: 'h' },
+    { position: 'gauche', libelle: 'Gauche', aire: 'g' },
+    { position: 'droite', libelle: 'Droite', aire: 'd' },
+    { position: 'dessous', libelle: 'En dessous', aire: 'b' },
+  ];
+  if (colonnes === 2)
+    return {
+      gabarit: `"h h h" "g c d" "g f d" "b b b"`,
+      lignes: '1fr 1.2fr 1fr 1fr',
+      zones: [...base, { position: 'centre', libelle: 'Centre entre colonnes', aire: 'c' }, { position: 'filigrane', libelle: 'Filigrane', aire: 'f' }],
+    };
+  return { gabarit: `"h h h" "g f d" "b b b"`, lignes: '1fr 1.4fr 1fr', zones: [...base, { position: 'filigrane', libelle: 'Filigrane', aire: 'f' }] };
+}
+
+export function installerGlisser(options: {
+  racine: HTMLElement;
+  sourceDepuis: (cible: HTMLElement) => SourceGlisser | null;
+  colonnesDuBloc: (blocId: string) => number;
+  deposer: (source: SourceGlisser, depot: Depot) => void;
+  clic: (cible: HTMLElement, ev: PointerEvent) => void;
+}) {
+  let session: {
+    source: SourceGlisser;
+    x0: number;
+    y0: number;
+    cible: HTMLElement;
+    bouge: boolean;
+    fantome?: HTMLImageElement;
+    calque?: HTMLDivElement;
+    blocCourant?: string;
+    depot?: Depot;
+  } | null = null;
+
+  const nettoyer = () => {
+    session?.fantome?.remove();
+    session?.calque?.remove();
+    session = null;
+  };
+
+  const afficherZones = (section: HTMLElement) => {
+    if (!session) return;
+    const blocId = section.dataset.blocId!;
+    if (session.blocCourant !== blocId) {
+      session.calque?.remove();
+      const { gabarit, lignes, zones } = zonesPour(options.colonnesDuBloc(blocId));
+      const calque = document.createElement('div');
+      calque.className = 'zones-aimant';
+      calque.style.gridTemplateAreas = gabarit;
+      calque.style.gridTemplateRows = lignes;
+      calque.style.gridTemplateColumns = '1fr 1.3fr 1fr';
+      zones.forEach((z) => {
+        const d = document.createElement('div');
+        d.style.gridArea = z.aire;
+        d.dataset.position = z.position;
+        d.textContent = z.libelle;
+        calque.appendChild(d);
+      });
+      document.body.appendChild(calque);
+      session.calque = calque;
+      session.blocCourant = blocId;
+    }
+    const r = section.getBoundingClientRect();
+    const h = Math.max(r.height, 110);
+    Object.assign(session.calque!.style, {
+      left: `${r.left}px`,
+      top: `${r.top + r.height / 2 - h / 2}px`,
+      width: `${r.width}px`,
+      height: `${h}px`,
+    });
+  };
+
+  options.racine.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0) return;
+    const cible = ev.target as HTMLElement;
+    const source = options.sourceDepuis(cible);
+    if (!source) return;
+    ev.preventDefault();
+    session = { source, x0: ev.clientX, y0: ev.clientY, cible, bouge: false };
+    cible.setPointerCapture(ev.pointerId);
+  });
+
+  options.racine.addEventListener('pointermove', (ev) => {
+    if (!session) return;
+    if (!session.bouge && Math.hypot(ev.clientX - session.x0, ev.clientY - session.y0) < 5) return;
+    if (!session.bouge) {
+      session.bouge = true;
+      const f = document.createElement('img');
+      f.className = 'fantome';
+      f.src = session.source.url;
+      f.alt = '';
+      document.body.appendChild(f);
+      session.fantome = f;
+    }
+    session.fantome!.style.left = `${ev.clientX}px`;
+    session.fantome!.style.top = `${ev.clientY}px`;
+    const section = document
+      .elementsFromPoint(ev.clientX, ev.clientY)
+      .find((e) => (e as HTMLElement).matches?.('.apercu .bloc')) as HTMLElement | undefined;
+    if (!section) {
+      session.calque?.remove();
+      session.calque = undefined;
+      session.blocCourant = undefined;
+      session.depot = undefined;
+      return;
+    }
+    afficherZones(section);
+    let trouve: PositionImage | undefined;
+    session.calque!.querySelectorAll<HTMLElement>('div').forEach((z) => {
+      const r = z.getBoundingClientRect();
+      const dedans = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      z.classList.toggle('active', dedans);
+      if (dedans) trouve = z.dataset.position as PositionImage;
+    });
+    session.depot = trouve ? { blocId: section.dataset.blocId!, position: trouve } : undefined;
+  });
+
+  const fin = (ev: PointerEvent) => {
+    if (!session) return;
+    const s = session;
+    nettoyer();
+    if (!s.bouge) options.clic(s.cible, ev);
+    else if (s.depot) options.deposer(s.source, s.depot);
+  };
+  options.racine.addEventListener('pointerup', fin);
+  options.racine.addEventListener('pointercancel', () => nettoyer());
+}

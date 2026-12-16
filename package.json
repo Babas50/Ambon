@@ -1,0 +1,49 @@
+{
+  "name": "ambon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ambon, éditeur de livrets de messe pour Windows 11",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && tsc -p tsconfig.electron.json",
+    "start": "npm run build && electron .",
+    "demo": "npm run build && node -e \"process.env.AMBON_DEMO='1';require('child_process').spawn(require('electron'),['.'],{stdio:'inherit',env:process.env})\"",
+    "images": "python3 scripts/generer_images.py",
+    "test:proto": "vite build && node scripts/test-prototype.mjs",
+    "test:electron": "npm run build && node scripts/test-electron.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/unifrakturcook": "^5.3.1"
+  },
+  "build": {
+    "appId": "fr.ambon.livrets",
+    "productName": "Ambon",
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "language": "1036"
+    }
+  }
+}
