@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<g fill="none" stroke="#2b2b2b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="100" cy="46" r="24" fill="#fff"/>
+<path d="M100 32V60M88 44H112" stroke-width="2.4"/>
+<path d="M130 46L140 46"/>
+<path d="M127.7 57.5L137 61.3"/>
+<path d="M121.2 67.2L128.3 74.3"/>
+<path d="M111.5 73.7L115.3 83"/>
+<path d="M88.5 73.7L84.7 83"/>
+<path d="M78.8 67.2L71.7 74.3"/>
+<path d="M72.3 57.5L63 61.3"/>
+<path d="M70 46L60 46"/>
+<path d="M72.3 34.5L63 30.7"/>
+<path d="M78.8 24.8L71.7 17.7"/>
+<path d="M88.5 18.3L84.7 9"/>
+<path d="M100 16L100 6"/>
+<path d="M111.5 18.3L115.3 9"/>
+<path d="M121.2 24.8L128.3 17.7"/>
+<path d="M127.7 34.5L137 30.7"/>
+<path d="M60 82H140C140 116 124 136 100 140C76 136 60 116 60 82Z" fill="#fff"/>
+<path d="M66 96H134"/>
+<path d="M100 140V170"/>
+<ellipse cx="100" cy="154" rx="9" ry="5" fill="#fff"/>
+<path d="M68 186C72 174 86 168 100 168C114 168 128 174 132 186Z" fill="#fff"/>
+</g>
+</svg>

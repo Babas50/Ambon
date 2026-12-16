@@ -1,0 +1,122 @@
+// Modèle de données d'un livret Ambon.
+// Le livret est une suite de blocs qui s'écoulent dans des pages A5.
+
+export type StatutDroits = 'libre' | 'autorise' | 'attente';
+
+export type PositionImage = 'gauche' | 'droite' | 'centre' | 'dessus' | 'dessous' | 'filigrane';
+
+export const LIBELLES_POSITION: Record<PositionImage, string> = {
+  gauche: 'Gauche, texte autour',
+  droite: 'Droite, texte autour',
+  centre: 'Centre entre les colonnes',
+  dessus: 'Au-dessus du texte',
+  dessous: 'En dessous du texte',
+  filigrane: 'Filigrane derrière le texte',
+};
+
+export interface ImageDansBloc {
+  id: string;
+  /** Identifiant dans la bibliothèque d'images. */
+  imageId: string;
+  position: PositionImage;
+  /** Largeur en pourcentage de la largeur du bloc (5 à 100). */
+  largeur: number;
+  /** Opacité de 0 à 1 (utile surtout pour le filigrane). */
+  opacite: number;
+}
+
+export type TypeBloc = 'titre' | 'texte' | 'chant';
+
+export interface Bloc {
+  id: string;
+  type: TypeBloc;
+  titre: string;
+  /** Sous-titre (bloc titre : paroisse, date). */
+  sousTitre?: string;
+  /** Texte brut : paragraphes séparés par une ligne vide, retours à la ligne conservés. */
+  texte: string;
+  colonnes: 1 | 2;
+  images: ImageDansBloc[];
+  /** Source du texte et statut des droits (cahier des charges : statut sur chaque texte et chant). */
+  source: string;
+  droits: StatutDroits;
+  /** Chant : auteurs et cote, imprimés automatiquement sous le chant. */
+  auteurs?: string;
+  cote?: string;
+}
+
+export interface ReglagesMiseEnPage {
+  /** Facteur d'espacement entre blocs (1 = normal). */
+  espacement: number;
+  /** Facteur de taille des images (1 = taille choisie). */
+  echelleImages: number;
+  /** Taille du texte courant, en points. */
+  taillePolice: number;
+}
+
+export interface Livret {
+  version: 1;
+  id: string;
+  titre: string;
+  /** Nombre de pages du livret plié : multiple de 4 (une feuille A4 pliée = 4 pages A5). */
+  pages: number;
+  /** Encart A5 recto verso (2 pages) inséré au centre du livret. */
+  encart: boolean;
+  blocs: Bloc[];
+  reglages: ReglagesMiseEnPage;
+}
+
+export const REGLAGES_PAR_DEFAUT: ReglagesMiseEnPage = { espacement: 1, echelleImages: 1, taillePolice: 11 };
+
+/** Limites de la mise en page automatique. La taille minimale reste à confirmer (cahier des charges). */
+export const LIMITES_AUTO = { espacementMin: 0.4, echelleImagesMin: 0.6, taillePoliceMin: 9 };
+
+export function nouvelId(prefixe: string): string {
+  return `${prefixe}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function nouveauBloc(type: TypeBloc): Bloc {
+  return {
+    id: nouvelId('bloc'),
+    type,
+    titre: type === 'titre' ? 'Messe du [date]' : type === 'chant' ? 'Chant' : 'Texte',
+    sousTitre: type === 'titre' ? 'Paroisse [nom]' : undefined,
+    texte: '',
+    colonnes: 1,
+    images: [],
+    source: '',
+    droits: 'attente',
+    auteurs: type === 'chant' ? '' : undefined,
+    cote: type === 'chant' ? '' : undefined,
+  };
+}
+
+export function nouveauLivret(): Livret {
+  const titre = nouveauBloc('titre');
+  titre.droits = 'libre';
+  return {
+    version: 1,
+    id: nouvelId('livret'),
+    titre: 'Nouveau livret',
+    pages: 4,
+    encart: false,
+    blocs: [titre],
+    reglages: { ...REGLAGES_PAR_DEFAUT },
+  };
+}
+
+/** Ordre de lecture des pages : livret plié, avec l'encart éventuel au centre. */
+export function ordreLecture(livret: Livret): string[] {
+  const n = livret.pages;
+  const pages: string[] = [];
+  for (let i = 1; i <= n; i++) {
+    pages.push(`p${i}`);
+    if (livret.encart && i === n / 2) pages.push('e1', 'e2');
+  }
+  return pages;
+}
+
+export function libellePage(cle: string): string {
+  if (cle.startsWith('e')) return `Encart ${cle.slice(1)}`;
+  return `Page ${cle.slice(1)}`;
+}

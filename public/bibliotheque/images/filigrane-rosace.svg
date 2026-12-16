@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<g fill="none" stroke="#2b2b2b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="100" cy="100" r="90"/>
+<circle cx="100" cy="100" r="45"/>
+<circle cx="145" cy="100" r="45"/>
+<circle cx="139" cy="122.5" r="45"/>
+<circle cx="122.5" cy="139" r="45"/>
+<circle cx="100" cy="145" r="45"/>
+<circle cx="77.5" cy="139" r="45"/>
+<circle cx="61" cy="122.5" r="45"/>
+<circle cx="55" cy="100" r="45"/>
+<circle cx="61" cy="77.5" r="45"/>
+<circle cx="77.5" cy="61" r="45"/>
+<circle cx="100" cy="55" r="45"/>
+<circle cx="122.5" cy="61" r="45"/>
+<circle cx="139" cy="77.5" r="45"/>
+<circle cx="100" cy="100" r="10"/>
+</g>
+</svg>

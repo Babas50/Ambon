@@ -1,0 +1,170 @@
+// Test de bout en bout du prototype, dans Chromium (même moteur qu'Electron) :
+// rendu des blocs, glisser-déposer aimanté, débordement et mise en page automatique, exports PDF et PNG.
+// Usage : npm run test:proto  (résultats dans test-output/)
+
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const racine = path.resolve('dist');
+const sortie = path.resolve('test-output');
+await mkdir(sortie, { recursive: true });
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const serveur = createServer(async (req, res) => {
+  const chemin = path.join(racine, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!chemin.startsWith(racine)) return res.writeHead(403).end();
+  try {
+    const data = await readFile(chemin);
+    res.writeHead(200, { 'content-type': types[path.extname(chemin)] ?? 'application/octet-stream' }).end(data);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((r) => serveur.listen(0, r));
+const url = `http://127.0.0.1:${serveur.address().port}/index.html?demo=1`;
+
+const echecs = [];
+const verifier = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'ÉCHEC'} ${msg}`);
+  if (!cond) echecs.push(msg);
+};
+
+const navigateur = await chromium.launch();
+try {
+  const page = await navigateur.newPage({ viewport: { width: 1500, height: 1000 } });
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(sortie, '01-editeur.png') });
+
+  // 1. Rendu : deux colonnes équilibrées, image au centre, filigrane.
+  const info = await page.evaluate(() => {
+    const cols = Array.from(document.querySelectorAll('.planche .bloc[data-bloc-id="b_evangile"] .colonnes-2'))[0];
+    const a = cols?.querySelector('.colonne-a');
+    const b = cols?.querySelector('.colonne-b');
+    return {
+      ha: a?.offsetHeight,
+      hb: b?.offsetHeight,
+      centre: !!document.querySelector('.planche .bloc[data-bloc-id="b_chant"] .image-centre'),
+      filigrane: !!document.querySelector('.planche .bloc[data-bloc-id="b_evangile"] .filigrane img'),
+      pages: window.__ambon.pagination().pages.length,
+      tient: window.__ambon.pagination().tient,
+    };
+  });
+  verifier(info.ha >= info.hb && info.ha - info.hb < 40, `colonnes équilibrées (A ${info.ha}px, B ${info.hb}px)`);
+  verifier(info.centre, 'image au centre entre les colonnes');
+  verifier(info.filigrane, 'filigrane présent');
+  verifier(info.tient, `le livret de démonstration tient en 4 pages (${info.pages} pages calculées)`);
+
+  // 2. Glisser-déposer : image de la bibliothèque vers la zone « Droite » du bloc psaume.
+  const vignette = page.locator('.vignette[data-image-id="grappe-raisin"]');
+  const bloc = page.locator('.planche .bloc[data-bloc-id="b_psaume"]');
+  const vb = await vignette.boundingBox();
+  const bb = await bloc.boundingBox();
+  await page.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 8 });
+  const h = Math.max(bb.height, 110);
+  await page.mouse.move(bb.x + bb.width * 0.9, bb.y + bb.height / 2 - h / 2 + h * 0.5, { steps: 8 });
+  await page.screenshot({ path: path.join(sortie, '02-glisser-zones.png') });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const pos = await page.evaluate(() => window.__ambon.livret().blocs.find((b) => b.id === 'b_psaume').images.map((i) => i.position));
+  verifier(pos.includes('droite'), `image aimantée à droite du psaume (${pos.join(', ')})`);
+
+  // 3. Déplacement d'une image déjà placée vers le haut d'un autre bloc.
+  const img = page.locator('.planche .bloc[data-bloc-id="b_lecture"] img.image-bloc');
+  const ib = await img.boundingBox();
+  const cible = await page.locator('.planche .bloc[data-bloc-id="b_titre"]').boundingBox();
+  await page.mouse.move(ib.x + ib.width / 2, ib.y + ib.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cible.x + cible.width / 2, cible.y + cible.height / 2, { steps: 8 });
+  const hc = Math.max(cible.height, 110);
+  await page.mouse.move(cible.x + cible.width * 0.9, cible.y + cible.height / 2 - hc / 2 + hc * 0.5, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const deplace = await page.evaluate(() => {
+    const l = window.__ambon.livret();
+    return { titre: l.blocs[0].images.length, lecture: l.blocs.find((b) => b.id === 'b_lecture').images.length };
+  });
+  verifier(deplace.titre === 2 && deplace.lecture === 0, 'image déplacée d’un bloc à un autre');
+  await page.screenshot({ path: path.join(sortie, '03-apres-glisser.png') });
+
+  // 4. Débordement puis mise en page automatique.
+  await page.evaluate(() =>
+    window.__ambon.modifier((l) => {
+      const b = l.blocs.find((x) => x.id === 'b_evangile');
+      b.texte = Array(8).fill(b.texte).join('\n\n');
+    }),
+  );
+  await page.waitForTimeout(300);
+  const avant = await page.evaluate(() => window.__ambon.pagination());
+  verifier(!avant.tient, `débordement détecté (${avant.pagesEnTrop} page(s) en trop)`);
+  await page.screenshot({ path: path.join(sortie, '04-debordement.png') });
+  const t0 = Date.now();
+  await page.evaluate(() => window.__ambon.miseEnPageAuto());
+  await page.waitForTimeout(300);
+  const apres = await page.evaluate(() => ({ p: window.__ambon.pagination(), r: window.__ambon.livret().reglages, modale: !!document.querySelector('.modale') }));
+  console.log(`     mise en page automatique en ${Date.now() - t0} ms, réglages ${JSON.stringify(apres.r)}`);
+  verifier(apres.p.tient || apres.modale, apres.p.tient ? 'le contenu tient après mise en page automatique' : 'alerte d’ajout de feuille proposée');
+  await page.screenshot({ path: path.join(sortie, '05-apres-auto.png') });
+
+  // 4 bis. Trop de contenu même au minimum : la feuille supplémentaire est proposée, puis confirmée.
+  await page.evaluate(() =>
+    window.__ambon.modifier((l) => {
+      const b = l.blocs.find((x) => x.id === 'b_lecture');
+      b.texte = Array(10).fill(b.texte).join('\n\n');
+    }),
+  );
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__ambon.miseEnPageAuto());
+  await page.waitForTimeout(300);
+  const modale = await page.evaluate(() => document.querySelector('.modale')?.textContent ?? '');
+  verifier(modale.includes('Ajouter une feuille A4'), 'alerte d’ajout de feuille proposée quand la réduction ne suffit pas');
+  await page.screenshot({ path: path.join(sortie, '05b-alerte-feuille.png') });
+  if (modale) {
+    await page.locator('.modale button.principal').click();
+    await page.waitForTimeout(400);
+    const p8 = await page.evaluate(() => ({ pages: window.__ambon.livret().pages, tient: window.__ambon.pagination().tient }));
+    verifier(p8.pages === 8 && p8.tient, `feuille ajoutée : ${p8.pages} pages, contenu ${p8.tient ? 'tenu' : 'toujours en trop'}`);
+    await page.screenshot({ path: path.join(sortie, '06-huit-pages.png') });
+  }
+
+  // 5. Exports : on revient au livret de démonstration d'origine (4 pages).
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.evaluate(() => window.__ambon.preparerImpression('pdf-impression'));
+  await page.pdf({ path: path.join(sortie, 'livret-impression.pdf'), preferCSSPageSize: true, printBackground: true });
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.evaluate(() => window.__ambon.preparerImpression('pdf-leger'));
+  await page.pdf({ path: path.join(sortie, 'livret-mail.pdf'), preferCSSPageSize: true, printBackground: true });
+
+  // PNG à 300 points par pouce, une image par page.
+  const png = await navigateur.newPage({ viewport: { width: 600, height: 800 }, deviceScaleFactor: 300 / 96 });
+  await png.goto(url);
+  await png.waitForSelector('body[data-pret="1"]');
+  const n = await png.evaluate(() => window.__ambon.preparerImpression('png'));
+  for (let i = 0; i < n; i++) await png.locator('#impression .page').nth(i).screenshot({ path: path.join(sortie, `livret-page-${i + 1}.png`) });
+  verifier(n === 4, `${n} PNG exportés`);
+
+  verifier(erreurs.length === 0, `aucune erreur JavaScript${erreurs.length ? ' : ' + erreurs.join(' | ') : ''}`);
+} finally {
+  await navigateur.close();
+  serveur.close();
+}
+
+await writeFile(path.join(sortie, 'resultat.txt'), echecs.length ? `ÉCHECS :\n${echecs.join('\n')}\n` : 'Tous les contrôles sont passés.\n');
+if (echecs.length) {
+  console.error(`\n${echecs.length} contrôle(s) en échec.`);
+  process.exit(1);
+}
+console.log('\nTous les contrôles sont passés.');
