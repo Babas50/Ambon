@@ -4,7 +4,9 @@
 import type { Livret } from '../model';
 import { ordreLecture } from '../model';
 import type { ImageBibliotheque } from '../library/images';
-import { paginer } from '../layout/pagination';
+import { RESOLUTION_MIN_DPI, resolutionImpression } from '../library/images';
+import { paginer, type ResultatPagination } from '../layout/pagination';
+import { MM } from '../layout/rendu';
 import { construireToutesLesPages } from '../layout/pages';
 import { imposer } from './imposition';
 
@@ -13,6 +15,21 @@ export type TypeSortie = 'pdf-impression' | 'pdf-leger' | 'png';
 export interface AlerteExport {
   niveau: 'bloquant' | 'avertissement';
   message: string;
+}
+
+/** Images matricielles dont la résolution à la taille imprimée est sous 150 points par pouce. */
+export function imagesTropPetites(res: ResultatPagination, biblio: Map<string, ImageBibliotheque>, livret: Livret): string[] {
+  const titres = new Set<string>();
+  const parId = new Map(livret.blocs.flatMap((b) => b.images.map((i) => [i.id, i.imageId] as const)));
+  for (const p of res.pages)
+    for (const f of p.fragments)
+      f.element.querySelectorAll<HTMLImageElement>('img.image-bloc').forEach((el) => {
+        const info = biblio.get(parId.get(el.dataset.imageBloc ?? '') ?? '');
+        if (!info) return;
+        const dpi = resolutionImpression(info, parseFloat(el.style.width) / MM);
+        if (dpi < RESOLUTION_MIN_DPI) titres.add(`${info.titre} (${Math.round(dpi)} dpi)`);
+      });
+  return [...titres];
 }
 
 /** Contrôles avant export : droits en attente, mentions de chants manquantes, débordement. */
@@ -31,6 +48,8 @@ export function controlerAvantExport(livret: Livret, biblio: Map<string, ImageBi
     }
   }
   const res = paginer(livret, biblio, livret.reglages, true);
+  for (const t of imagesTropPetites(res, biblio, livret))
+    alertes.push({ niveau: 'avertissement', message: `Image « ${t} » : trop petite pour une impression nette (150 dpi conseillés).` });
   if (!res.tient)
     alertes.push({ niveau: 'bloquant', message: `Le contenu dépasse les ${res.disponibles} pages du livret.` });
   return alertes;

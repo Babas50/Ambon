@@ -12,7 +12,7 @@
     "images": "python3 scripts/generer_images.py",
     "test:proto": "vite build && node scripts/test-prototype.mjs",
     "test:electron": "npm run build && node scripts/test-electron.mjs",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "license": "UNLICENSED",
   "devDependencies": {
@@ -29,20 +29,29 @@
   "build": {
     "appId": "fr.ambon.livrets",
     "productName": "Ambon",
+    "copyright": "Projet Ambon",
     "files": [
       "dist/**",
       "dist-electron/**",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "directories": {
-      "output": "out"
+      "output": "out",
+      "buildResources": "build"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ambon",
+      "artifactName": "Ambon-installation-${version}.${ext}",
       "language": "1036"
     }
   }

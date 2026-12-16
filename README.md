@@ -13,7 +13,8 @@ Ce premier jalon éprouve ce qui pouvait faire échouer le projet :
 - pagination A5 sans jamais couper de texte, alerte de débordement, mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt), ajout d'une feuille ou d'un encart après confirmation ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
 - statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, alertes avant export ;
-- fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence.
+- fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
+- import d'images personnelles (logo de la paroisse, photos) avec source, auteur, licence et statut ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 
@@ -41,13 +42,16 @@ npm run test:electron   # vraie application Electron : PDF impression, PDF mail,
 
 Les fichiers produits sont dans `test-output/`.
 
-## Construire l'installeur Windows
+## Installer sous Windows (méthode classique)
 
-```bash
-npm run dist:win        # installeur NSIS dans out/ (à lancer sous Windows)
-```
+L'installeur `Ambon-installation-x.y.z.exe` est construit automatiquement par GitHub sur une machine Windows, à chaque modification :
 
-L'installeur n'est pas encore signé : Windows SmartScreen affichera un avertissement au premier lancement.
+1. Onglet **Actions** du dépôt, exécution « Installeur Windows » la plus récente, rubrique **Artifacts** : télécharger `Ambon-installeur-windows` (archive zip contenant le .exe).
+2. Pour une version officielle, créer une étiquette `v0.2.0` (par exemple) : l'installeur est publié dans l'onglet **Releases**.
+
+L'installeur n'est pas encore signé : au premier lancement, Windows SmartScreen affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. Un certificat de signature de code supprimera cet avertissement.
+
+Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résultat dans `out/`).
 
 ## Organisation
 

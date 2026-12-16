@@ -17,6 +17,7 @@ function creerFenetre() {
     minHeight: 700,
     title: 'Ambon',
     backgroundColor: '#eef0f3',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

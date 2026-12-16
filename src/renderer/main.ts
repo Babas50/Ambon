@@ -11,10 +11,10 @@ import './styles/app.css';
 import type { Bloc, ImageDansBloc, Livret, PositionImage, StatutDroits, TypeBloc } from './model';
 import { LIBELLES_POSITION, REGLAGES_PAR_DEFAUT, libellePage, nouveauBloc, nouveauLivret, nouvelId } from './model';
 import type { ImageBibliotheque } from './library/images';
-import { chargerBibliotheque, urlImage } from './library/images';
+import { chargerBibliotheque, enregistrerImagesPerso, lireFichierImage, urlImage } from './library/images';
 import { miseEnPageAutomatique, paginer, type ResultatPagination } from './layout/pagination';
 import { construireToutesLesPages, remplissage } from './layout/pages';
-import { controlerAvantExport, preparerImpression, appliquerAllegement, attendreImagesEtPolices, type TypeSortie } from './export/sortie';
+import { controlerAvantExport, imagesTropPetites, preparerImpression, appliquerAllegement, attendreImagesEtPolices, type TypeSortie } from './export/sortie';
 import { installerGlisser, type SourceGlisser } from './editor/glisser';
 import { livretDemo } from './demo';
 
@@ -37,7 +37,7 @@ let livret: Livret;
 let biblio: Map<string, ImageBibliotheque>;
 let selection: string | null = null;
 let imageSelectionnee: string | null = null;
-let filtreImages: 'tout' | 'illustration' | 'filigrane' | 'ornement' = 'tout';
+let filtreImages: 'tout' | 'illustration' | 'filigrane' | 'ornement' | 'perso' = 'tout';
 let derniereFusion: { cle: string; t: number } | null = null;
 const passe: string[] = [];
 const futur: string[] = [];
@@ -178,6 +178,8 @@ function rendreBandeau() {
     ),
   );
   if (modifie) b.append(h('button', { onclick: () => modifier((l) => (l.reglages = { ...REGLAGES_PAR_DEFAUT })) }, 'Rétablir les réglages'));
+  const petites = imagesTropPetites(r, biblio, livret);
+  if (petites.length) b.append(h('span', { class: 'alerte' }, `Image trop petite pour l’impression : ${petites.join(', ')}.`));
   const manquants = livret.blocs.filter((x) => x.type === 'chant' && (!x.auteurs?.trim() || !x.cote?.trim())).length;
   if (manquants) b.append(h('span', { class: 'alerte' }, `${manquants} chant${manquants > 1 ? 's' : ''} sans auteurs ou cote.`));
 }
@@ -234,7 +236,7 @@ function rendreBibliotheque() {
   const grille = $('.grille-images');
   grille.replaceChildren();
   for (const img of biblio.values()) {
-    if (filtreImages !== 'tout' && !img.usage.includes(filtreImages)) continue;
+    if (filtreImages === 'perso' ? !img.perso : filtreImages !== 'tout' && !img.usage.includes(filtreImages)) continue;
     grille.appendChild(
       h(
         'button',
@@ -365,7 +367,17 @@ function rendrePanneau() {
     ),
     champ(b.type === 'titre' ? 'Titre du livret' : 'Titre du bloc', texte(b.titre, 'titre')),
   );
-  if (b.type === 'titre') p.append(champ('Sous-titre (paroisse, date)', texte(b.sousTitre ?? '', 'sousTitre')));
+  if (b.type === 'titre') {
+    p.append(champ('Sous-titre (paroisse, date)', texte(b.sousTitre ?? '', 'sousTitre')));
+    p.append(
+      h(
+        'button',
+        { class: 'principal', onclick: () => importerImage({ usage: 'logo', versBloc: b.id }) },
+        b.images.some((i) => biblio.get(i.imageId)?.usage.includes('logo')) ? 'Changer le logo de la paroisse' : 'Ajouter le logo de la paroisse',
+      ),
+      h('p', { class: 'vide' }, 'Le logo se place en haut à gauche, à côté du titre. Vous pouvez ensuite le glisser ailleurs ou changer sa taille.'),
+    );
+  }
   if (b.type !== 'titre') {
     p.append(
       h(
@@ -615,7 +627,9 @@ function verifierPuisExporter(type: TypeSortie) {
 }
 
 function enregistrerFichier() {
-  const blob = new Blob([JSON.stringify(livret, null, 2)], { type: 'application/json' });
+  const utilisees = new Set(livret.blocs.flatMap((b) => b.images.map((i) => i.imageId)));
+  const imagesPerso = [...biblio.values()].filter((i) => i.perso && utilisees.has(i.id));
+  const blob = new Blob([JSON.stringify({ ...livret, imagesPerso }, null, 2)], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `${livret.titre || 'livret'}.ambon` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -629,6 +643,9 @@ function ouvrirFichier() {
     try {
       const l = JSON.parse(await f.text()) as Livret;
       if (l.version !== 1 || !Array.isArray(l.blocs)) throw new Error('format');
+      if (Array.isArray(l.imagesPerso)) enregistrerImagesPerso(biblio, l.imagesPerso as ImageBibliotheque[]);
+      delete l.imagesPerso;
+      rendreBibliotheque();
       modifier((x) => Object.assign(x, l));
       selection = null;
     } catch {
@@ -636,6 +653,111 @@ function ouvrirFichier() {
     }
   });
   input.click();
+}
+
+// ---------- Images personnelles (logo de la paroisse, photos) ----------
+
+function importerImage(opts: { usage: 'logo' | 'illustration' | 'filigrane'; versBloc?: string }) {
+  const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg' }) as HTMLInputElement;
+  input.addEventListener('change', async () => {
+    const f = input.files?.[0];
+    if (!f) return;
+    let lu: Awaited<ReturnType<typeof lireFichierImage>>;
+    try {
+      lu = await lireFichierImage(f);
+    } catch {
+      modale('Image illisible', ['Ce fichier n’est pas une image PNG, JPEG ou SVG lisible.'], [{ texte: 'Fermer', principal: true, action: () => undefined }]);
+      return;
+    }
+    const logo = opts.usage === 'logo';
+    const entree = (valeur: string) => {
+      const i = h('input', { type: 'text' }) as HTMLInputElement;
+      i.value = valeur;
+      return i;
+    };
+    const titre = entree(logo ? 'Logo de la paroisse' : f.name.replace(/\.[^.]+$/, ''));
+    const source = entree(logo ? 'Paroisse' : '');
+    const auteur = entree(logo ? 'Paroisse' : '');
+    const licence = entree(logo ? 'Usage réservé à la paroisse' : '');
+    const statut = h('select', {}) as HTMLSelectElement;
+    (
+      [
+        ['libre', 'Libre'],
+        ['autorise', 'Autorisé'],
+        ['attente', 'En attente'],
+      ] as [StatutDroits, string][]
+    ).forEach(([v, t]) => statut.appendChild(h('option', { value: v, selected: v === (logo ? 'autorise' : 'attente') }, t)));
+    const credit = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    const usage = h('select', {}) as HTMLSelectElement;
+    (
+      [
+        ['logo', 'Logo'],
+        ['illustration', 'Illustration'],
+        ['filigrane', 'Filigrane'],
+      ] as const
+    ).forEach(([v, t]) => usage.appendChild(h('option', { value: v, selected: v === opts.usage }, t)));
+    const apercu = h('img', { src: lu.donnees, alt: '', style: 'max-height:90px;max-width:160px;object-fit:contain;align-self:center' });
+    const taille = lu.pixels ? `${lu.pixels.largeur} × ${lu.pixels.hauteur} pixels` : 'image vectorielle, nette à toute taille';
+    modale(
+      logo ? 'Logo de la paroisse' : 'Importer une image',
+      [
+        apercu,
+        h('p', { class: 'vide' }, taille),
+        champ('Titre', titre),
+        champ('Usage', usage),
+        champ('Source', source),
+        champ('Auteur', auteur),
+        champ('Licence ou autorisation', licence),
+        champ('Statut des droits', statut),
+        h('label', {}, credit, ' Crédit obligatoire dans le livret'),
+      ],
+      [
+        { texte: 'Annuler', action: () => undefined },
+        {
+          texte: 'Enregistrer',
+          principal: true,
+          action: () => {
+            const id = nouvelId('perso');
+            enregistrerImagesPerso(biblio, [
+              {
+                id,
+                titre: titre.value.trim() || 'Image',
+                fichier: f.name,
+                theme: [],
+                usage: [usage.value as 'logo' | 'illustration' | 'filigrane'],
+                ratio: lu.ratio,
+                auteur: auteur.value.trim(),
+                source: source.value.trim(),
+                licence: licence.value.trim(),
+                urlLicence: '',
+                creditObligatoire: credit.checked,
+                statutDroits: statut.value as StatutDroits,
+                dateAjout: new Date().toISOString().slice(0, 10),
+                pixels: lu.pixels,
+                perso: true,
+                donnees: lu.donnees,
+              },
+            ]);
+            rendreBibliotheque();
+            if (opts.versBloc) placerLogo(opts.versBloc, id);
+          },
+        },
+      ],
+    );
+  });
+  input.click();
+}
+
+/** Remplace le logo éventuel du bloc titre et place le nouveau en haut à gauche, à côté du titre. */
+function placerLogo(blocId: string, imageId: string) {
+  const id = nouvelId('img');
+  modifier((l) => {
+    const b = l.blocs.find((x) => x.id === blocId)!;
+    b.images = b.images.filter((i) => !biblio.get(i.imageId)?.usage.includes('logo'));
+    b.images.unshift({ id, imageId, position: 'gauche', largeur: 24, opacite: 1 });
+  });
+  selection = blocId;
+  imageSelectionnee = id;
 }
 
 // ---------- Interface ----------
@@ -689,7 +811,8 @@ function construireInterface() {
           h('ul', { class: 'liste-blocs' }),
           h('div', { class: 'ajout-blocs' }, h('button', { onclick: () => ajouterBloc('texte') }, '+ Texte'), h('button', { onclick: () => ajouterBloc('chant') }, '+ Chant'), h('button', { onclick: () => ajouterBloc('titre') }, '+ Titre')),
           h('h3', {}, 'Bibliothèque d’images'),
-          h('div', { class: 'filtre-images' }, filtre('tout', 'Tout'), filtre('illustration', 'Illustrations'), filtre('filigrane', 'Filigranes'), filtre('ornement', 'Ornements')),
+          h('div', { class: 'filtre-images' }, filtre('tout', 'Tout'), filtre('illustration', 'Illustrations'), filtre('filigrane', 'Filigranes'), filtre('ornement', 'Ornements'), filtre('perso', 'Mes images')),
+          h('button', { onclick: () => importerImage({ usage: 'illustration' }) }, '+ Importer une image'),
           h('div', { class: 'grille-images' }),
         ),
         h('main', { class: 'apercu', 'aria-label': 'Aperçu du livret' }, h('div', { class: 'planche' })),
