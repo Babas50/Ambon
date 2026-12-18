@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.2
+## État : version 0.3
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -28,6 +28,8 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 
+**Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, la télécharge après confirmation, contrôle son empreinte, copie la base puis l'installe à la fermeture. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
+
 Pas encore faits : import Word/PDF/JPEG avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
 
 ## Lancer
@@ -48,6 +50,7 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 ```bash
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
+npm run test:maj        # mise à jour : faux serveur de versions, empreinte, sauvegarde (Linux : xvfb-run -a)
 npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
 ```
 
@@ -58,7 +61,7 @@ Les fichiers produits sont dans `test-output/`.
 L'installeur `Ambon-installation-x.y.z.exe` est construit automatiquement par GitHub sur une machine Windows, à chaque modification :
 
 1. Onglet **Actions** du dépôt, exécution « Installeur Windows » la plus récente, rubrique **Artifacts** : télécharger `Ambon-installeur-windows` (archive zip contenant le .exe).
-2. Pour une version officielle, créer une étiquette `v0.2.0` (par exemple) : l'installeur est publié dans l'onglet **Releases**.
+2. Pour une version officielle, mettre à jour `version` dans `package.json`, puis créer l'étiquette correspondante (`v0.3.0` par exemple) : l'installeur et `latest.yml` sont publiés dans l'onglet **Releases**, et les postes équipés le proposent d'eux-mêmes.
 
 L'installeur n'est pas encore signé : au premier lancement, Windows SmartScreen affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. Un certificat de signature de code supprimera cet avertissement.
 
@@ -66,4 +69,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md) et [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) (mise à jour depuis l'application, proposition non codée).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md) et [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).

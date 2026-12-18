@@ -225,3 +225,9 @@ button.danger:hover { border-color: var(--rouge); }
 .fiche .champ textarea.grand { min-height: 320px; }
 .fiche > button, .couplets > button, .couplet > button { align-self: flex-start; }
 .actions-fiche { position: sticky; bottom: -16px; background: var(--fond); padding-bottom: 12px; }
+
+/* Mise à jour */
+.notes-maj { max-height: 220px; overflow: auto; white-space: pre-wrap; background: var(--fond); border: 1px solid var(--bord); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.modale .aide { color: var(--gris); font-size: 13px; margin: 0; }
+.barre-maj { width: 100%; height: 14px; }
+.reglage-maj { display: flex; align-items: center; gap: 6px; font-size: 14px; }

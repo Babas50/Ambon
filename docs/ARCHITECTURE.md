@@ -2,7 +2,7 @@
 
 ## Installation
 
-Installeur NSIS (`Ambon-installation-x.y.z.exe`) construit par GitHub Actions sur Windows. Non signé pour l'instant : SmartScreen avertit au premier lancement.
+Installeur NSIS (`Ambon-installation-x.y.z.exe`) construit par GitHub Actions sur Windows. Non signé pour l'instant : SmartScreen avertit au premier lancement. Mises à jour depuis l'application : voir [MISE-A-JOUR.md](MISE-A-JOUR.md).
 
 ## Choix de la pile (validé le 16/12/2026)
 
@@ -16,7 +16,8 @@ Contreparties acceptées : installeur d'environ 100 Mo, mémoire plus élevée q
 src/main/            Processus principal Electron
   main.ts            Fenêtre, export PDF (printToPDF), export PNG 300 dpi (capture DevTools), accès à la base
   bdd.ts             Base SQLite (node:sqlite intégré à Electron) : une table par bibliothèque, sauvegarde VACUUM INTO
-  preload.ts         Pont minimal exposé à l'interface (window.ambon)
+  preload.ts         Pont minimal exposé à l'interface (window.ambon, ambonBdd, ambonMaj)
+  miseajour.ts       Mise à jour depuis les versions GitHub (electron-updater), sauvegarde avant installation
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, statut des droits, réglages
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
@@ -64,7 +65,6 @@ Encart A5 (hypothèse à confirmer) : placé au centre du livret dans l'ordre de
 3. Module AELF : bouton présent, désactivé (`AELF_ACTIVE` dans `ecrans/textes.ts`) tant que le droit n'est pas obtenu.
 4. Version gros caractères.
 5. Installeur signé.
-6. Mise à jour depuis l'application via les versions GitHub : proposition dans [MISE-A-JOUR.md](MISE-A-JOUR.md), en attente du « go ».
 
 ## Points de vigilance
 

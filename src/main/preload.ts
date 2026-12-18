@@ -14,3 +14,19 @@ contextBridge.exposeInMainWorld('ambonBdd', {
   sauvegarder: () => ipcRenderer.invoke('bdd:sauvegarder'),
   emplacement: () => ipcRenderer.invoke('bdd:emplacement'),
 });
+
+contextBridge.exposeInMainWorld('ambonMaj', {
+  version: () => ipcRenderer.invoke('maj:version'),
+  verifier: (manuel: boolean) => ipcRenderer.invoke('maj:verifier', manuel),
+  telecharger: () => ipcRenderer.invoke('maj:telecharger'),
+  annuler: () => ipcRenderer.invoke('maj:annuler'),
+  ignorer: (version: string) => ipcRenderer.invoke('maj:ignorer', version),
+  reglages: () => ipcRenderer.invoke('maj:reglages'),
+  definirAuto: (auto: boolean) => ipcRenderer.invoke('maj:auto', auto),
+  redemarrer: () => ipcRenderer.invoke('maj:redemarrer'),
+  surProgression: (f: (p: { pourcent: number; transferes: number; total: number }) => void) => {
+    const ecouteur = (_e: unknown, p: { pourcent: number; transferes: number; total: number }) => f(p);
+    ipcRenderer.on('maj:progression', ecouteur);
+    return () => void ipcRenderer.removeListener('maj:progression', ecouteur);
+  },
+});

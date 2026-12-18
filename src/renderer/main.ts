@@ -13,7 +13,7 @@ import type { ImageBibliotheque } from './library/images';
 import { chargerBibliotheque } from './library/images';
 import { emplacementBase, enregistrer, maintenant, sauvegarderTout } from './donnees/depot';
 import type { FicheLivret } from './donnees/types';
-import { $, h, informer, SVG_PUPITRE } from './ui';
+import { $, h, informer, modale, SVG_PUPITRE } from './ui';
 import { fermerEditeur, ouvrirEditeur } from './ecrans/editeur';
 import { categories, ecranLivrets } from './ecrans/livrets';
 import { ecranChants } from './ecrans/chants';
@@ -21,6 +21,7 @@ import { ecranTextes } from './ecrans/textes';
 import { ecranImages } from './ecrans/images';
 import { ecranParoisses } from './ecrans/paroisses';
 import { livretDemo } from './demo';
+import { rechercherMaintenant, reglageAuto, verifierAuDemarrage, versionAmbon } from './ecrans/miseajour';
 
 type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'images' | 'paroisses';
 
@@ -76,6 +77,25 @@ async function aller(ecran: Ecran) {
 function ouvrirLivret(f: FicheLivret) {
   livretOuvert = f;
   void aller('editeur');
+}
+
+/** Avant un redémarrage pour mise à jour : enregistre le livret ouvert, demande pour une fiche modifiée. */
+async function avantRedemarrage(): Promise<boolean> {
+  if (gardeSortie && !(await gardeSortie())) return false;
+  if (ecranCourant === 'editeur') await fermerEditeur();
+  return true;
+}
+
+async function aPropos() {
+  const [version, donnees, reglage] = await Promise.all([versionAmbon(), emplacementBase(), reglageAuto()]);
+  modale(
+    'À propos d’Ambon',
+    [h('p', {}, `Ambon, éditeur de livrets de messe. Version ${version}.`), h('p', {}, `Données : ${donnees}.`), ...(reglage ? [reglage] : [])],
+    [
+      { texte: 'Rechercher une mise à jour', action: () => void rechercherMaintenant() },
+      { texte: 'Fermer', principal: true, action: () => undefined },
+    ],
+  );
 }
 
 async function sauvegarde() {
@@ -143,7 +163,7 @@ async function demarrer() {
           h(
             'button',
             {
-              onclick: async () => informer('À propos d’Ambon', `Ambon, éditeur de livrets de messe. Version 0.2. Données : ${await emplacementBase()}.`),
+              onclick: () => void aPropos(),
               'aria-label': 'À propos',
             },
             '?',
@@ -164,6 +184,7 @@ async function demarrer() {
     await aller('editeur');
   } else await aller('livrets');
   document.body.dataset.pret = '1';
+  void verifierAuDemarrage(avantRedemarrage);
 }
 
 void demarrer();
