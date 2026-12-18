@@ -1,6 +1,6 @@
 // Processus principal Electron : fenêtre, exports PDF (printToPDF de Chromium) et PNG (rendu hors écran).
 
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { BaseAmbon } from './bdd';
@@ -36,6 +36,16 @@ ipcMain.handle('bdd:sauvegarder', async () => {
   await fs.rm(destination, { force: true });
   bdd().sauvegarderVers(destination);
   return destination;
+});
+
+// Import AELF : API publique sans clé. La requête part d'ici pour ne pas dépendre des règles CORS du site.
+const ZONES_AELF = new Set(['france', 'belgique', 'canada', 'luxembourg', 'suisse', 'afrique', 'romain']);
+ipcMain.handle('aelf:messes', async (_e, date: string, zone: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ZONES_AELF.has(zone)) throw new Error('Date ou zone invalide.');
+  const base = process.env.AMBON_AELF_URL ?? 'https://api.aelf.org';
+  const r = await net.fetch(`${base}/v1/messes/${date}/${zone}`, { headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error(`L’AELF a répondu ${r.status}.`);
+  return r.json();
 });
 
 function creerFenetre() {

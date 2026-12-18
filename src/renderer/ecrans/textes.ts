@@ -1,15 +1,16 @@
 // Bibliothèque des textes liturgiques (lectures, psaumes, prières).
-// L'import automatique depuis l'AELF est prévu mais désactivé tant que la paroisse n'a pas obtenu l'autorisation.
+// Import des lectures de la messe depuis l'AELF (API publique, sans compte).
 
 import type { StatutDroits } from '../model';
 import { nouvelId } from '../model';
 import { TEMPS, TYPES_TEXTE, type Texte } from '../donnees/types';
 import { cases, champ, entree, h, informer, liste, zoneTexte } from '../ui';
+import { ouvrirImportAelf } from './aelf';
 import { base, ecranBibliotheque } from './bibliotheque';
 import { OPTIONS_DROITS } from './chants';
 
-/** Interrupteur du module AELF. Ne passer à true qu'une fois l'autorisation écrite de l'AELF obtenue. */
-export const AELF_ACTIVE = false;
+/** Interrupteur du module AELF (activé le 18/12/2026 à la demande de la paroisse). */
+export const AELF_ACTIVE = true;
 
 export function nouveauTexte(): Texte {
   return { ...base(), id: nouvelId('texte'), titre: '', type: 'Lecture', contenu: '', reference: '', annee: '', temps: [], source: '', droits: 'attente' };
@@ -43,15 +44,15 @@ export function ecranTextes(conteneur: HTMLElement) {
     ],
     tris: ['nom', 'ajout', 'modification'],
     valider: (t) => (t.titre.trim() ? undefined : 'Le titre du texte est obligatoire.'),
-    actionsSupplementaires: () => [
+    actionsSupplementaires: ({ recharger, fiches }) => [
       h(
         'button',
         {
           disabled: !AELF_ACTIVE,
-          title: 'Prévu, mais désactivé tant que l’autorisation de l’AELF n’est pas obtenue',
-          onclick: () => informer('Import AELF', 'Module désactivé : autorisation de l’AELF non obtenue.'),
+          title: 'Lectures de la messe d’un jour donné, depuis aelf.org (connexion internet nécessaire)',
+          onclick: () => (AELF_ACTIVE ? ouvrirImportAelf(fiches, recharger) : informer('Import AELF', 'Module AELF désactivé.')),
         },
-        'Importer depuis l’AELF (désactivé, droit non obtenu)',
+        'Importer depuis l’AELF',
       ),
     ],
     formulaire: (t, changer) => {

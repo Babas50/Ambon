@@ -27,8 +27,8 @@ export interface ConfigBiblio<T extends FicheCommune> {
   utilisation?: (f: T) => string;
   /** Construit le formulaire sur une copie de travail ; `changer` signale une modification. */
   formulaire: (f: T, changer: () => void) => (HTMLElement | string)[];
-  /** Éléments ajoutés dans la barre (import spécial, AELF désactivé...). */
-  actionsSupplementaires?: () => HTMLElement[];
+  /** Éléments ajoutés dans la barre (import spécial, AELF...). `recharger` relit la bibliothèque après un ajout. */
+  actionsSupplementaires?: (outils: { recharger: () => Promise<void>; fiches: () => T[] }) => HTMLElement[];
   /** Validation avant enregistrement : message d'erreur ou rien. */
   valider?: (f: T) => string | void;
 }
@@ -233,7 +233,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
         { class: 'barre-outils' },
         h('strong', { class: 'titre-ecran' }, cfg.titre),
         h('span', { class: 'espace' }),
-        ...(cfg.actionsSupplementaires?.() ?? []),
+        ...(cfg.actionsSupplementaires?.({ recharger, fiches: () => fiches }) ?? []),
         h('button', { onclick: () => void importer() }, 'Importer'),
         h('button', { onclick: exporter }, 'Exporter'),
         h('button', { class: 'principal', onclick: () => void ouvrir(cfg.nouvelle(), true) }, cfg.libelleAjout),
