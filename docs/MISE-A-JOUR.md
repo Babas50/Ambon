@@ -1,6 +1,6 @@
 # Mise à jour d'Ambon depuis l'application
 
-Statut : **proposition, non codée**. Demandée par Sébastien le 18/12/2026. Le codage attend son « go » explicite.
+Statut : **codée dans la version 0.3.0** (« go » de Sébastien le 18/12/2026). Code : `src/main/miseajour.ts` (processus principal) et `src/renderer/ecrans/miseajour.ts` (interface). Test : `npm run test:maj`.
 
 ## Besoin
 
@@ -54,13 +54,19 @@ Depuis Ambon sous Windows 11, l'utilisateur peut vérifier s'il existe une versi
 - Le dépôt `Babas50/Ambon` est **public** (vérifié le 18/12/2026). La mise à jour fonctionne sans aucun identifiant : c'est la solution retenue.
 - Si le dépôt devenait privé, il faudrait un jeton GitHub dans l'application, donc lisible par n'importe quel utilisateur : **à exclure**. Alternative dans ce cas : un second dépôt public ne contenant que les installeurs.
 
-## Changements nécessaires (au moment du « go »)
+## Changements réalisés
 
-1. Ajouter la dépendance `electron-updater`.
-2. Workflow `installeur-windows.yml` : publier dans la release, en plus du `.exe`, les fichiers `latest.yml` et `.blockmap`. Aujourd'hui seul le `.exe` est publié, et aucune release n'existe encore : la première version publiée avec ces fichiers sera le point de départ ; les versions installées avant ne se mettront pas à jour seules.
+1. Dépendance `electron-updater` ; section `publish` (GitHub, `Babas50/Ambon`) dans la configuration d'`electron-builder`, qui place `app-update.yml` dans l'application installée.
+2. Workflow `installeur-windows.yml` : publie dans la release, en plus du `.exe`, les fichiers `latest.yml` et `.blockmap`. Les versions installées avant la 0.3.0 ne se mettent pas à jour seules : installer la 0.3.0 à la main une fois.
 3. Processus principal : vérification, téléchargement, sauvegarde, installation à la fermeture.
 4. Interface : fenêtre de proposition, progression, réglage, entrée « À propos » avec le numéro de version.
-5. Tests : version plus récente, identique, plus ancienne ; hors ligne ; empreinte fausse refusée ; sauvegarde créée.
+5. Tests (`scripts/test-miseajour.mjs`, faux serveur de versions) : version plus ancienne, vérification une fois par jour, version ignorée, réglage désactivé, hors ligne, empreinte fausse refusée, parcours complet dans l'interface, sauvegarde créée. Non testé hors Windows : l'exécution de l'installeur NSIS.
+
+## Publier une version
+
+1. Changer `version` dans `package.json` (par exemple 0.3.1) et fusionner dans `main`.
+2. Créer l'étiquette correspondante (`v0.3.1`) : le workflow construit l'installeur et publie la release avec `latest.yml`.
+3. Pour tester avant de la diffuser : passer la release en préversion sur GitHub, l'installer à la main, puis la publier.
 
 ## Risques
 

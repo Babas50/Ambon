@@ -1,6 +1,6 @@
 {
   "name": "ambon",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Ambon, éditeur de livrets de messe pour Windows 11",
   "main": "dist-electron/main.js",
@@ -13,7 +13,8 @@
     "test:proto": "vite build && node scripts/test-prototype.mjs",
     "test:electron": "npm run build && node scripts/test-electron.mjs",
     "dist:win": "npm run build && electron-builder --win nsis --publish never",
-    "test:biblio": "vite build && node scripts/test-bibliotheques.mjs"
+    "test:biblio": "vite build && node scripts/test-bibliotheques.mjs",
+    "test:maj": "npm run build && node scripts/test-miseajour.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {
@@ -25,7 +26,8 @@
   },
   "dependencies": {
     "@fontsource/eb-garamond": "^5.3.1",
-    "@fontsource/unifrakturcook": "^5.3.1"
+    "@fontsource/unifrakturcook": "^5.3.1",
+    "electron-updater": "^6.8.11"
   },
   "build": {
     "appId": "fr.ambon.livrets",
@@ -54,6 +56,14 @@
       "shortcutName": "Ambon",
       "artifactName": "Ambon-installation-${version}.${ext}",
       "language": "1036"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Babas50",
+        "repo": "Ambon",
+        "releaseType": "release"
+      }
+    ]
   }
 }

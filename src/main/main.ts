@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { BaseAmbon } from './bdd';
+import { installerMiseAJour, sauvegarderAvantMiseAJour } from './miseajour';
 
 const DPI_PNG = 300;
 const A5_PX = { largeur: Math.round((148 / 25.4) * 96), hauteur: Math.round((210 / 25.4) * 96) };
@@ -15,6 +16,8 @@ function bdd(): BaseAmbon {
   if (!base) base = new BaseAmbon(process.env.AMBON_BASE ?? path.join(app.getPath('userData'), 'ambon.sqlite'));
   return base;
 }
+
+installerMiseAJour({ cheminBase: () => bdd().chemin, sauvegarder: (d) => bdd().sauvegarderVers(d) });
 
 ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
 ipcMain.handle('bdd:enregistrer', (_e, c: string, fiche: { id: string }) => bdd().enregistrer(c, fiche));
@@ -146,6 +149,12 @@ app.whenReady().then(() => {
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && creerFenetre());
 });
 app.on('window-all-closed', () => {
+  // Une mise à jour téléchargée s'installe à la fermeture : copie de la base juste avant.
+  try {
+    sauvegarderAvantMiseAJour();
+  } catch (e) {
+    console.error('Sauvegarde avant mise à jour impossible', e);
+  }
   base?.fermer();
   base = null;
   if (process.platform !== 'darwin') app.quit();

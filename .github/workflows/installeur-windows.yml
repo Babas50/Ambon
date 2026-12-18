@@ -1,6 +1,7 @@
 # Construit l'installeur Windows (.exe) d'Ambon sur une machine Windows de GitHub.
 # - À chaque modification de main et de chaque pull request : l'installeur est joint à l'exécution (onglet Actions).
-# - À chaque étiquette de version (v0.2.0...) : l'installeur est publié dans une version (onglet Releases).
+# - À chaque étiquette de version (v0.3.0...) : l'installeur, latest.yml et .blockmap sont publiés dans une version (onglet Releases),
+#   ce qui déclenche la proposition de mise à jour dans Ambon.
 name: Installeur Windows
 
 on:
@@ -27,7 +28,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Ambon-installeur-windows
-          path: out/*.exe
+          # latest.yml (version et empreinte SHA-512) et .blockmap servent à la mise à jour depuis l'application.
+          path: |
+            out/*.exe
+            out/*.blockmap
+            out/latest.yml
           if-no-files-found: error
       - name: Publier la version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -35,5 +40,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" out/*.exe --title "Ambon ${GITHUB_REF_NAME}" \
-            --notes "Installeur Windows d'Ambon. Non signé : Windows SmartScreen affichera un avertissement (Informations complémentaires, puis Exécuter quand même)."
+          gh release create "${GITHUB_REF_NAME}" out/*.exe out/*.blockmap out/latest.yml --title "Ambon ${GITHUB_REF_NAME}" \
+            --notes "Installeur Windows d'Ambon. Les postes déjà équipés (0.3.0 ou plus récent) proposent cette version d'eux-mêmes. Non signé : Windows SmartScreen affichera un avertissement (Informations complémentaires, puis Exécuter quand même)."
