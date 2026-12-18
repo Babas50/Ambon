@@ -69,4 +69,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md) et [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) et, en proposition non codée, [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md).
