@@ -64,6 +64,7 @@ Encart A5 (hypothèse à confirmer) : placé au centre du livret dans l'ordre de
 2. Import : Word (mammoth), PDF (pdf.js), JPEG et PDF scannés (Tesseract hors ligne), avec relecture.
 3. Version gros caractères.
 4. Installeur signé.
+5. Mise à jour depuis l'application via les versions GitHub : proposition dans [MISE-A-JOUR.md](MISE-A-JOUR.md), en attente du « go ».
 
 ## Import AELF (activé le 18/12/2026)
 
