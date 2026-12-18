@@ -64,6 +64,7 @@ Encart A5 (hypothèse à confirmer) : placé au centre du livret dans l'ordre de
 3. Module AELF : bouton présent, désactivé (`AELF_ACTIVE` dans `ecrans/textes.ts`) tant que le droit n'est pas obtenu.
 4. Version gros caractères.
 5. Installeur signé.
+6. Mise à jour depuis l'application via les versions GitHub : proposition dans [MISE-A-JOUR.md](MISE-A-JOUR.md), en attente du « go ».
 
 ## Points de vigilance
 

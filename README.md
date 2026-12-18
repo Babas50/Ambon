@@ -66,4 +66,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et [docs/IMAGES.md](docs/IMAGES.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md) et [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) (mise à jour depuis l'application, proposition non codée).
