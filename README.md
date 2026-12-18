@@ -10,7 +10,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 
 - Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
 - Chants : paroles (refrain et couplets), auteurs, cote, moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
-- Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ; import AELF prévu mais désactivé ;
+- Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ; import des lectures de la messe depuis l'AELF (date au choix, connexion internet nécessaire, sans compte), avec source « Textes liturgiques © AELF, Paris » et statut des droits choisi par la paroisse ;
 - Images : fonds Ambon et images importées, filtres par thème, usage, orientation, licence ;
 - Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
 - partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, enregistrement en variante ou en remplacement, import et export avec détection des doublons ;
@@ -22,7 +22,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - images glissées et aimantées : gauche, droite, centre entre les colonnes, au-dessus, en dessous, filigrane à opacité réglable ;
 - pagination A5 sans jamais couper de texte, alerte de débordement, mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt), ajout d'une feuille ou d'un encart après confirmation ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
-- statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, alertes avant export ;
+- statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, mention « © AELF » en dernière page quand un texte AELF est utilisé, alertes avant export ;
 - fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
 - import d'images personnelles (logo de la paroisse, photos) avec source, auteur, licence et statut ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 

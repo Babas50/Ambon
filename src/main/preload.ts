@@ -14,3 +14,7 @@ contextBridge.exposeInMainWorld('ambonBdd', {
   sauvegarder: () => ipcRenderer.invoke('bdd:sauvegarder'),
   emplacement: () => ipcRenderer.invoke('bdd:emplacement'),
 });
+
+contextBridge.exposeInMainWorld('ambonAelf', {
+  messes: (date: string, zone: string) => ipcRenderer.invoke('aelf:messes', date, zone),
+});

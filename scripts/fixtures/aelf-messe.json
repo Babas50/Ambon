@@ -1,0 +1,14 @@
+{
+  "informations": { "date": "2026-12-20", "zone": "france", "couleur": "violet", "annee": "B", "temps_liturgique": "avent", "jour_liturgique_nom": "4ème Dimanche de l'Avent (semaine IV du Psautier)", "fete": "", "ligne1": "4ème Dimanche de l'Avent (semaine IV du Psautier)" },
+  "messes": [
+    {
+      "nom": "Messe du jour",
+      "lectures": [
+        { "type": "lecture_1", "titre": "Titre de test un", "contenu": "<p>Ligne un de test,<br />\nligne deux de test.</p>\n\n<p>Second paragraphe&nbsp;de test.</p>\n\n<p>– Parole du Seigneur.</p>", "ref": "2 S 7, 1-5", "intro_lue": "Lecture de test du livre un", "refrain_psalmique": null, "ref_refrain": null, "verset_evangile": null, "ref_verset": null },
+        { "type": "psaume", "titre": null, "contenu": "<p>Strophe de test,<br />\nsuite de la strophe.</p>", "ref": "88 (89), 2-3", "intro_lue": null, "refrain_psalmique": "<p><strong>Refrain de test,<br />\nfin du refrain !</strong><br />\n&#160;</p>", "ref_refrain": "cf. 88, 2a", "verset_evangile": null, "ref_verset": null },
+        { "type": "lecture_2", "titre": "Titre de test deux", "contenu": "<p>Frères, texte de test.</p>", "ref": "Rm 16, 25-27", "intro_lue": "Lecture de test de la lettre", "refrain_psalmique": null, "ref_refrain": null, "verset_evangile": null, "ref_verset": null },
+        { "type": "evangile", "titre": "Titre de test évangile", "contenu": "<p>En ce temps-là, texte de test.</p>\n\n<p>– Acclamons la Parole de Dieu.</p>", "ref": "Lc 1, 26-38", "intro_lue": "Évangile de test selon saint Luc", "refrain_psalmique": null, "ref_refrain": null, "verset_evangile": "<p><strong>Alléluia. Alléluia.</strong><br />\nVerset de test ;<br />\n<strong>Alléluia.</strong></p>", "ref_verset": "Lc 1, 38" }
+      ]
+    }
+  ]
+}
