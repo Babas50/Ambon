@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.3
+## État : version 0.4
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
