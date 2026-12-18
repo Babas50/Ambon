@@ -70,6 +70,7 @@
   color: #7a1f1f;
 }
 .titre-suite { font-size: 0.85em; font-style: italic; color: #666; margin-bottom: 0.2em; }
+.rappel-refrain { font-style: italic; margin-bottom: calc(0.45em * var(--espace, 1)); }
 
 .corps p {
   margin: 0 0 calc(0.45em * var(--espace, 1));

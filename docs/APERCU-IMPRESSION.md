@@ -1,14 +1,16 @@
 # Aperçu avant impression, textes sur deux pages, optimisation des vides
 
-Statut : **proposition, non codée**. En attente du « go » de Sébastien (demande du 18/12/2026).
+Statut : **codée** (« go » de Sébastien le 18/12/2026 pour les recommandations A à F). Code : `layout/pagination.ts` (coupures, mise en page automatique, remplissage), `layout/optimisation.ts` (pistes pour gagner de la place), `ecrans/apercu.ts` (aperçu), `ecrans/editeur.ts` (bouton, bandeau, fenêtres). Test : `npm run test:proto`.
+
+Écarts entre la proposition et le code, détaillés plus bas sous « Ce qui a été codé » : la préférence pour les doubles pages se limite à une alerte, la coupure entre deux lignes ne s'applique qu'aux textes en une colonne, l'encart n'est plus proposé.
 
 ## Besoin
 
 Dans l'éditeur, voir le livret tel qu'il sera imprimé et plié avant d'exporter. Un texte ou un chant peut s'étendre sur deux pages. Les espaces vides sont réduits pour tenir sur 4 pages (une feuille A4 paysage pliée) ; au-delà, une feuille de 4 pages s'ajoute seulement après alerte et confirmation.
 
-## Ce qui existe déjà (version 0.3)
+## Ce qui existait avant (version 0.3)
 
-Une partie de la demande est déjà en place. La proposition part de là au lieu de tout refaire.
+Une partie de la demande était déjà en place. La proposition part de là au lieu de tout refaire.
 
 | Fonction | État actuel | Fichier |
 |---|---|---|
@@ -18,7 +20,7 @@ Une partie de la demande est déjà en place. La proposition part de là au lieu
 | Dépassement | Pages en trop affichées, export bloqué, puis feuille (+4 pages) ou encart (+2 pages) après confirmation | `ecrans/editeur.ts` |
 | Exports | PDF imposé (recto 4 et 1, verso 2 et 3), PDF léger dans l'ordre de lecture, PNG ; même pagination que l'écran | `export/sortie.ts`, `export/imposition.ts` |
 
-Ce qui manque :
+Ce qui manquait :
 
 1. **Pas de vue « livret plié »** : l'éditeur montre des pages isolées. On ne voit ni les doubles pages (2 et 3 face à face), ni les feuilles recto verso telles qu'elles sortent de l'imprimante.
 2. **Les vides viennent surtout de la règle « jamais au milieu d'un paragraphe »** : un long paragraphe de lecture qui ne tient pas part entier à la page suivante et laisse un trou en bas de page. La mise en page automatique compense en réduisant tout le livret, au lieu de traiter ce trou.
@@ -111,7 +113,11 @@ Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler 
 - PDF d'impression : la vue « Feuilles à imprimer » utilise `imposer()` ; la ligne de pli et les contours de marges sont des éléments d'écran, absents du DOM d'impression.
 - Test prévu (dans `scripts/test-prototype.mjs`) : pour le livret de démonstration et un livret qui déborde, comparer la liste des coupures (bloc, paragraphe, ligne) de l'aperçu et du DOM d'export ; vérifier que les règles de veuves et orphelines sont respectées et qu'aucune page en trop n'est exportée.
 
-## Choix à trancher
+## Décisions du 18/12/2026
+
+Sébastien a retenu les recommandations : A oui ; B « R/ » et la première ligne ; C encart retiré ; D 9 pt avec avertissement sous 10 pt ; E échanges seulement entre blocs cochés « ordre libre », case décochée par défaut ; F remplissage harmonieux désactivé par défaut. Ces décisions sont à reporter dans le cahier des charges.
+
+Tableau d'origine, pour mémoire :
 
 | | Question | Recommandation | Contrepartie |
 |---|---|---|---|
@@ -130,7 +136,18 @@ Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler 
 - **Changement de comportement** : avec le choix A, des livrets déjà enregistrés peuvent se paginer autrement à la réouverture. Les réglages enregistrés restent valables ; seules les coupures changent.
 - **Cahier des charges** : il n'est pas dans le dépôt. Les décisions prises ici devront y être reportées par Sébastien, ou le cahier ajouté au dépôt pour qu'elles le soient au fil de l'eau.
 
-## Découpage prévu après le « go »
+## Ce qui a été codé
+
+- **Aperçu** : bouton « Aperçu avant impression » (devient « Retour à l'édition ») ; onglets « Livret plié », « Feuilles à imprimer », « Mail » ; zoom « Ajuster à la fenêtre », 50, 75, 100 % et Ctrl + molette ; ligne de pli et contour des marges à l'écran seulement ; pages en trop grisées « Ne sera pas imprimée » ; alertes d'export en tête ; clic sur un bloc : retour à l'édition, bloc sélectionné. Les panneaux latéraux sont masqués pendant l'aperçu.
+- **Coupures** : règles 1 à 5, 7 et 8 comme décrites. Coupure entre deux lignes **pour les textes en une colonne seulement** ; en deux colonnes, la coupure reste entre paragraphes (risque signalé plus bas). Un chant de moins de 4 strophes ne se coupe pas, sauf s'il ne tient pas sur une page entière.
+- **Doubles pages (règle 6)** : seule l'alerte est codée (« il faut tourner la page pendant le chant », dans le bandeau). Ambon ne déplace rien pour l'éviter : cela recréerait des vides, contraire à l'objectif.
+- **Mise en page automatique** : pas de 5 % et 0,25 pt, dichotomie ; plus rapide qu'avant (environ 1,2 s au lieu de 1,9 s sur le livret de test). Avertissement dans le bandeau sous 10 pt.
+- **Chercher de la place** : bouton du bandeau quand le contenu dépasse ou qu'une page autre que la dernière est vide à plus de 25 %. Pistes : chant en 2 colonnes, image réduite à 60 % de sa taille, image en filigrane, échange de deux blocs « ordre libre ». Gain affiché en millimètres. Case « Ordre libre » dans le panneau du bloc.
+- **Dépassement** : la fenêtre propose d'abord les pistes qui suffisent (suivies d'une mise en page automatique), puis « Ajouter une feuille ». L'encart n'est plus proposé ; un livret qui en a un reste lisible et exportable, et le bandeau propose « Retirer l'encart » quand le contenu tient sans lui. Même chose pour une feuille devenue inutile (« Retirer la dernière feuille »).
+- **Remplissage harmonieux** : case « Répartir l'espace restant » dans l'en-tête de l'aperçu, enregistrée avec le livret, appliquée aussi aux exports.
+- **Tests ajoutés** (`scripts/test-prototype.mjs`) : trois vues, absence de marques d'édition, aperçu identique à l'export page par page, lecture coupée entre deux lignes avec au moins 2 lignes de chaque côté, chant coupé en strophes entières avec refrain rappelé, alerte « tourner la page », pistes sans modification du livret et sans échange non autorisé, retrait de feuille proposé et non appliqué.
+
+## Découpage suivi
 
 1. Aperçu : trois vues, repères à l'écran, bandeau, retour à l'édition. Aucun changement de pagination. Testable seul.
 2. Règles de coupure (A, B, titre, doubles pages, veuves et orphelines) et tests de cohérence avec l'export.
