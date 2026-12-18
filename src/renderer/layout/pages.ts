@@ -20,6 +20,16 @@ export function creditsImages(livret: Livret, biblio: Map<string, ImageBibliothe
   return credits;
 }
 
+/** Mentions des textes (ex. « Textes liturgiques © AELF, Paris ») : sources des blocs de texte qui portent un ©. */
+export function mentionsTextes(livret: Livret): string[] {
+  const mentions: string[] = [];
+  for (const b of livret.blocs) {
+    const s = b.source.trim();
+    if (b.type === 'texte' && s.includes('©') && !mentions.includes(s)) mentions.push(s);
+  }
+  return mentions;
+}
+
 export function construirePage(page: PageCalculee, numero: number): HTMLElement {
   const el = document.createElement('div');
   el.className = 'page';
@@ -49,6 +59,7 @@ export function remplissage(page: PageCalculee): number {
 
 export function construireToutesLesPages(res: ResultatPagination, livret: Livret, biblio: Map<string, ImageBibliotheque>): Map<string, HTMLElement> {
   const credits = creditsImages(livret, biblio);
+  const mentions = mentionsTextes(livret);
   const map = new Map<string, HTMLElement>();
   // La numérotation suit l'ordre de lecture du livret (encart compris, sans numéro).
   let numero = 0;
@@ -60,10 +71,10 @@ export function construireToutesLesPages(res: ResultatPagination, livret: Livret
   });
   // Crédits toujours sur la dernière page du livret (page 4 de couverture).
   const derniere = map.get(`p${livret.pages}`);
-  if (derniere && credits.length) {
+  if (derniere && (credits.length || mentions.length)) {
     const c = document.createElement('div');
     c.className = 'credits';
-    c.textContent = `Crédits images. ${credits.join(' ; ')}`;
+    c.textContent = [mentions.length ? `${mentions.join(' ; ')}.` : '', credits.length ? `Crédits images. ${credits.join(' ; ')}` : ''].filter(Boolean).join(' ');
     derniere.querySelector('.pied-page')!.appendChild(c);
   }
   return map;

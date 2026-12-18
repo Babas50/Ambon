@@ -29,7 +29,8 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   library/images.ts  Bibliothèque d'images et métadonnées de droits
   main.ts            Coquille : en-tête, navigation entre les écrans
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
-  donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
+  donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche,
+                     aelf.ts : conversion des lectures AELF en fiches de textes
   ecrans/            Livrets, éditeur, chants, textes, images, paroisses, écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
@@ -62,9 +63,17 @@ Encart A5 (hypothèse à confirmer) : placé au centre du livret dans l'ordre de
 
 1. Restauration d'une sauvegarde depuis l'application.
 2. Import : Word (mammoth), PDF (pdf.js), JPEG et PDF scannés (Tesseract hors ligne), avec relecture.
-3. Module AELF : bouton présent, désactivé (`AELF_ACTIVE` dans `ecrans/textes.ts`) tant que le droit n'est pas obtenu.
-4. Version gros caractères.
-5. Installeur signé.
+3. Version gros caractères.
+4. Installeur signé.
+
+## Import AELF (activé le 18/12/2026)
+
+- Source : API publique `https://api.aelf.org/v1/messes/AAAA-MM-JJ/zone`, sans clé ni compte. Vérifiée le 18/12/2026.
+- Dans l'application, la requête part du processus principal (`aelf:messes`, `net.fetch`) : pas de dépendance aux règles CORS du site. Dans un navigateur (développement, tests), `fetch` direct, autorisé par la CSP (`connect-src https://api.aelf.org`).
+- Chaque lecture devient une fiche de la bibliothèque des textes : Première lecture, Psaume (refrain en tête, préfixé R/), Deuxième lecture, Acclamation de l'Évangile, Évangile. Type, référence, année A/B/C, temps liturgique et étiquettes (AELF, nom du jour, date) sont remplis. Le HTML de l'AELF est converti en texte brut : paragraphes séparés par une ligne vide, retours à la ligne conservés.
+- Droits : source « Textes liturgiques © AELF, Paris » sur chaque fiche ; statut des droits choisi à l'import par la paroisse (« En attente » par défaut, mémorisé ensuite). Un statut « En attente » déclenche l'alerte habituelle avant export. La mention est imprimée en dernière page du livret dès qu'un bloc de texte porte une source avec ©.
+- Doublons : une lecture déjà importée pour la même date (même titre, même référence) est ignorée.
+- Interrupteur : `AELF_ACTIVE` dans `ecrans/textes.ts`.
 
 ## Points de vigilance
 

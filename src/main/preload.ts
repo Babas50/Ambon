@@ -15,6 +15,10 @@ contextBridge.exposeInMainWorld('ambonBdd', {
   emplacement: () => ipcRenderer.invoke('bdd:emplacement'),
 });
 
+contextBridge.exposeInMainWorld('ambonAelf', {
+  messes: (date: string, zone: string) => ipcRenderer.invoke('aelf:messes', date, zone),
+});
+
 contextBridge.exposeInMainWorld('ambonMaj', {
   version: () => ipcRenderer.invoke('maj:version'),
   verifier: (manuel: boolean) => ipcRenderer.invoke('maj:verifier', manuel),
