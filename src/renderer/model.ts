@@ -45,6 +45,8 @@ export interface Bloc {
   cote?: string;
   /** Fiche de bibliothèque d'où vient le contenu (historique d'utilisation des chants). */
   origine?: { collection: 'chants' | 'textes'; id: string };
+  /** Bloc dont la place dans le livret peut changer : seuls ces blocs sont proposés à l'échange (choix E). */
+  ordreLibre?: boolean;
 }
 
 export interface ReglagesMiseEnPage {
@@ -62,8 +64,13 @@ export interface Livret {
   titre: string;
   /** Nombre de pages du livret plié : multiple de 4 (une feuille A4 pliée = 4 pages A5). */
   pages: number;
-  /** Encart A5 recto verso (2 pages) inséré au centre du livret. */
+  /**
+   * Encart A5 recto verso (2 pages) inséré au centre du livret. N'est plus proposé (décision du 18/12/2026) :
+   * les livrets qui en ont un restent lisibles et exportables, et Ambon propose de le retirer.
+   */
   encart: boolean;
+  /** Répartir la place restante entre les blocs de chaque page (choix F, désactivé par défaut). */
+  remplirPages?: boolean;
   blocs: Bloc[];
   reglages: ReglagesMiseEnPage;
   /** Images personnelles utilisées, intégrées au fichier .ambon pour qu'il reste complet. */
@@ -72,8 +79,19 @@ export interface Livret {
 
 export const REGLAGES_PAR_DEFAUT: ReglagesMiseEnPage = { espacement: 1, echelleImages: 1, taillePolice: 11 };
 
-/** Limites de la mise en page automatique. La taille minimale reste à confirmer (cahier des charges). */
+/**
+ * Limites de la mise en page automatique (décision du 18/12/2026) : texte jusqu'à 9 pt,
+ * avec un avertissement de lisibilité sous 10 pt.
+ */
 export const LIMITES_AUTO = { espacementMin: 0.4, echelleImagesMin: 0.6, taillePoliceMin: 9 };
+export const POLICE_LISIBLE_MIN = 10;
+/** Pas de la mise en page automatique (recherche par dichotomie sur ces grilles). */
+export const PAS_AUTO = { espacement: 0.05, echelleImages: 0.05, taillePolice: 0.25 };
+
+/** Le livret plié est lu par doubles pages : la page d'indice i (ordre de lecture, depuis 0) fait face à la suivante si i est impair. */
+export function faceALaSuivante(indice: number, total: number): boolean {
+  return indice % 2 === 1 && indice + 1 < total;
+}
 
 export function nouvelId(prefixe: string): string {
   return `${prefixe}_${Math.random().toString(36).slice(2, 10)}`;

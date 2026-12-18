@@ -128,7 +128,7 @@ try {
   await page.evaluate(() => window.__ambon.miseEnPageAuto());
   await page.waitForTimeout(300);
   const modale = await page.evaluate(() => document.querySelector('.modale')?.textContent ?? '');
-  verifier(modale.includes('Ajouter une feuille A4'), 'alerte d’ajout de feuille proposée quand la réduction ne suffit pas');
+  verifier(modale.includes('ajouter une feuille A4') && !modale.includes('encart'), 'alerte d’ajout de feuille proposée quand la réduction ne suffit pas');
   await page.screenshot({ path: path.join(sortie, '05b-alerte-feuille.png') });
   if (modale) {
     await page.locator('.modale button.principal').click();
@@ -158,6 +158,105 @@ try {
   });
   verifier(logo.position === 'gauche' && logo.perso && logo.aGauche, `logo de la paroisse en haut à gauche du titre (${JSON.stringify(logo)})`);
   await page.screenshot({ path: path.join(sortie, '07-logo-paroisse.png') });
+
+  // 4 quater. Aperçu avant impression : trois vues, repères à l'écran, lecture seule.
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.getByRole('button', { name: 'Aperçu avant impression' }).click();
+  await page.waitForTimeout(300);
+  const vueLivret = await page.evaluate(() => ({
+    planches: Array.from(document.querySelectorAll('.ap-vue-livret .ap-planche figcaption')).map((f) => f.textContent),
+    plis: document.querySelectorAll('.ap-vue-livret .ap-pli').length,
+    poignees: document.querySelectorAll('.ap-vue .selectionne').length + (document.querySelector('.ap-vue').textContent.includes('[Auteurs') ? 1 : 0),
+    planche: getComputedStyle(document.querySelector('.planche')).display,
+  }));
+  verifier(
+    vueLivret.planches.length === 3 && vueLivret.plis === 1 && vueLivret.planche === 'none',
+    `vue livret plié : ${vueLivret.planches.join(' | ')}`,
+  );
+  verifier(vueLivret.poignees === 0, 'aperçu sans marques d’édition');
+  await page.screenshot({ path: path.join(sortie, '08-apercu-livret.png') });
+  await page.getByRole('tab', { name: 'Feuilles à imprimer' }).click();
+  await page.waitForTimeout(200);
+  const feuilles = await page.evaluate(() => Array.from(document.querySelectorAll('.ap-vue-feuilles figcaption')).map((f) => f.textContent));
+  verifier(
+    feuilles.length === 2 && feuilles[0] === 'Feuille 1, recto : pages 4 et 1' && feuilles[1] === 'Feuille 1, verso : pages 2 et 3',
+    `vue feuilles à imprimer : ${feuilles.join(' | ')}`,
+  );
+  await page.screenshot({ path: path.join(sortie, '09-apercu-feuilles.png') });
+  await page.getByRole('tab', { name: 'Mail' }).click();
+  await page.waitForTimeout(200);
+  const mail = await page.evaluate(() => document.querySelectorAll('.ap-vue-mail .ap-page').length);
+  verifier(mail === 4, `vue mail : ${mail} pages dans l’ordre de lecture`);
+
+  // Cohérence avec l'export : mêmes coupures (bloc et texte de chaque page) que le DOM du PDF léger.
+  const contenuApercu = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.ap-vue-mail .ap-page .page')).map((p) => p.querySelector('.page-contenu').textContent),
+  );
+  await page.getByRole('tab', { name: 'Livret plié' }).click();
+  await page.locator('.ap-vue .bloc[data-bloc-id="b_psaume"]').first().click();
+  await page.waitForTimeout(300);
+  const retour = await page.evaluate(() => ({ mode: document.querySelector('.ecran-editeur').classList.contains('mode-apercu'), sel: document.querySelector('.planche .bloc.selectionne')?.dataset.blocId }));
+  verifier(!retour.mode && retour.sel === 'b_psaume', 'clic sur un bloc de l’aperçu : retour à l’édition, bloc sélectionné');
+  const contenuExport = await page.evaluate(async () => {
+    await window.__ambon.preparerImpression('pdf-leger');
+    return Array.from(document.querySelectorAll('#impression .page')).map((p) => p.querySelector('.page-contenu').textContent);
+  });
+  verifier(JSON.stringify(contenuApercu) === JSON.stringify(contenuExport), 'aperçu et export identiques, page par page');
+
+  // 4 quinquies. Coupures : lecture coupée entre deux lignes (2 lignes minimum de chaque côté), chant en strophes entières avec rappel du refrain.
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.evaluate(() =>
+    window.__ambon.modifier((l) => {
+      const lecture = l.blocs.find((x) => x.id === 'b_lecture');
+      lecture.images = [];
+      lecture.texte = Array.from({ length: 4 }, (_, i) => `Paragraphe long ${i + 1}. ` + 'Texte de remplissage pour tester la coupure entre deux lignes, sans valeur liturgique. '.repeat(9)).join('\n\n');
+      const chant = l.blocs.find((x) => x.id === 'b_chant');
+      chant.colonnes = 1;
+      chant.images = [];
+      chant.texte = ['R/ Refrain de test, première ligne\nrefrain deuxième ligne'].concat(Array.from({ length: 12 }, (_, i) => `${i + 1}. Couplet de test ligne un\nligne deux\nligne trois\nligne quatre`)).join('\n\n');
+    }),
+  );
+  await page.waitForTimeout(400);
+  const coupes = await page.evaluate(() => {
+    const r = window.__ambon.pagination();
+    const lignes = (p) => (p ? Math.round(p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight)) : 0);
+    const res = { milieu: [], chant: [], rappel: 0 };
+    r.pages.forEach((pg) =>
+      pg.fragments.forEach((f) => {
+        const el = document.querySelector(`.planche .page[data-cle="${pg.cle}"] .bloc[data-bloc-id="${f.bloc.id}"]`);
+        if (f.bloc.id === 'b_lecture' && !f.dernier && f.fin.mot > 0) {
+          const ps = el.querySelectorAll('.corps p');
+          const suivant = document.querySelector(`.planche .page[data-cle="${r.pages[r.pages.indexOf(pg) + 1].cle}"] .bloc[data-bloc-id="b_lecture"] .corps p`);
+          res.milieu.push({ avant: lignes(ps[ps.length - 1]), apres: lignes(suivant) });
+        }
+        if (f.bloc.id === 'b_chant') res.chant.push(el.querySelectorAll('.corps p').length);
+        if (f.bloc.id === 'b_chant' && !f.premier) res.rappel += el.querySelectorAll('.rappel-refrain').length;
+      }),
+    );
+    return res;
+  });
+  verifier(coupes.milieu.length > 0 && coupes.milieu.every((m) => m.avant >= 2 && m.apres >= 2), `lecture coupée entre deux lignes sans veuve ni orpheline (${JSON.stringify(coupes.milieu)})`);
+  verifier(coupes.chant.length === 2 && coupes.chant.every((n) => n >= 2) && coupes.rappel === 1, `chant coupé en strophes entières, au moins 2 de chaque côté, refrain rappelé (${JSON.stringify(coupes)})`);
+  const tourner = await page.evaluate(() => document.querySelector('.bandeau').textContent);
+  verifier(tourner.includes('il faut tourner la page pendant le chant'), 'chant coupé entre les pages 1 et 2 : alerte « tourner la page »');
+  await page.screenshot({ path: path.join(sortie, '10-coupures.png') });
+
+  // 4 sexies. Chercher de la place : pistes mesurées, rien d'appliqué sans clic.
+  const avantPistes = await page.evaluate(() => JSON.stringify(window.__ambon.livret()));
+  const pistes = await page.evaluate(() => window.__ambon.chercherDeLaPlace());
+  const apresPistes = await page.evaluate(() => JSON.stringify(window.__ambon.livret()));
+  verifier(pistes.length > 0 && avantPistes === apresPistes, `pistes pour gagner de la place sans rien changer : ${pistes.slice(0, 3).map((x) => `${x.libelle} (${x.gainMm} mm)`).join(' ; ')}`);
+  verifier(!pistes.some((x) => x.libelle.startsWith('Échanger')), 'aucun échange de blocs proposé sans « ordre libre »');
+
+  // 4 septies. Feuille devenue inutile : retrait proposé, pas automatique (livret de démonstration, qui tient en 4 pages).
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.evaluate(() => window.__ambon.modifier((l) => (l.pages = 8)));
+  await page.waitForTimeout(400);
+  const retrait = await page.evaluate(() => ({ pages: window.__ambon.livret().pages, bouton: !!Array.from(document.querySelectorAll('.bandeau button')).find((b) => b.textContent === 'Retirer la dernière feuille') }));
+  verifier(retrait.pages === 8 && retrait.bouton, 'retrait de la feuille inutile proposé, pas appliqué');
 
   // 5. Exports : on revient au livret de démonstration d'origine (4 pages).
   await page.goto(url);

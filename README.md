@@ -1,6 +1,6 @@
 # Ambon
 
-Éditeur de livrets de messe pour Windows 11 : une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages ou par un encart A5, après alerte et confirmation.
+Éditeur de livrets de messe pour Windows 11 : une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
@@ -20,7 +20,9 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
 - images glissées et aimantées : gauche, droite, centre entre les colonnes, au-dessus, en dessous, filigrane à opacité réglable ;
-- pagination A5 sans jamais couper de texte, alerte de débordement, mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt), ajout d'une feuille ou d'un encart après confirmation ;
+- pagination A5 sans jamais rien tronquer : chants coupés en strophes entières avec rappel du refrain, lectures coupées entre deux lignes sans veuve ni orpheline, alerte quand il faut tourner la page pendant un chant ;
+- aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
+- mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
 - statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, mention « © AELF » en dernière page quand un texte AELF est utilisé, alertes avant export ;
 - fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
@@ -69,4 +71,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md) et [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) et [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md).

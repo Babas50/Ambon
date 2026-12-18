@@ -14,11 +14,26 @@ export const CONTENU = {
 const GOUTTIERE = 5 * MM;
 const RETRAIT_IMAGE = 2.5 * MM;
 
+/**
+ * Position dans le texte d'un bloc : paragraphe, puis mot dans ce paragraphe (0 = début du paragraphe).
+ * Une fin { para: k, mot: 0 } s'arrête après le paragraphe k - 1 ; { para: k, mot: m } inclut les m premiers mots du paragraphe k.
+ */
+export interface Position {
+  para: number;
+  mot: number;
+}
+
+export const DEBUT: Position = { para: 0, mot: 0 };
+
+export function memePosition(a: Position, b: Position): boolean {
+  return a.para === b.para && a.mot === b.mot;
+}
+
 export interface Fragment {
   bloc: Bloc;
-  /** Paragraphes [debut, fin[ de ce fragment. */
-  debut: number;
-  fin: number;
+  /** Texte [debut, fin[ de ce fragment. */
+  debut: Position;
+  fin: Position;
   premier: boolean;
   dernier: boolean;
 }
@@ -46,18 +61,36 @@ export function paragraphes(bloc: Bloc): string[] {
     .filter((p) => p.trim().length > 0);
 }
 
-function jetons(paras: string[], debut: number, fin: number): Jeton[] {
+/** Nombre de mots d'un paragraphe (les coupures à l'intérieur d'un paragraphe se font entre deux mots). */
+export function nombreMots(para: string): number {
+  return para.split(/\s+/).filter(Boolean).length;
+}
+
+function jetons(paras: string[], debut: Position, fin: Position): Jeton[] {
   const res: Jeton[] = [];
-  for (let p = debut; p < fin; p++) {
-    const lignes = paras[p].split('\n');
-    lignes.forEach((ligne, li) => {
+  const dernier = fin.mot > 0 ? fin.para : fin.para - 1;
+  for (let p = debut.para; p <= dernier && p < paras.length; p++) {
+    let i = 0;
+    paras[p].split('\n').forEach((ligne, li) => {
       ligne
         .split(/\s+/)
         .filter(Boolean)
-        .forEach((mot, mi) => res.push({ mot, retour: li > 0 && mi === 0, para: p }));
+        .forEach((mot, mi) => {
+          const dedans = (p > debut.para || i >= debut.mot) && (p < fin.para || i < fin.mot);
+          if (dedans) res.push({ mot, retour: li > 0 && mi === 0, para: p });
+          i++;
+        });
     });
   }
   return res;
+}
+
+/** Rappel du refrain en tête de la suite d'un chant (décision B) : « R/ » et la première ligne du refrain. */
+export function rappelRefrain(paras: string[]): string | null {
+  const r = paras[0]?.trim();
+  if (!r || !/^R\s*\//.test(r)) return null;
+  const premiere = r.replace(/^R\s*\/\s*/, '').split('\n')[0].trim();
+  return premiere ? `R/ ${premiere}…` : null;
 }
 
 /** Remplit un conteneur avec des jetons, en recréant les paragraphes. */
@@ -143,6 +176,16 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     h.textContent = `${bloc.titre} (suite)`;
     section.appendChild(h);
   }
+  const paras = paragraphes(bloc);
+  if (!f.premier && bloc.type === 'chant' && f.debut.para > 0) {
+    const rappel = rappelRefrain(paras);
+    if (rappel) {
+      const r = document.createElement('div');
+      r.className = 'rappel-refrain';
+      r.textContent = rappel;
+      section.appendChild(r);
+    }
+  }
 
   const figure = (img: ImageDansBloc, classe: string) => {
     const d = dimensionsImage(img, ctx.biblio, CONTENU.largeur, reglages.echelleImages);
@@ -166,9 +209,9 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     return el;
   };
 
-  const paras = paragraphes(bloc);
   const js = jetons(paras, f.debut, f.fin);
-  const suite = !f.premier;
+  // Le premier paragraphe reprend au milieu (coupure entre deux lignes).
+  const suite = f.debut.mot > 0;
 
   if (colonnes === 1) {
     const col = document.createElement('div');
