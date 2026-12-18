@@ -65,7 +65,8 @@ Depuis Ambon sous Windows 11, l'utilisateur peut vérifier s'il existe une versi
 ## Publier une version
 
 1. Changer `version` dans `package.json` (par exemple 0.3.1) et fusionner dans `main`.
-2. Créer l'étiquette correspondante (`v0.3.1`) : le workflow construit l'installeur et publie la release avec `latest.yml`.
+2. Créer l'étiquette correspondante (`v0.3.1`), au choix par `git tag v0.3.1` puis `git push origin v0.3.1`, ou dans l'onglet Releases (« Draft a new release », nouvelle étiquette, « Publish release »). Le workflow construit l'installeur et le joint à la release avec `latest.yml` et `.blockmap`, en quelques minutes. Il refuse une étiquette qui ne correspond pas à la version de `package.json`.
+   En secours, onglet Actions, « Installeur Windows », « Run workflow » avec l'étiquette : complète une release existante.
 3. Pour tester avant de la diffuser : passer la release en préversion sur GitHub, l'installer à la main, puis la publier.
 
 ## Risques
