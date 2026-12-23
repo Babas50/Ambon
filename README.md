@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.5, import Word et PDF et éditeur simplifié non encore publiés
+## État : version 0.6
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -35,7 +35,7 @@ Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?dem
 
 **Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, la télécharge après confirmation, contrôle son empreinte, copie la base puis l'installe à la fermeture. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
 
-L'import AELF, abandonné le 23/12/2026, est retiré après la version 0.5.0. Import Word et PDF : voir [docs/IMPORT.md](docs/IMPORT.md).
+L'import AELF, abandonné le 23/12/2026, est retiré depuis la version 0.6.0. Import Word et PDF : voir [docs/IMPORT.md](docs/IMPORT.md).
 
 Pas encore faits : import des scans et photos avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
 
