@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.4
+## État : version 0.5
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -19,6 +19,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 **Éditeur** :
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
+- mise en forme des textes et chants, propre à chaque livret : barre d'outils, une carte par couplet ou paragraphe, couplets retirés récupérables, retour à l'original ;
 - images glissées et aimantées : gauche, droite, centre entre les colonnes, au-dessus, en dessous, filigrane à opacité réglable ;
 - pagination A5 sans jamais rien tronquer : chants coupés en strophes entières avec rappel du refrain, lectures coupées entre deux lignes sans veuve ni orpheline, alerte quand il faut tourner la page pendant un chant ;
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
