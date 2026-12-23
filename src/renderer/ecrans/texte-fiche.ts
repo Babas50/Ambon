@@ -1,4 +1,4 @@
-// Cartes de texte d'une fiche de bibliothèque : même barre et mêmes cartes que dans l'éditeur de livret,
+// Texte d'une fiche de bibliothèque : même barre et même texte d'un seul tenant que dans l'éditeur de livret,
 // avec leur propre historique. Sert à la fiche ouverte et à l'écran d'import.
 
 import { nouveauBloc, type Bloc, type Paragraphe } from '../model';
@@ -7,7 +7,7 @@ import { ecrireParagraphes, paragraphesEdition, texteDe } from '../texte/riche';
 import { h, icone, ICONES } from '../ui';
 import { EditionTexte } from './edition-texte';
 
-export class CartesFiche {
+export class TexteFiche {
   readonly element: HTMLElement;
   private bloc: Bloc;
   private passe: Bloc[] = [];
@@ -40,10 +40,10 @@ export class CartesFiche {
     );
     this.element = h(
       'div',
-      { class: 'cartes-fiche', role: 'group', 'aria-label': nature === 'chants' ? 'Paroles' : 'Texte' },
+      { class: 'texte-fiche', role: 'group', 'aria-label': nature === 'chants' ? 'Paroles' : 'Texte' },
       this.edition.barre,
       h('div', { class: 'ligne-barre historique' }, this.boutonAnnuler, this.boutonRetablir),
-      this.edition.cartes,
+      h('div', { class: 'cadre-texte' }, this.edition.texte, this.edition.pied),
     );
     this.element.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -60,7 +60,7 @@ export class CartesFiche {
     return paragraphesEdition(this.bloc);
   }
 
-  /** Remplace toutes les cartes ; « Annuler » les ramène. */
+  /** Remplace tout le texte ; « Annuler » le ramène. */
   remplacer(paras: Paragraphe[]) {
     this.modifier((b) => ecrireParagraphes(b, paras));
     this.edition.rafraichir();
@@ -103,15 +103,12 @@ export class CartesFiche {
   }
 
   private boutons(paras: Paragraphe[], i: number): HTMLElement[] {
-    const nom = this.nommer(paras, i);
-    const res = [h('button', { disabled: i === 0, title: 'Fusionner avec la carte précédente', 'aria-label': `Fusionner avec la carte précédente : ${nom}`, onclick: () => this.edition.fusionner(i) }, 'Fusionner')];
-    if (this.nature === 'chants')
-      res.push(
-        paras[i].refrain
-          ? h('button', { title: 'Cette carte redevient un couplet', onclick: () => this.definirRefrain(null) }, 'Pas un refrain')
-          : h('button', { title: 'Cette carte devient le refrain, placé en tête du chant', 'aria-label': `C’est le refrain : ${nom}`, onclick: () => this.definirRefrain(i) }, 'C’est le refrain'),
-      );
-    return res;
+    if (this.nature !== 'chants') return [];
+    return [
+      paras[i].refrain
+        ? h('button', { title: 'Ce passage redevient un couplet', onclick: () => this.definirRefrain(null) }, 'Pas un refrain')
+        : h('button', { title: 'Ce passage devient le refrain, placé en tête du chant', 'aria-label': `C’est le refrain : ${this.nommer(paras, i)}`, onclick: () => this.definirRefrain(i) }, 'C’est le refrain'),
+    ];
   }
 
   private definirRefrain(i: number | null) {

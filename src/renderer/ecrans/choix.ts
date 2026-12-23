@@ -8,7 +8,7 @@ import { chantPourLivret, richeDuTexte } from '../texte/fiche';
 import { dateLisible, h, modale } from '../ui';
 
 export function chantVersBloc(c: Chant): Partial<Bloc> {
-  return { titre: c.titre, ...chantPourLivret(c), original: undefined, richeOriginal: undefined, auteurs: c.auteurs, cote: c.cote, origine: { collection: 'chants', id: c.id } };
+  return { titre: c.titre, ...chantPourLivret(c), original: undefined, richeOriginal: undefined, origine: { collection: 'chants', id: c.id } };
 }
 
 export function texteVersBloc(t: Texte): Partial<Bloc> {
@@ -18,7 +18,7 @@ export function texteVersBloc(t: Texte): Partial<Bloc> {
 
 export async function choisirDansBibliotheque(collection: 'chants' | 'textes', surChoix: (valeurs: Partial<Bloc>) => void) {
   const fiches = collection === 'chants' ? await charger('chants') : await charger('textes');
-  const recherche = h('input', { type: 'search', placeholder: collection === 'chants' ? 'Titre, paroles, auteur, cote' : 'Titre, contenu, référence', 'aria-label': 'Rechercher' }) as HTMLInputElement;
+  const recherche = h('input', { type: 'search', placeholder: collection === 'chants' ? 'Titre, paroles' : 'Titre, contenu, référence', 'aria-label': 'Rechercher' }) as HTMLInputElement;
   const resultats = h('ul', { class: 'liste-choix' });
   let fermer = () => undefined as void;
   const afficher = () => {
@@ -26,7 +26,7 @@ export async function choisirDansBibliotheque(collection: 'chants' | 'textes', s
     const trouves = trier(
       fiches.filter((f) =>
         collection === 'chants'
-          ? correspond(recherche.value, (f as Chant).titre, (f as Chant).refrain, (f as Chant).couplets, (f as Chant).auteurs, (f as Chant).cote)
+          ? correspond(recherche.value, (f as Chant).titre, (f as Chant).refrain, (f as Chant).couplets)
           : correspond(recherche.value, (f as Texte).titre, (f as Texte).contenu, (f as Texte).reference),
       ),
       'nom',
@@ -36,7 +36,7 @@ export async function choisirDansBibliotheque(collection: 'chants' | 'textes', s
     for (const f of trouves.slice(0, 200)) {
       const detail =
         collection === 'chants'
-          ? [(f as Chant).moments.join(', '), (f as Chant).cote, (f as Chant).utilisations.length ? `dernière utilisation : ${dateLisible((f as Chant).utilisations.at(-1)!)}` : 'jamais utilisé'].filter(Boolean).join(' · ')
+          ? [(f as Chant).moments.join(', '), (f as Chant).utilisations.length ? `dernière utilisation : ${dateLisible((f as Chant).utilisations.at(-1)!)}` : 'jamais utilisé'].filter(Boolean).join(' · ')
           : [(f as Texte).type, (f as Texte).reference, (f as Texte).annee ? `année ${(f as Texte).annee}` : ''].filter(Boolean).join(' · ');
       resultats.append(
         h(

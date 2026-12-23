@@ -19,6 +19,8 @@ export interface ImageBibliotheque {
   /** Image importée par l'utilisateur (logo de la paroisse, photo...) : contenu intégré en data URL. */
   perso?: boolean;
   donnees?: string;
+  /** Image du fonds Ambon supprimée de la liste : les livrets qui l'utilisent la gardent, et elle peut être remise. */
+  masquee?: boolean;
 }
 
 const CLE_PERSO = 'ambon.images.perso';
@@ -43,8 +45,19 @@ export async function chargerBibliotheque(): Promise<Map<string, ImageBibliotheq
     }
     localStorage.removeItem(CLE_PERSO);
   }
-  for (const i of await charger('images')) cache.set(i.id, { ...i, perso: true });
+  const fonds = new Set(cache.keys());
+  for (const i of await charger('images')) {
+    const duFonds = cache.get(i.id);
+    if (!fonds.has(i.id)) cache.set(i.id, { ...i, perso: true });
+    else cache.set(i.id, { ...duFonds!, titre: i.titre, theme: i.theme, usage: i.usage, masquee: i.masquee });
+  }
   return cache;
+}
+
+/** Change une image du fonds Ambon : titre, thèmes, usage, ou retrait de la liste. Le dessin et sa licence restent. */
+export async function enregistrerImageFonds(biblio: Map<string, ImageBibliotheque>, img: ImageBibliotheque) {
+  biblio.set(img.id, img);
+  await enregistrer('images', { ...img, perso: false });
 }
 
 /** Ajoute ou remplace des images personnelles (import, ou ouverture d'un livret qui les contient). */

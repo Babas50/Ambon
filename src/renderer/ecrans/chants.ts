@@ -7,11 +7,11 @@ import { MOMENTS, TEMPS, type Chant } from '../donnees/types';
 import { cases, champ, dateLisible, entree, h } from '../ui';
 import { ecrireChant, parasDuChant } from '../texte/fiche';
 import { base, ecranBibliotheque } from './bibliotheque';
-import { CartesFiche } from './cartes-fiche';
+import { TexteFiche } from './texte-fiche';
 import { boutonImport } from './import';
 
 export function nouveauChant(): Chant {
-  return { ...base(), id: nouvelId('chant'), titre: '', refrain: '', couplets: [''], auteurs: '', cote: '', moments: [], temps: [], utilisations: [] };
+  return { ...base(), id: nouvelId('chant'), titre: '', refrain: '', couplets: [''], moments: [], temps: [], utilisations: [] };
 }
 
 /** Après un export, on note la date dans l'historique de chaque chant du livret (évite les répétitions). */
@@ -34,21 +34,7 @@ function frequence(c: Chant): string {
 
 /** Champs d'un chant, sans le titre ni les paroles : partagés par la fiche et l'écran d'import. */
 export function champsChant(c: Chant, changer: () => void): HTMLElement[] {
-  const texte = (valeur: string, maj: (v: string) => void) => {
-    const el = entree(valeur);
-    el.addEventListener('input', () => {
-      maj(el.value);
-      changer();
-    });
-    return el;
-  };
   return [
-    h(
-      'div',
-      { class: 'ligne-champs' },
-      champ('Auteurs, compositeur, éditeur (repris automatiquement dans le livret)', texte(c.auteurs, (v) => (c.auteurs = v))),
-      champ('Cote', texte(c.cote, (v) => (c.cote = v))),
-    ),
     cases('Moment de la messe', MOMENTS, c.moments, (v) => {
       c.moments = v;
       changer();
@@ -65,11 +51,11 @@ export function ecranChants(conteneur: HTMLElement) {
     collection: 'chants',
     titre: 'Bibliothèque des chants',
     libelleAjout: 'Ajouter un chant',
-    rechercheIndice: 'Rechercher : titre, paroles, auteur, cote',
+    rechercheIndice: 'Rechercher : titre, paroles',
     nouvelle: nouveauChant,
     nom: (c) => c.titre,
-    detail: (c) => [c.moments.join(', '), c.temps.join(', '), c.cote ? `cote ${c.cote}` : '', derniere(c) ? `utilisé le ${dateLisible(derniere(c))}` : ''].filter(Boolean).join(' · '),
-    champsRecherche: (c) => [c.titre, c.refrain, c.couplets, c.auteurs, c.cote],
+    detail: (c) => [c.moments.join(', '), c.temps.join(', '), derniere(c) ? `utilisé le ${dateLisible(derniere(c))}` : ''].filter(Boolean).join(' · '),
+    champsRecherche: (c) => [c.titre, c.refrain, c.couplets],
     filtres: [
       { libelle: 'Moment', options: MOMENTS.map((m) => [m, m] as const), test: (c, v) => c.moments.includes(v) },
       { libelle: 'Temps', options: TEMPS.map((t) => [t, t] as const), test: (c, v) => c.temps.includes(v) || c.temps.includes('Tous temps') },
@@ -108,7 +94,7 @@ export function ecranChants(conteneur: HTMLElement) {
         changer();
       });
       const paras = parasDuChant(c);
-      const cartes = new CartesFiche('chants', paras.length ? paras : [{ refrain: true, segments: [] }, { segments: [] }], (p) => {
+      const cartes = new TexteFiche('chants', paras.length ? paras : [{ refrain: true, segments: [] }, { segments: [] }], (p) => {
         ecrireChant(c, p);
         changer();
       });

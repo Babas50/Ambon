@@ -21,6 +21,7 @@ await mkdir(dossier, { recursive: true });
 const installeur = randomBytes(1_500_000);
 const empreinte = createHash('sha512').update(installeur).digest('base64');
 const fausse = createHash('sha512').update('autre chose').digest('base64');
+let telechargements = 0;
 let mode = 'ancienne'; // ancienne | nouvelle | fausse | hors-ligne
 
 function latestYml() {
@@ -45,6 +46,7 @@ const serveur = createServer((req, res) => {
   if (mode === 'hors-ligne') return req.socket.destroy();
   if (/^\/latest(-linux)?\.yml/.test(req.url)) return res.end(latestYml());
   if (req.url.endsWith('.exe')) {
+    telechargements++;
     res.setHeader('Content-Length', installeur.length);
     return res.end(installeur);
   }
@@ -60,7 +62,7 @@ await mkdir(path.join(dossier, 'base'), { recursive: true });
 const app = await electron.launch({
   executablePath: require('electron'),
   args: ['.', '--no-sandbox', `--user-data-dir=${profil}`],
-  env: { ...process.env, AMBON_MAJ_URL: url, AMBON_BASE: path.join(dossier, 'base', 'ambon.sqlite'), XDG_CACHE_HOME: path.join(dossier, 'cache') },
+  env: { ...process.env, AMBON_MAJ_URL: url, AMBON_DEMO: '1', AMBON_EXPORT_AUTO: dossier, AMBON_BASE: path.join(dossier, 'base', 'ambon.sqlite'), XDG_CACHE_HOME: path.join(dossier, 'cache') },
 });
 const page = await app.firstWindow();
 await page.waitForSelector('body[data-pret="1"]', { timeout: 30000 });
@@ -120,11 +122,62 @@ await page.waitForSelector('.modale h2:text("Mise à jour disponible")', { timeo
 const textePropose = await page.locator('.modale').innerText();
 verifier('proposition : versions affichées', textePropose.includes('9.9.9') && textePropose.includes(versionActuelle));
 verifier('proposition : notes sans script', (await page.locator('.notes-maj script').count()) === 0);
-await page.click('.modale button:text("Télécharger")');
-await page.waitForSelector('.modale h2:text("Mise à jour prête")', { timeout: 20000 });
-verifier('téléchargement vérifié', true);
-await page.click('.modale button:text("Redémarrer maintenant")');
+const cliquer = (nom) => page.locator('.modale').last().getByRole('button', { name: nom, exact: true }).click();
+const attendreFenetre = (titre) => page.locator('.modale h2', { hasText: titre }).waitFor({ timeout: 20000 });
+await cliquer('Mettre à jour');
+await attendreFenetre('Sauvegarder avant la mise à jour ?');
+await page.screenshot({ path: path.join(dossier, '01-sauvegarder.png') });
+// 7 a. Sauvegarde impossible : la mise à jour ne commence pas et la sauvegarde précédente reste.
+const copieTout = path.join(dossier, `Ambon sauvegarde ${new Date().toISOString().slice(0, 10)}.sqlite`);
+writeFileSync(copieTout, 'sauvegarde précédente');
+await mkdir(`${copieTout}.en-cours/occupe`, { recursive: true });
+telechargements = 0;
+await cliquer('Sauvegarder puis mettre à jour');
+await attendreFenetre('Sauvegarde impossible');
+await page.waitForTimeout(500);
+verifier('sauvegarde impossible : rien n’est téléchargé', telechargements === 0 && (await page.locator('.modale').count()) === 1);
+verifier('sauvegarde impossible : la copie précédente reste', readFileSync(copieTout, 'utf8') === 'sauvegarde précédente');
+await rm(`${copieTout}.en-cours`, { recursive: true });
+await cliquer('Fermer');
+// 7 b. Emplacement non choisi : la fenêtre reste, rien ne commence. Puis « Annuler ».
+const relancer = async () => {
+  await page.click('button[aria-label="À propos"]');
+  await cliquer('Rechercher une mise à jour');
+  await attendreFenetre('Mise à jour disponible');
+  await cliquer('Mettre à jour');
+  await attendreFenetre('Sauvegarder avant la mise à jour ?');
+};
+await relancer();
+await app.evaluate(({ dialog }) => {
+  globalThis.dossierAuto = process.env.AMBON_EXPORT_AUTO;
+  delete process.env.AMBON_EXPORT_AUTO;
+  dialog.showSaveDialog = async () => ({ canceled: true, filePath: '' });
+});
+await cliquer('Sauvegarder puis mettre à jour');
+await page.waitForTimeout(500);
+verifier('emplacement non choisi : la fenêtre reste, rien n’est téléchargé', telechargements === 0 && (await page.locator('.modale h2').innerText()) === 'Sauvegarder avant la mise à jour ?');
+await cliquer('Annuler');
+await page.waitForTimeout(300);
+verifier('Annuler : rien n’est téléchargé', telechargements === 0 && (await page.locator('.modale').count()) === 0);
+await app.evaluate(() => void (process.env.AMBON_EXPORT_AUTO = globalThis.dossierAuto));
+// 7 c. Sauvegarde réussie, modification toute récente du livret ouvert comprise, puis téléchargement.
+await relancer();
+await page.evaluate(() => window.__ambon.modifier((l) => (l.blocs[0].sousTitre = 'Modifié juste avant')));
+await cliquer('Sauvegarder puis mettre à jour');
+await attendreFenetre('Redémarrage nécessaire');
+const { DatabaseSync } = await import('node:sqlite');
+const copie = new DatabaseSync(copieTout, { readOnly: true });
+verifier('sauvegarde complète avant téléchargement, livret ouvert compris', telechargements === 1 && copie.prepare('SELECT json FROM livrets').all().some((x) => x.json.includes('Modifié juste avant')));
+copie.close();
+await page.screenshot({ path: path.join(dossier, '02-redemarrer.png') });
+// 7 d. « Plus tard » : un bouton reste dans l'en-tête. Puis redémarrage, travail en cours enregistré.
+await cliquer('Plus tard');
+await page.screenshot({ path: path.join(dossier, '03-bouton.png') });
+await page.evaluate(() => window.__ambon.modifier((l) => (l.blocs[0].sousTitre = 'Modifié avant redémarrage')));
+await page.getByRole('button', { name: 'Redémarrer pour terminer la mise à jour' }).click();
+await cliquer('Redémarrer maintenant');
 await page.waitForTimeout(1500);
+verifier('livret ouvert enregistré avant le redémarrage', JSON.stringify(await page.evaluate(() => window.ambonBdd.lister('livrets'))).includes('Modifié avant redémarrage'));
 const sauvegardes = path.join(dossier, 'base', 'sauvegardes');
 const fichiers = existsSync(sauvegardes) ? readdirSync(sauvegardes) : [];
 verifier('base copiée avant installation', fichiers.includes(`avant-maj-${versionActuelle}.sqlite`), fichiers.join(', '));

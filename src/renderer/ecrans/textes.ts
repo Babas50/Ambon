@@ -5,7 +5,7 @@ import { TEMPS, TYPES_TEXTE, type Texte } from '../donnees/types';
 import { cases, champ, entree, h, liste } from '../ui';
 import { ecrireTexte, parasDuTexte } from '../texte/fiche';
 import { base, ecranBibliotheque } from './bibliotheque';
-import { CartesFiche } from './cartes-fiche';
+import { TexteFiche } from './texte-fiche';
 import { boutonImport } from './import';
 
 export function nouveauTexte(): Texte {
@@ -83,7 +83,7 @@ export function ecranTextes(conteneur: HTMLElement) {
         t.titre = titre.value;
         changer();
       });
-      const cartes = new CartesFiche('textes', parasDuTexte(t), (p) => {
+      const cartes = new TexteFiche('textes', parasDuTexte(t), (p) => {
         ecrireTexte(t, p);
         changer();
       });

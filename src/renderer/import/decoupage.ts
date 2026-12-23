@@ -133,7 +133,7 @@ export function decouper(doc: DocumentLu, o: OptionsDecoupage): Decoupage {
   const recoller = doc.source === 'pdf' && !chant && !o.garderLignes;
   let paras = nettoyer(cartes.map((c) => paragraphe(c, recoller, recolles)));
   if (recolles.length) raisons.add(`Mots coupés en fin de ligne recollés : ${recolles.slice(0, 5).join(', ')}${recolles.length > 5 ? '…' : ''}`);
-  if (paras.length === 1) raisons.add('Aucun repère de découpage : une seule carte');
+  if (paras.length === 1) raisons.add('Aucun repère de découpage : texte d’un seul tenant');
   if (!paras.length) raisons.add('Aucun texte en dehors du titre');
   if (chant) paras = ranger(paras, raisons);
   return { paras, raisons: [...raisons] };

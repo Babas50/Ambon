@@ -3,7 +3,7 @@
 
 import { nouvelId } from '../model';
 import type { ImageBibliotheque } from '../library/images';
-import { enregistrerImagesPerso, lireFichierImage, supprimerImagePerso, urlImage } from '../library/images';
+import { enregistrerImageFonds, enregistrerImagesPerso, lireFichierImage, supprimerImagePerso, urlImage } from '../library/images';
 import { correspond, normaliser } from '../donnees/recherche';
 import { champ, choisirFichier, confirmer, entree, h, informer, liste, modale } from '../ui';
 
@@ -20,7 +20,7 @@ function orientation(i: ImageBibliotheque) {
 }
 
 /** Formulaire d'une image ; renvoie les champs et une fonction qui applique les valeurs. */
-function formulaireImage(img: Partial<ImageBibliotheque>, logo: boolean) {
+function formulaireImage(img: Partial<ImageBibliotheque>, logo: boolean, fonds = false) {
   const titre = entree(img.titre ?? '');
   const source = entree(img.source ?? (logo ? 'Paroisse' : ''));
   const auteur = entree(img.auteur ?? (logo ? 'Paroisse' : ''));
@@ -32,9 +32,14 @@ function formulaireImage(img: Partial<ImageBibliotheque>, logo: boolean) {
     champs: [
       champ('Titre', titre),
       h('div', { class: 'ligne-champs' }, champ('Usage', usage), champ('Thèmes', themes)),
-      h('div', { class: 'ligne-champs' }, champ('Source', source), champ('Auteur', auteur)),
-      champ('Licence ou autorisation', licence),
-      h('label', { class: 'case' }, credit, ' Crédit obligatoire dans le livret'),
+      // La source, l'auteur et la licence du fonds Ambon sont des faits : ils s'affichent sans se modifier.
+      ...(fonds
+        ? []
+        : [
+            h('div', { class: 'ligne-champs' }, champ('Source', source), champ('Auteur', auteur)),
+            champ('Licence ou autorisation', licence),
+            h('label', { class: 'case' }, credit, ' Crédit obligatoire dans le livret'),
+          ]),
     ],
     appliquer: (i: ImageBibliotheque) => {
       i.titre = titre.value.trim() || 'Image';
@@ -98,6 +103,13 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
   const grille = h('div', { class: 'grille-biblio' });
   const fiche = h('section', { class: 'fiche' });
   const compte = h('span', { class: 'compte' });
+  const remettre = h('button', {
+    hidden: true,
+    onclick: async () => {
+      for (const i of [...biblio.values()]) if (i.masquee) await enregistrerImageFonds(biblio, { ...i, masquee: undefined });
+      afficher();
+    },
+  });
 
   const choixTheme = h('select', { 'aria-label': 'Thème' }) as HTMLSelectElement;
   const choixLicence = h('select', { 'aria-label': 'Licence' }) as HTMLSelectElement;
@@ -112,7 +124,10 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
 
   const afficher = () => {
     remplirChoix();
-    const tout = [...biblio.values()];
+    const tout = [...biblio.values()].filter((i) => !i.masquee);
+    const masquees = biblio.size - tout.length;
+    remettre.hidden = !masquees;
+    remettre.textContent = `Remettre les images supprimées du fonds (${masquees})`;
     const visibles = tout
       .filter(
         (i) =>
@@ -142,61 +157,41 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     fiche.replaceChildren();
     const taille = i.pixels ? `${i.pixels.largeur} × ${i.pixels.hauteur} pixels (nette jusqu’à ${Math.round((i.pixels.largeur / 150) * 25.4)} mm de large)` : 'Vectorielle : nette à toute taille';
     fiche.append(h('img', { src: urlImage(i), alt: i.titre, class: 'apercu-fiche' }), h('p', { class: 'vide' }, taille));
-    if (!i.perso) {
+    const form = formulaireImage(i, i.usage.includes('logo'), !i.perso);
+    if (!i.perso)
       fiche.append(
         h(
           'dl',
           { class: 'meta' },
           ...(
             [
-              ['Titre', i.titre],
-              ['Thèmes', i.theme.join(', ')],
               ['Source', i.source],
               ['Auteur', i.auteur],
               ['Licence', i.licence],
-              ['Crédit obligatoire', i.creditObligatoire ? 'oui' : 'non'],
             ] as const
           ).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]),
         ),
-        h('p', { class: 'vide' }, 'Image du fonds Ambon : non modifiable.'),
       );
-    } else {
-      const form = formulaireImage(i, i.usage.includes('logo'));
-      fiche.append(
-        ...form.champs,
-        h(
-          'div',
-          { class: 'actions-fiche' },
-          h(
-            'button',
-            {
-              class: 'danger',
-              onclick: async () => {
-                if (!(await confirmer('Supprimer l’image', `Supprimer « ${i.titre} » ? Les livrets qui l’utilisent afficheront une image manquante.`, 'Supprimer'))) return;
-                await supprimerImagePerso(biblio, i.id);
-                courante = null;
-                fiche.replaceChildren(h('p', { class: 'vide' }, 'Image supprimée.'));
-                afficher();
-              },
-            },
-            'Supprimer',
-          ),
-          h(
-            'button',
-            {
-              class: 'principal',
-              onclick: async () => {
-                form.appliquer(i);
-                await enregistrerImagesPerso(biblio, [i]);
-                afficher();
-                ouvrir(i);
-              },
-            },
-            'Enregistrer',
-          ),
-        ),
-      );
-    }
+    const supprimerImage = async () => {
+      const suite = i.perso ? 'Les livrets qui l’utilisent afficheront une image manquante.' : 'Les livrets qui l’utilisent la gardent, et vous pourrez la remettre.';
+      if (!(await confirmer('Supprimer l’image', `Supprimer « ${i.titre} » ? ${suite}`, 'Supprimer'))) return;
+      if (i.perso) await supprimerImagePerso(biblio, i.id);
+      else await enregistrerImageFonds(biblio, { ...i, masquee: true });
+      courante = null;
+      fiche.replaceChildren(h('p', { class: 'vide' }, 'Image supprimée.'));
+      afficher();
+    };
+    const enregistrerImage = async () => {
+      const modifiee = { ...i };
+      form.appliquer(modifiee);
+      if (i.perso) await enregistrerImagesPerso(biblio, [modifiee]);
+      else await enregistrerImageFonds(biblio, modifiee);
+      ouvrir(modifiee);
+    };
+    fiche.append(
+      ...form.champs,
+      h('div', { class: 'actions-fiche' }, h('button', { class: 'danger', onclick: () => void supprimerImage() }, 'Supprimer'), h('button', { class: 'principal', onclick: () => void enregistrerImage() }, 'Enregistrer les modifications')),
+    );
     afficher();
   };
 
@@ -231,6 +226,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
         { class: 'barre-outils' },
         h('strong', { class: 'titre-ecran' }, 'Bibliothèque des images'),
         h('span', { class: 'espace' }),
+        remettre,
         h(
           'button',
           {
@@ -273,6 +269,6 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
       h('div', { class: 'corps-biblio' }, h('div', { class: 'colonne-liste' }, grille), fiche),
     ),
   );
-  fiche.append(h('p', { class: 'vide' }, 'Choisissez une image pour voir sa source, son auteur et sa licence.'));
+  fiche.append(h('p', { class: 'vide' }, 'Choisissez une image pour la modifier, la supprimer ou voir sa licence.'));
   afficher();
 }

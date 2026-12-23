@@ -87,12 +87,16 @@
 .image-bloc { display: block; object-fit: contain; }
 .flottant-gauche { float: left; margin: 0.3em 2.5mm 1mm 0; }
 .flottant-droite { float: right; margin: 0.3em 0 1mm 2.5mm; }
+/* Images au milieu ou en bas : la cale, sans largeur, les fait descendre (layout/rendu.ts). */
+.bande-milieu { margin-top: 1.5mm; margin-bottom: 1.5mm; }
+.bande-bas { margin-top: 1.5mm; margin-bottom: 0; }
+.flottant-plein { float: left; width: 100%; display: flex; justify-content: center; }
+.cale { width: 0; }
+.cale-gauche { float: left; clear: left; }
+.cale-droite { float: right; clear: right; }
 .image-centre { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; }
 .figure-dessus { display: flex; justify-content: center; margin-bottom: calc(2mm * var(--espace, 1)); }
 .figure-dessous { display: flex; justify-content: center; margin-top: calc(2mm * var(--espace, 1)); }
-
-.mention-chant { font-size: 0.75em; font-style: italic; color: #555; margin-top: 0.4em; text-align: right; }
-.mention-chant.manquant { color: #b3261e; }
 
 /* Mode impression : seul #impression est visible. */
 #impression { display: none; }
@@ -109,6 +113,4 @@ body.mode-impression #impression { display: block; }
 .feuille-a4 .page { flex: none; }
 #impression[data-type='pdf-leger'] .page,
 #impression[data-type='png'] .page { break-after: page; }
-@media print {
-  .mention-chant.manquant { display: none; }
-}
+

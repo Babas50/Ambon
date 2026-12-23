@@ -78,6 +78,8 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
             h('span', { class: 'nom' }, f.favori ? '★ ' : '', cfg.nom(f) || '(sans titre)'),
             h('small', {}, cfg.detail(f)),
           ),
+          h('button', { class: 'action-ligne', 'aria-label': `Modifier : ${cfg.nom(f)}`, onclick: () => void modifierFiche(f) }, 'Modifier'),
+          h('button', { class: 'action-ligne danger', 'aria-label': `Supprimer : ${cfg.nom(f)}`, onclick: () => void supprimerFiche(f) }, 'Supprimer'),
         ),
       );
   };
@@ -91,6 +93,23 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     modifiee = nouvelle;
     afficherFiche();
     afficherListe();
+  };
+
+  /** « Modifier » : ouvre la fiche (sauf si elle l'est déjà) et place le curseur dans son premier champ. */
+  const modifierFiche = async (f: T) => {
+    if (courante?.id !== f.id) await ouvrir(f);
+    if (courante?.id === f.id) zoneFiche.querySelector<HTMLElement>('input')?.focus();
+  };
+
+  const supprimerFiche = async (f: T) => {
+    if (!(await confirmer('Supprimer la fiche', `Supprimer « ${cfg.nom(f)} » de la bibliothèque ? Les livrets déjà faits gardent leur contenu.`, 'Supprimer'))) return;
+    await supprimer(cfg.collection, f.id);
+    if (courante?.id === f.id) {
+      courante = null;
+      modifiee = false;
+      afficherFiche();
+    }
+    await recharger();
   };
 
   const enregistrerFiche = async (mode: 'remplacer' | 'variante') => {
@@ -136,22 +155,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
       ? [h('button', { class: 'principal', onclick: () => void enregistrerFiche('remplacer') }, 'Enregistrer')]
       : [
           h('button', { onclick: () => void enregistrerFiche('variante') }, 'Enregistrer comme variante'),
-          h('button', { class: 'principal', onclick: () => void enregistrerFiche('remplacer') }, 'Remplacer l’original'),
-          h(
-            'button',
-            {
-              class: 'danger',
-              onclick: async () => {
-                if (!(await confirmer('Supprimer la fiche', `Supprimer « ${cfg.nom(f)} » de la bibliothèque ? Les livrets déjà faits gardent leur texte.`, 'Supprimer'))) return;
-                await supprimer(cfg.collection, f.id);
-                courante = null;
-                modifiee = false;
-                await recharger();
-                afficherFiche();
-              },
-            },
-            'Supprimer',
-          ),
+          h('button', { class: 'principal', onclick: () => void enregistrerFiche('remplacer') }, 'Enregistrer les modifications'),
         ];
     zoneFiche.append(
       ...cfg.formulaire(f, changer),
@@ -162,9 +166,9 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     );
   };
 
-  const exporter = () => {
+  const sauvegarder = () => {
     const date = maintenant().slice(0, 10);
-    telecharger(`ambon-${cfg.collection}-${date}.json`, JSON.stringify({ ambon: 1, collection: cfg.collection, fiches }, null, 2));
+    telecharger(`Ambon sauvegarde ${cfg.collection} ${date}.json`, JSON.stringify({ ambon: 1, collection: cfg.collection, fiches }, null, 2));
   };
 
   const importer = async () => {
@@ -174,7 +178,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     try {
       donnees = JSON.parse(await fichier.text());
     } catch {
-      return informer('Fichier illisible', 'Ce fichier n’est pas un export Ambon.');
+      return informer('Fichier illisible', 'Choisissez un fichier .json créé par « Sauvegarder la bibliothèque ».');
     }
     if (donnees.collection !== cfg.collection || !Array.isArray(donnees.fiches))
       return informer('Mauvaise bibliothèque', `Ce fichier ne contient pas de ${cfg.titre.toLowerCase()}.`);
@@ -192,7 +196,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
       ajoutees++;
     }
     await recharger();
-    informer('Import terminé', `${ajoutees} fiche${ajoutees > 1 ? 's' : ''} ajoutée${ajoutees > 1 ? 's' : ''}, ${doublons} doublon${doublons > 1 ? 's' : ''} ignoré${doublons > 1 ? 's' : ''}.`);
+    informer('Sauvegarde importée', `${ajoutees} fiche${ajoutees > 1 ? 's' : ''} ajoutée${ajoutees > 1 ? 's' : ''}. ${doublons ? `${doublons} déjà présente${doublons > 1 ? 's' : ''}, laissée${doublons > 1 ? 's' : ''} sans changement.` : ''}`);
   };
 
   const recherche = h('input', { type: 'search', placeholder: cfg.rechercheIndice, 'aria-label': 'Rechercher' }) as HTMLInputElement;
@@ -246,8 +250,8 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
             afficherFiche();
           },
         }) ?? []),
-        h('button', { onclick: () => void importer(), title: 'Fichier .json produit par le bouton Exporter' }, 'Importer une bibliothèque Ambon'),
-        h('button', { onclick: exporter }, 'Exporter'),
+        h('button', { onclick: () => void importer(), title: 'Fichier .json créé par « Sauvegarder la bibliothèque »' }, 'Importer une sauvegarde'),
+        h('button', { onclick: sauvegarder, title: 'Copie de cette bibliothèque seule. « Sauvegarder tout », en haut, copie toutes les bibliothèques.' }, 'Sauvegarder la bibliothèque'),
         h('button', { class: 'principal', onclick: () => void ouvrir(cfg.nouvelle(), true) }, cfg.libelleAjout),
       ),
       h('div', { class: 'barre-filtres' }, recherche, favoris, choixEtiquette, ...filtres, tri, compte),

@@ -1,6 +1,6 @@
 # Mise à jour d'Ambon depuis l'application
 
-Statut : **codée dans la version 0.3.0** (« go » de Sébastien le 18/12/2026). Code : `src/main/miseajour.ts` (processus principal) et `src/renderer/ecrans/miseajour.ts` (interface). Test : `npm run test:maj`.
+Statut : **codée dans la version 0.3.0** (« go » de Sébastien le 18/12/2026). Code : `src/main/miseajour.ts` (processus principal) et `src/renderer/ecrans/miseajour.ts` (interface). Test : `npm run test:maj`. Sauvegarde proposée avant et fenêtre de redémarrage à la fin ajoutées le 23/12/2026 à la demande de Sébastien.
 
 ## Besoin
 
@@ -23,7 +23,9 @@ Depuis Ambon sous Windows 11, l'utilisateur peut vérifier s'il existe une versi
 ### 3. Confirmation avant téléchargement
 
 - Fenêtre : « Ambon x.y.z est disponible (vous avez a.b.c) », avec les notes de version et la taille.
-- Boutons : **Télécharger**, **Plus tard**, **Ignorer cette version**.
+- Boutons : **Mettre à jour**, **Plus tard**, **Ignorer cette version**.
+- « Mettre à jour » ouvre « Sauvegarder avant la mise à jour ? » : **Sauvegarder puis mettre à jour** (recommandé), **Mettre à jour sans sauvegarder**, **Annuler**.
+- La sauvegarde est celle de « Sauvegarder tout », livret ouvert compris. Le téléchargement ne commence qu'une fois la sauvegarde réussie. Si elle échoue, un message le dit et rien n'est téléchargé. Si aucun emplacement n'est choisi, la fenêtre reste ouverte.
 - Rien n'est téléchargé sans clic. Barre de progression ensuite, annulable.
 
 ### 4. Vérification d'intégrité
@@ -34,9 +36,9 @@ Depuis Ambon sous Windows 11, l'utilisateur peut vérifier s'il existe une versi
 
 ### 5. Installation à la fermeture
 
-- Une fois téléchargée et vérifiée : « La mise à jour sera installée à la fermeture d'Ambon », avec un bouton **Redémarrer maintenant**.
+- Une fois téléchargée et vérifiée : fenêtre « Redémarrage nécessaire », avec **Redémarrer maintenant** et **Plus tard**. Après « Plus tard », un bouton « Redémarrer pour terminer la mise à jour » reste dans l'en-tête ; sinon, l'installation se fait à la fermeture d'Ambon.
 - Installation silencieuse par l'installeur NSIS existant, puis relance d'Ambon.
-- Jamais d'installation pendant l'édition d'un livret non enregistré : si un livret est modifié, demande d'enregistrement avant de redémarrer.
+- Le livret ouvert est enregistré avant le redémarrage.
 
 ### 6. Sauvegarde des livrets
 
@@ -60,7 +62,7 @@ Depuis Ambon sous Windows 11, l'utilisateur peut vérifier s'il existe une versi
 2. Workflow `installeur-windows.yml` : publie dans la release, en plus du `.exe`, les fichiers `latest.yml` et `.blockmap`. Les versions installées avant la 0.3.0 ne se mettent pas à jour seules : installer la 0.3.0 à la main une fois.
 3. Processus principal : vérification, téléchargement, sauvegarde, installation à la fermeture.
 4. Interface : fenêtre de proposition, progression, réglage, entrée « À propos » avec le numéro de version.
-5. Tests (`scripts/test-miseajour.mjs`, faux serveur de versions) : version plus ancienne, vérification une fois par jour, version ignorée, réglage désactivé, hors ligne, empreinte fausse refusée, parcours complet dans l'interface, sauvegarde créée. Non testé hors Windows : l'exécution de l'installeur NSIS.
+5. Tests (`scripts/test-miseajour.mjs`, faux serveur de versions) : version plus ancienne, vérification une fois par jour, version ignorée, réglage désactivé, hors ligne, empreinte fausse refusée, parcours complet dans l'interface, sauvegarde réussie, annulée ou impossible, livret enregistré avant redémarrage. Non testé hors Windows : l'exécution de l'installeur NSIS.
 
 ## Publier une version
 

@@ -175,9 +175,12 @@ button.danger:hover { border-color: var(--rouge); }
 .barre-filtres input[type='search'] { flex: 1 1 260px; min-height: 32px; border: 1px solid var(--bord); border-radius: 6px; padding: 4px 10px; background: #fff; }
 .barre-filtres select { min-height: 32px; border: 1px solid var(--bord); border-radius: 6px; padding: 2px 6px; background: #fff; }
 .barre-filtres .compte { color: var(--gris); font-size: 12px; margin-left: auto; }
-.corps-biblio { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; min-height: 0; }
+.corps-biblio { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; min-height: 0; }
 .colonne-liste { overflow: auto; border-right: 1px solid var(--bord); background: #fff; }
 .liste-fiches { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.liste-fiches li:not(.vide) { display: flex; align-items: center; gap: 4px; }
+.liste-fiches .ligne-fiche { flex: 1; min-width: 0; }
+.action-ligne { min-height: 26px; padding: 1px 7px; font-size: 12px; }
 .liste-fiches li.vide, .liste-livrets li.vide { padding: 16px; }
 .ligne-fiche { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent; background: transparent; }
 .ligne-fiche:hover { background: #f3f5f8; }
@@ -251,18 +254,25 @@ button.danger:hover { border-color: var(--rouge); }
 .pastille.rouge { background: #a3201a; }
 .corps-panneau { flex: 1; min-height: 120px; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .corps-panneau > * { flex: none; }
-.cartes-texte { display: flex; flex-direction: column; gap: 8px; }
-.carte-texte { border: 1px solid var(--bord); border-radius: 8px; background: #fff; }
-.carte-texte.active { border-color: var(--bleu); box-shadow: 0 0 0 1px var(--bleu); }
-.carte-texte header { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 11px; border-bottom: 1px solid #e6e9ee; font-size: 13px; }
-.carte-texte header b { flex: 1; font-weight: 600; }
-.carte-texte header button { min-height: 26px; padding: 1px 8px; font-size: 13px; }
-.carte-texte.retiree { border-style: dashed; background: #f7f8fa; }
-.carte-texte.retiree header { border-bottom: 0; }
-.carte-texte.retiree b { font-weight: 400; color: var(--gris); }
-.saisie { min-height: 34px; padding: 6px 11px 7px; font-family: 'EB Garamond', Georgia, serif; font-size: 16px; line-height: 1.28; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; border-radius: 0 0 8px 8px; }
-.ajout-carte { align-self: flex-start; }
-.aide-saisie { margin: 0; font-size: 12px; color: var(--gris); }
+/* Tout le texte d'un seul tenant ; le nom des couplets est dans la marge, hors du texte. */
+.cadre-texte { position: relative; border: 1px solid var(--bord); border-radius: 8px; background: #fff; overflow: hidden; }
+.cadre-texte:focus-within { border-color: var(--bleu); }
+.texte-suivi { --marge: 92px; position: relative; background: linear-gradient(to right, #f7f8fa calc(var(--marge) - 1px), var(--bord) 0 var(--marge), transparent 0); }
+.saisie { min-height: 130px; padding: 10px 14px 12px calc(var(--marge) + 12px); font-family: 'EB Garamond', Georgia, serif; font-size: 16px; line-height: 1.28; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; }
+.pied-texte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border-top: 1px solid var(--bord); font-size: 13px; color: var(--gris); background: #fff; }
+.para { position: relative; min-height: 1.28em; }
+/* Une ligne vide entre deux couplets, et la place des boutons de la marge sous un couplet d'une seule ligne. */
+.para + .para { margin-top: max(1.28em, 24px); }
+.para::before { content: attr(data-nom); position: absolute; top: 3px; left: calc(-12px - var(--marge) - var(--retrait, 0mm)); width: var(--marge); padding-left: 10px; font: 12px/1.2 'Segoe UI', system-ui, sans-serif; text-align: left; white-space: nowrap; color: var(--gris); pointer-events: none; }
+.para.actif::before { color: var(--bleu); font-weight: 700; }
+.outils-para { position: absolute; left: 9px; display: flex; gap: 3px; }
+.outils-para[hidden] { display: none; }
+.outils-para button { min-height: 22px; width: 23px; padding: 0; font-size: 12px; line-height: 1; }
+.agrandir { position: absolute; top: 8px; right: 8px; width: 34px; min-height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.cadre-texte:has(> .agrandir) .saisie { padding-right: 50px; }
+.pied-texte .aide-saisie { flex: 1; min-width: 150px; }
+.pied-texte button { min-height: 26px; padding: 1px 9px; font-size: 13px; color: var(--texte); }
+.retire { display: inline-flex; align-items: center; gap: 6px; }
 button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .actions-texte { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
 .actions-texte button { min-height: 30px; padding: 2px 10px; font-size: 13px; }
@@ -274,7 +284,14 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .fenetre-texte > header button { color: var(--texte); min-height: 28px; }
 .contenu-fenetre { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .fenetre-texte .barre-forme { border-top: 0; }
-.fenetre-texte .saisie { font-size: 23px; line-height: 1.35; padding: 10px 16px 12px; }
+.fenetre-texte .corps-panneau { padding: 0; }
+.fenetre-texte .texte-suivi { --marge: 104px; flex: 1 0 auto; display: flex; flex-direction: column; }
+.fenetre-texte .saisie { flex: 1; font-size: 23px; line-height: 1.35; padding-top: 16px; }
+.fenetre-texte .para::before { top: 9px; }
+.fenetre-texte .outils-para { margin-top: 8px; }
+.fenetre-texte .pied-texte { flex: none; padding-right: 22px; }
+.historique-fenetre { display: none; }
+.fenetre-texte .historique-fenetre { display: block; }
 /* Marques : à l'écran seulement, sans toucher au texte. */
 .marque-espace, .marque-insecable, .marque-large { position: relative; }
 .marque-espace::after, .marque-insecable::after, .marque-large::after { position: absolute; inset: 0; text-align: center; color: #5f82ad; pointer-events: none; }
@@ -283,8 +300,8 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .marque-insecable::after { content: '°'; }
 .marque-large::after { content: '↔'; font-size: 0.8em; }
 .marque-retour::before { content: '↵'; color: #5f82ad; font-size: 0.8em; }
-.saisie.marques::after { content: '¶'; color: #5f82ad; font-size: 0.8em; }
-.pied-bloc { flex: none; display: grid; grid-template-columns: 1fr 126px; gap: 8px 10px; align-items: end; padding: 9px 14px 10px; border-top: 1px solid var(--bord); }
+.para.marques::after { content: '¶'; color: #5f82ad; font-size: 0.8em; }
+.pied-bloc { flex: none; display: grid; grid-template-columns: 1fr 126px; gap: 8px 10px; align-items: center; padding: 9px 14px 10px; border-top: 1px solid var(--bord); }
 .pied-bloc p { align-self: center; margin: 0; font-size: 12px; color: var(--gris); }
 .pied-bloc > button { padding: 2px 6px; font-size: 13px; white-space: nowrap; }
 /* Écran peu haut : la place va au texte. Les libellés restent en infobulle. */
@@ -337,10 +354,9 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .suggestions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .case-seule { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 
-/* Cartes de texte dans une fiche de bibliothèque */
-.cartes-fiche { display: flex; flex-direction: column; gap: 8px; }
-.cartes-fiche .barre-forme { border-width: 1px; border-radius: 8px; padding-inline: 10px; }
-.cartes-fiche .carte-texte header { flex-wrap: wrap; }
+/* Texte dans une fiche de bibliothèque */
+.texte-fiche { display: flex; flex-direction: column; gap: 8px; }
+.texte-fiche .barre-forme { border-width: 1px; border-radius: 8px; padding-inline: 10px; }
 .historique button { min-height: 28px; padding: 2px 9px; font-size: 13px; }
 
 /* Import Word et PDF : écran de vérification (docs/IMPORT.md) */

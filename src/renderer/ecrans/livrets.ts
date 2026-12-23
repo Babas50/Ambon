@@ -53,7 +53,7 @@ function chantsDuLivret(f: FicheLivret): string[] {
   return f.livret.blocs.filter((b) => b.type === 'chant').map((b) => b.titre);
 }
 
-export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void) {
+export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void, surSuppression: (id: string) => void) {
   let fiches = await charger('livrets');
   let cats = await categories();
   let paroisses = await charger('paroisses');
@@ -115,6 +115,7 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
           h('button', { class: 'principal', onclick: () => ouvrirLivret(f) }, 'Ouvrir'),
           h('button', { onclick: () => void nouveau(f) }, 'Dupliquer'),
           h('button', { onclick: () => proprietes(f), 'aria-label': `Propriétés de ${f.titre}` }, 'Propriétés'),
+          h('button', { class: 'danger', 'aria-label': `Supprimer : ${f.titre}`, onclick: () => void supprimerLivret(f) }, 'Supprimer'),
         ),
       );
     }
@@ -198,18 +199,16 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
     ]);
   };
 
+  const supprimerLivret = async (f: FicheLivret) => {
+    if (!(await confirmer('Supprimer le livret', `Supprimer définitivement « ${f.titre} » ?`, 'Supprimer'))) return;
+    await supprimer('livrets', f.id);
+    surSuppression(f.id);
+    await recharger();
+  };
+
   const proprietes = (f: FicheLivret) => {
     const form = formulaire(f, false);
     modale(`Propriétés : ${f.titre}`, form.champs, [
-      {
-        texte: 'Supprimer',
-        danger: true,
-        action: async () => {
-          if (!(await confirmer('Supprimer le livret', `Supprimer définitivement « ${f.titre} » ?`, 'Supprimer'))) return false;
-          await supprimer('livrets', f.id);
-          await recharger();
-        },
-      },
       {
         texte: 'Exporter le fichier .ambon',
         action: () => {

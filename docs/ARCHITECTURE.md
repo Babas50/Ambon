@@ -33,8 +33,8 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   main.ts            Coquille : en-tête, navigation entre les écrans
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
-  import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en cartes
-  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
+  import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en couplets et paragraphes
+  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -45,7 +45,8 @@ scripts/             Génération des images, tests de bout en bout
 - Texte mis en forme : `Bloc.riche` (paragraphes et segments stylés) à côté du texte brut `Bloc.texte`. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
 - Mesure réelle : chaque fragment de bloc est rendu hors écran et mesuré. Pas d'estimation.
 - Deux colonnes : recherche dichotomique du point de coupure qui équilibre les colonnes, entre deux mots pour un texte. Un chant passe d'une colonne à l'autre entre deux strophes seulement (entre deux lignes s'il n'en a qu'une), quitte à avoir des colonnes un peu inégales (décision du 23/12/2026).
-- Image au centre : positionnée au-dessus de la gouttière, avec deux réserves flottantes symétriques dans chaque colonne.
+- Image sur le côté : flottant CSS. Au milieu ou en bas, une cale invisible de largeur nulle le fait descendre ; sa hauteur est recalculée jusqu'à ce que celle du bloc ne change plus.
+- Image au centre sur deux colonnes : positionnée au-dessus de la gouttière, avec deux réserves flottantes symétriques dans chaque colonne. Positions possibles : [MISE-EN-FORME.md](MISE-EN-FORME.md).
 - Filigrane : derrière le texte, sans effet sur la hauteur du bloc.
 - Pagination : un chant se coupe entre deux strophes (au moins deux de chaque côté s'il en a quatre ou plus) et rappelle son refrain sur la suite ; un texte en une colonne peut se couper entre deux lignes, avec au moins 2 lignes de chaque côté ; en deux colonnes, entre deux paragraphes. Le titre n'est jamais seul en bas de page. Un paragraphe plus haut qu'une page est placé quand même et signalé. Détails : [APERCU-IMPRESSION.md](APERCU-IMPRESSION.md).
 - Mise en page automatique : espacement de 100 à 40 %, puis images de 100 à 60 %, puis texte de 11 à 9 pt, par dichotomie (pas de 5 % et 0,25 pt). Si cela ne suffit pas, l'utilisateur confirme l'ajout d'une feuille (+4 pages). L'encart A5 n'est plus proposé (18/12/2026) ; les livrets qui en ont un restent exportables.
@@ -62,6 +63,7 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 - Module `node:sqlite` fourni par Electron : aucune dépendance native à recompiler.
 - Recherche : en mémoire, sans accents ni majuscules. Les bibliothèques d'une paroisse (quelques milliers de fiches) tiennent largement en mémoire. Si elles grossissent beaucoup, la base permet de passer à l'index plein texte FTS5 (`remove_diacritics`, testé).
 - Schéma 2 (23/12/2026) : au premier démarrage, `BaseAmbon.migrer` retire le statut des droits et la source des chants, des textes et des blocs de livrets, et le statut des droits des images. Avant toute modification, la base est copiée dans `sauvegardes/avant-retrait-droits-<date>.sqlite`, à côté d'elle, et la copie est comparée fiche par fiche. Copie impossible : rien n'est modifié, nouvel essai au démarrage suivant. L'emplacement de la copie est affiché une fois ; elle n'est jamais supprimée par Ambon. Une fiche importée d'une version précédente est nettoyée à l'enregistrement.
+- Schéma 3 (23/12/2026) : même conversion, qui retire en plus les auteurs et la cote des chants et des blocs de livrets. Copie d'avant : `sauvegardes/avant-conversion-<date>.sqlite`. Les auteurs et cotes déjà saisis ne sont plus que dans cette copie.
 - Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
 
 ## Prochaines étapes prévues

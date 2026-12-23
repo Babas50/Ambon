@@ -28,7 +28,7 @@ for (const type of ['pdf-impression', 'pdf-leger', 'png']) {
 }
 // Base SQLite : enregistrement, relecture, sauvegarde complète.
 const bdd = await page.evaluate(async () => {
-  await window.ambonBdd.enregistrer('chants', { id: 'chant_test', titre: 'Chant de test', refrain: '', couplets: [], auteurs: '', cote: '', moments: [], temps: [], utilisations: [], favori: false, etiquettes: [], cree: '', modifie: '' });
+  await window.ambonBdd.enregistrer('chants', { id: 'chant_test', titre: 'Chant de test', refrain: '', couplets: [], moments: [], temps: [], utilisations: [], favori: false, etiquettes: [], cree: '', modifie: '' });
   const chants = await window.ambonBdd.lister('chants');
   const livrets = await window.ambonBdd.lister('livrets');
   const sauvegarde = await window.ambonBdd.sauvegarder();
@@ -72,7 +72,7 @@ console.log('Import :', JSON.stringify(importes), '; fichier ouvert :', ouvert, 
 if (importes.length !== 2 || !importes.every((x) => x.endsWith('(2 couplets)')) || ouvert !== path.join(fixtures, 'Chant d_essai à lignes vides.docx') || erreurs.length) process.exitCode = 1;
 await app.close();
 
-// Base d'une version précédente : copie intacte, puis retrait du statut des droits et de la source, une seule fois.
+// Base d'une version précédente : copie intacte, puis retrait des champs abandonnés (droits, source, auteurs, cote), une seule fois.
 const { DatabaseSync } = await import('node:sqlite');
 const ancienne = path.join(dossier, 'ancienne', 'ambon.sqlite');
 await mkdir(path.dirname(ancienne));
@@ -80,7 +80,7 @@ const avant = {
   chants: { id: 'c', titre: 'Chant', refrain: 'R', couplets: ['un'], auteurs: 'A', cote: 'X', moments: [], temps: [], source: 'Recueil', droits: 'autorise', utilisations: ['2026-01-01'], favori: true, etiquettes: ['e'], cree: 'c', modifie: 'm' },
   textes: { id: 't', titre: 'Texte', type: 'Lecture', contenu: 'Texte', reference: '', annee: '', temps: [], source: '© Test', droits: 'attente', favori: false, etiquettes: [], cree: 'c', modifie: 'm' },
   images: { id: 'perso_1', titre: 'Logo', source: 'Paroisse', auteur: 'P', licence: 'L', statutDroits: 'autorise', theme: [], usage: ['logo'], ratio: 1, donnees: 'data:,' },
-  livrets: { id: 'l', titre: 'Livret', categorie: '', paroisse: '', date: '', statut: 'brouillon', modele: false, favori: false, etiquettes: [], cree: 'c', modifie: 'm', derniereOuverture: '', livret: { version: 1, id: 'x', titre: 'L', pages: 4, encart: false, reglages: { espacement: 1, echelleImages: 1, taillePolice: 11 }, blocs: [{ id: 'b', type: 'texte', titre: 'T', texte: 'Mot', colonnes: 1, images: [], source: 'S', droits: 'libre' }] } },
+  livrets: { id: 'l', titre: 'Livret', categorie: '', paroisse: '', date: '', statut: 'brouillon', modele: false, favori: false, etiquettes: [], cree: 'c', modifie: 'm', derniereOuverture: '', livret: { version: 1, id: 'x', titre: 'L', pages: 4, encart: false, reglages: { espacement: 1, echelleImages: 1, taillePolice: 11 }, blocs: [{ id: 'b', type: 'texte', titre: 'T', texte: 'Mot', colonnes: 1, images: [], source: 'S', droits: 'libre', auteurs: 'A', cote: 'X' }] } },
 };
 const bd = new DatabaseSync(ancienne);
 bd.exec(`CREATE TABLE meta (cle TEXT PRIMARY KEY, valeur TEXT); INSERT INTO meta VALUES ('version_schema', '1');`);
@@ -103,7 +103,7 @@ const lancer = async () => {
   return r;
 };
 const attendu = structuredClone(avant);
-for (const f of [attendu.chants, attendu.textes, attendu.livrets.livret.blocs[0]]) (delete f.source, delete f.droits);
+for (const f of [attendu.chants, attendu.textes, attendu.livrets.livret.blocs[0]]) (delete f.source, delete f.droits, delete f.auteurs, delete f.cote);
 delete attendu.images.statutDroits;
 const premier = await lancer();
 const second = await lancer();

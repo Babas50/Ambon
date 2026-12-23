@@ -98,11 +98,41 @@ export function retablirOriginal(bloc: Bloc) {
   delete bloc.richeOriginal;
 }
 
-/** Remplace les caractères [a, b[ par un texte, au style du caractère qui précède (ou suit, en début de paragraphe). */
+/** Remplace les caractères [a, b[ par un texte, au style du premier caractère remplacé, sinon de celui qui précède (ou suit, en début de paragraphe). */
 export function remplacer(p: Paragraphe, a: number, b: number, texte: string) {
   const longueur = texteDe(p).length;
-  const modele = extraire(p.segments, Math.max(0, a - 1), Math.max(1, a))[0] ?? {};
+  const modele = (b > a ? extraire(p.segments, a, a + 1) : extraire(p.segments, Math.max(0, a - 1), Math.max(1, a)))[0] ?? {};
   p.segments = compacter([...extraire(p.segments, 0, a), { ...styleDe(modele), texte }, ...extraire(p.segments, b, longueur)]);
+}
+
+/** Endroit du texte : indice du paragraphe, puis caractère dans ce paragraphe. */
+export interface Place {
+  para: number;
+  pos: number;
+}
+
+export interface Etendue {
+  debut: Place;
+  fin: Place;
+}
+
+export const estVide = ({ debut, fin }: Etendue): boolean => debut.para === fin.para && debut.pos === fin.pos;
+
+/** Efface une étendue ; si elle couvre plusieurs paragraphes, le premier et le dernier se rejoignent. Les paragraphes retirés restent. */
+export function effacer(paras: Paragraphe[], { debut, fin }: Etendue) {
+  const a = paras[debut.para];
+  if (debut.para === fin.para) return remplacer(a, debut.pos, fin.pos, '');
+  a.segments = compacter([...extraire(a.segments, 0, debut.pos), ...extraire(paras[fin.para].segments, fin.pos, Infinity)]);
+  paras.splice(debut.para + 1, fin.para - debut.para, ...paras.slice(debut.para + 1, fin.para).filter((p) => p.retire));
+}
+
+/** Une ligne vide sépare deux paragraphes : coupe en a et reprend en b. Le refrain reste sur la partie qui a du texte. */
+export function couper(paras: Paragraphe[], i: number, a: number, b: number) {
+  const p = paras[i];
+  const avant: Paragraphe = { ...p, segments: extraire(p.segments, 0, a) };
+  const apres: Paragraphe = { ...p, segments: extraire(p.segments, b, Infinity) };
+  delete (a ? apres : avant).refrain;
+  paras.splice(i, 1, avant, apres);
 }
 
 export function appliquerStyle(p: Paragraphe, a: number, b: number, style: Partial<Record<keyof StyleTexte, unknown>>) {
@@ -132,17 +162,6 @@ export function motAutour(p: Paragraphe, i: number): [number, number] | null {
   while (lettre(t[a - 1])) a--;
   while (lettre(t[b])) b++;
   return [a, b];
-}
-
-/** Ctrl+Entrée : sépare le paragraphe en deux ; les blancs autour du point de coupe disparaissent. */
-export function scinder(p: Paragraphe, i: number): [Paragraphe, Paragraphe] {
-  const t = texteDe(p);
-  const a = t.slice(0, i).replace(/[ \t\n]+$/, '').length;
-  const b = t.length - t.slice(i).replace(/^[ \t\n]+/, '').length;
-  return [
-    { ...p, segments: extraire(p.segments, 0, a) },
-    { ...p, refrain: undefined, segments: extraire(p.segments, b, t.length) },
-  ];
 }
 
 export function nomParagraphe(bloc: Bloc, paras: Paragraphe[], i: number): string {

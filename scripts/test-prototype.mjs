@@ -73,12 +73,12 @@ try {
   await page.mouse.down();
   await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 8 });
   const h = Math.max(bb.height, 110);
-  await page.mouse.move(bb.x + bb.width * 0.9, bb.y + bb.height / 2 - h / 2 + h * 0.5, { steps: 8 });
+  await page.mouse.move(bb.x + bb.width * 0.9, bb.y + bb.height / 2 - h / 2 + h * 0.45, { steps: 8 });
   await page.screenshot({ path: path.join(sortie, '02-glisser-zones.png') });
   await page.mouse.up();
   await page.waitForTimeout(200);
   const pos = await page.evaluate(() => window.__ambon.livret().blocs.find((b) => b.id === 'b_psaume').images.map((i) => i.position));
-  verifier(pos.includes('droite'), `image aimantée à droite du psaume (${pos.join(', ')})`);
+  verifier(pos.includes('milieu-droite'), `image aimantée au milieu à droite du psaume (${pos.join(', ')})`);
 
   // 3. Déplacement d'une image déjà placée vers le haut d'un autre bloc.
   const img = page.locator('.planche .bloc[data-bloc-id="b_lecture"] img.image-bloc');
@@ -97,6 +97,62 @@ try {
   });
   verifier(deplace.titre === 2 && deplace.lecture === 0, 'image déplacée d’un bloc à un autre');
   await page.screenshot({ path: path.join(sortie, '03-apres-glisser.png') });
+
+  // 3 bis. Positions au milieu et en bas, sur une et deux colonnes : place exacte, rien de caché, rien de perdu.
+  await page.evaluate(() =>
+    window.__ambon.modifier((l) => {
+      l.blocs.find((x) => x.id === 'b_titre').images = [];
+      l.pages = 8;
+    }),
+  );
+  for (const [id, positions] of [
+    ['b_lecture', ['gauche', 'droite', 'milieu-gauche', 'milieu-droite', 'centre-milieu', 'bas-gauche', 'bas-droite']],
+    ['b_evangile', ['gauche', 'centre', 'droite', 'milieu-gauche', 'centre-milieu', 'milieu-droite', 'bas-gauche', 'centre-bas', 'bas-droite']],
+    ['b_chant', ['milieu-gauche', 'centre-milieu', 'bas-droite', 'centre-bas']],
+    ['b_titre', ['milieu-gauche', 'bas-droite']],
+  ]) {
+    const mauvais = [];
+    const texteAvant = await page.evaluate((i) => Array.from(document.querySelectorAll(`.planche .bloc[data-bloc-id="${i}"] .corps p`)).map((p) => p.textContent).join(' ').replace(/\s+/g, ' '), id);
+    for (const position of positions) {
+      await page.evaluate(([i, p]) => window.__ambon.modifier((l) => (l.blocs.find((x) => x.id === i).images = [{ id: 'essai', imageId: 'agneau', position: p, largeur: 25, opacite: 1 }])), [id, position]);
+      await page.waitForTimeout(150);
+      const r = await page.evaluate((i) => {
+        const morceaux = Array.from(document.querySelectorAll(`.planche .bloc[data-bloc-id="${i}"]`));
+        const bloc = morceaux.find((m) => m.querySelector('img.image-bloc'));
+        if (!bloc) return null;
+        const corps = bloc.querySelector('.corps').getBoundingClientRect();
+        const img = bloc.querySelector('img.image-bloc').getBoundingClientRect();
+        const lignes = Array.from(bloc.querySelectorAll('.corps p, .corps h1, .corps .sous-titre')).flatMap((p) => {
+          const x = document.createRange();
+          x.selectNodeContents(p);
+          return Array.from(x.getClientRects());
+        });
+        return {
+          x: (img.left + img.width / 2 - corps.left) / corps.width,
+          haut: img.top - corps.top,
+          bas: corps.bottom - img.bottom,
+          couvert: lignes.some((l) => l.right > img.left + 1 && l.left < img.right - 1 && l.bottom > img.top + 2 && l.top < img.bottom - 2),
+          vide: corps.bottom - Math.max(...lignes.map((l) => l.bottom)),
+          texte: morceaux.flatMap((m) => Array.from(m.querySelectorAll('.corps p'))).map((p) => p.textContent).join(' ').replace(/\s+/g, ' '),
+        };
+      }, id);
+      const cote = position.includes('gauche') ? r?.x < 0.35 : position.includes('droite') ? r?.x > 0.65 : Math.abs(r?.x - 0.5) < 0.03;
+      const hauteur = position.startsWith('milieu') || position === 'centre-milieu' ? Math.abs(r?.haut - r?.bas) < 14 : position.includes('bas') ? r?.bas < 10 : r?.haut < 10;
+      if (!r || !cote || !hauteur || r.couvert || (id !== 'b_titre' && r.vide > 40) || r.texte !== texteAvant) mauvais.push(`${position} ${JSON.stringify({ ...r, texte: r?.texte === texteAvant })}`);
+      await page.locator(`.planche .bloc[data-bloc-id="${id}"]`).first().screenshot({ path: path.join(sortie, `position-${id}-${position}.png`) });
+    }
+    verifier(!mauvais.length, `positions sur ${id} (${positions.length})${mauvais.length ? ` : ${mauvais.join(' ; ')}` : ''}`);
+  }
+  // Les neuf positions à la fois, et la liste du panneau.
+  await page.evaluate((ps) => window.__ambon.modifier((l) => (l.blocs.find((x) => x.id === 'b_evangile').images = ps.map((p, i) => ({ id: `n${i}`, imageId: 'agneau', position: p, largeur: p.includes('centre') ? 12 : 22, opacite: 1 })))), ['gauche', 'centre', 'droite', 'milieu-gauche', 'centre-milieu', 'milieu-droite', 'bas-gauche', 'centre-bas', 'bas-droite']);
+  await page.waitForTimeout(200);
+  await page.locator('.planche .bloc[data-bloc-id="b_evangile"]').first().screenshot({ path: path.join(sortie, 'position-neuf.png') });
+  await page.locator('.planche .bloc[data-bloc-id="b_evangile"] h2').first().click();
+  await page.waitForTimeout(150);
+  const options = await page.locator('.carte-image select').first().locator('option').allTextContents();
+  verifier(options.length === 12, `liste des placements : ${options.join(', ')}`);
+  await page.goto(url);
+  await page.waitForSelector('body[data-pret="1"]');
 
   // 4. Débordement puis mise en page automatique.
   await page.evaluate(() =>
@@ -167,7 +223,7 @@ try {
   const vueLivret = await page.evaluate(() => ({
     planches: Array.from(document.querySelectorAll('.ap-vue-livret .ap-planche figcaption')).map((f) => f.textContent),
     plis: document.querySelectorAll('.ap-vue-livret .ap-pli').length,
-    poignees: document.querySelectorAll('.ap-vue .selectionne').length + (document.querySelector('.ap-vue').textContent.includes('[Auteurs') ? 1 : 0),
+    poignees: document.querySelectorAll('.ap-vue .selectionne').length,
     planche: getComputedStyle(document.querySelector('.planche')).display,
   }));
   verifier(

@@ -47,12 +47,15 @@ try {
   await nav('Chants');
   await page.getByRole('button', { name: 'Ajouter un chant' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Chant d’ÉVEIL de test');
-  await page.getByLabel(/^Auteurs/).fill('Auteur Test');
-  await page.getByLabel('Cote', { exact: true }).fill('T 00-01');
+  verifier((await page.getByLabel(/^Auteurs|^Cote/).count()) === 0, 'fiche de chant : ni auteurs ni cote');
   await page.locator('fieldset', { hasText: 'Moment de la messe' }).getByLabel('Entrée').check();
   await page.locator('fieldset', { hasText: 'Temps liturgique' }).getByLabel('Avent').check();
-  await page.getByRole('textbox', { name: 'Refrain' }).fill('Ligne de refrain de test');
-  await page.getByRole('textbox', { name: 'Couplet 1' }).fill('Ligne un du couplet\nligne deux du couplet');
+  await page.locator('.para[data-nom="Refrain"]').click();
+  await page.keyboard.type('Ligne de refrain de test');
+  await page.locator('.para[data-nom="Couplet 1"]').click();
+  await page.keyboard.type('Ligne un du couplet');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('ligne deux du couplet');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Ajouter un chant' }).click();
@@ -72,25 +75,54 @@ try {
   verifier((await page.locator('.ligne-fiche').count()) === 3 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 1, 'enregistrement comme variante (l’original reste)');
   await capture('02-chants');
 
+  // Modifier et Supprimer depuis la liste.
+  await page.locator('.liste-fiches li', { hasText: 'Autre chant' }).getByRole('button', { name: /^Modifier/ }).click();
+  await page.waitForTimeout(100);
+  await page.keyboard.press('End');
+  await page.keyboard.type(' corrigé');
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await page.waitForTimeout(150);
+  verifier((await page.locator('.ligne-fiche', { hasText: 'Autre chant corrigé' }).count()) === 1 && (await page.locator('.ligne-fiche').count()) === 3, 'Modifier : la fiche est changée, pas dupliquée');
+  await page.locator('.liste-fiches li', { hasText: '(variante)' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Annuler' }).click();
+  verifier((await page.locator('.ligne-fiche').count()) === 3, 'Supprimer, puis Annuler : rien ne change');
+  const sauvegarde = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Sauvegarder la bibliothèque' }).click();
+  const fichierSauvegarde = path.join(sortie, 'chants.json');
+  await (await sauvegarde).saveAs(fichierSauvegarde);
+  await page.locator('.liste-fiches li', { hasText: '(variante)' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  verifier((await page.locator('.ligne-fiche').count()) === 2 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 0, 'Supprimer depuis la liste, après confirmation');
+  const reprise = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Importer une sauvegarde' }).click();
+  await (await reprise).setFiles(fichierSauvegarde);
+  await page.waitForTimeout(200);
+  verifier((await page.locator('.modale').textContent()).includes('1 fiche ajoutée. 2 déjà présentes') && (await page.locator('.ligne-fiche').count()) === 3, 'sauvegarde importée : la fiche supprimée revient, les autres restent');
+  await page.keyboard.press('Escape');
+
   // Textes : une lecture, puis une prière.
   await nav('Textes');
   await page.getByRole('button', { name: 'Ajouter un texte' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Évangile de test');
   await page.getByLabel('Référence biblique').fill('Lc 0, 1-2');
   verifier((await page.getByLabel(/^Source|Statut des droits|Droits/).count()) === 0, 'fiche de texte : ni source ni statut des droits');
-  await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Texte de remplissage pour l’essai.');
+  await page.locator('.para').first().click();
+  await page.keyboard.type('Texte de remplissage pour l’essai.');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Ajouter un texte' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Prière de test');
   await page.getByLabel('Type', { exact: true }).selectOption('Prière');
-  await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Paragraphe de test.');
-  await page.getByRole('button', { name: '+ Ajouter un paragraphe' }).click();
-  await page.getByRole('textbox', { name: 'Paragraphe 2' }).fill('Second paragraphe de test.');
+  await page.locator('.para').first().click();
+  await page.keyboard.type('Paragraphe de test.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second paragraphe de test.');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
   const priere = await page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.textes')).find((t) => t.titre === 'Prière de test'));
-  verifier(priere?.contenu === 'Paragraphe de test.\n\nSecond paragraphe de test.' && !priere.riche, 'texte saisi en cartes, enregistré en texte brut');
+  verifier(priere?.contenu === 'Paragraphe de test.\n\nSecond paragraphe de test.' && !priere.riche, 'texte saisi avec une ligne vide, enregistré en texte brut');
   await capture('03-textes');
 
   // Paroisse avec logo.
@@ -113,9 +145,25 @@ try {
   verifier((await page.locator('.grille-biblio .vignette').count()) === 1, 'bibliothèque d’images : filtre « Mes images »');
   await page.getByLabel('Filtrer : Origine').selectOption('');
   await page.getByLabel('Filtrer : Usage').selectOption('filigrane');
-  verifier((await page.locator('.grille-biblio .vignette').count()) === 6, 'bibliothèque d’images : 6 filigranes');
+  verifier((await page.locator('.grille-biblio .vignette').count()) === 11, 'bibliothèque d’images : 11 filigranes');
   await page.locator('.grille-biblio .vignette').first().click();
   await capture('05-images');
+  // Image du fonds : modifiée, supprimée de la liste, remise.
+  await page.getByLabel('Titre', { exact: true }).fill('Agneau renommé');
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await page.waitForTimeout(150);
+  verifier((await page.locator('.grille-biblio .vignette', { hasText: 'Agneau renommé' }).count()) === 1, 'image du fonds : titre modifié');
+  await page.locator('.fiche').getByRole('button', { name: 'Supprimer' }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  await page.reload();
+  await page.waitForSelector('body[data-pret="1"]');
+  await nav('Images');
+  await page.getByLabel('Filtrer : Usage').selectOption('filigrane');
+  verifier((await page.locator('.grille-biblio .vignette').count()) === 10, 'image du fonds supprimée de la liste, même après redémarrage');
+  await page.getByRole('button', { name: /^Remettre les images/ }).click();
+  await page.waitForTimeout(150);
+  verifier((await page.locator('.grille-biblio .vignette', { hasText: 'Agneau renommé' }).count()) === 1, 'image du fonds remise');
 
   // Nouveau livret pour la paroisse : logo et sous-titre appliqués au bloc titre.
   await nav('Livrets');
@@ -139,9 +187,8 @@ try {
   await page.locator('.ligne-choix').first().click();
   await page.waitForTimeout(300);
   const bloc = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
-  verifier(bloc.titre.includes('ÉVEIL') && bloc.texte.startsWith('R/') && bloc.auteurs === 'Auteur Test' && bloc.origine?.collection === 'chants', 'chant inséré depuis la bibliothèque (refrain, couplets, auteurs, cote)');
-  const mention = await page.locator('.planche .mention-chant').last().textContent();
-  verifier(mention.includes('Auteur Test') && mention.includes('T 00-01'), `mention automatique sous le chant (« ${mention} »)`);
+  verifier(bloc.titre.includes('ÉVEIL') && bloc.texte.startsWith('R/') && !('auteurs' in bloc) && bloc.origine?.collection === 'chants', 'chant inséré depuis la bibliothèque (refrain, couplets)');
+  verifier(!/auteurs|cote/i.test(await page.locator('.bandeau').textContent()), 'aucune alerte d’auteurs ou de cote');
   await capture('06-editeur-chant');
 
   // Choisir un texte de la bibliothèque.
@@ -173,10 +220,18 @@ try {
   await page.waitForTimeout(300);
   verifier(copie >= 2 && (await page.locator('.ligne-livret').count()) === 2, 'duplication d’un livret (original conservé)');
 
+  // Suppression du livret qui vient d'être ouvert : l'onglet Éditeur ne le ramène pas.
+  await page.locator('.ligne-livret', { hasText: 'Copie de test' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(200);
+  await page.locator('.entete nav a', { hasText: 'Éditeur' }).click({ force: true });
+  await page.waitForTimeout(200);
+  verifier((await page.locator('.ligne-livret').count()) === 1 && (await page.evaluate(() => document.body.dataset.ecran)) === 'livrets', 'livret supprimé depuis la liste, sans retour possible par l’éditeur');
+
   // Persistance : rechargement de la page.
   await page.reload();
   await page.waitForSelector('body[data-pret="1"]');
-  verifier((await page.locator('.ligne-livret').count()) === 2, 'livrets conservés après redémarrage');
+  verifier((await page.locator('.ligne-livret').count()) === 1, 'livrets conservés après redémarrage');
 
   verifier(erreurs.length === 0, `aucune erreur JavaScript${erreurs.length ? ' : ' + erreurs.join(' | ') : ''}`);
 } finally {

@@ -49,7 +49,7 @@ try {
   const ligne = (nom) => page.locator('.liste-import li', { has: page.locator('.nom', { hasText: new RegExp(`^${nom.replace(/[()]/g, '\\$&')}(\\.\\w+)?$`) }) });
   const etat = async (nom) => (await ligne(nom).locator('small').textContent()) ?? '';
   const ouvrir = (nom) => ligne(nom).locator('button').click();
-  const cartes = () => page.locator('.fiche-import .carte-texte').evaluateAll((els) => els.map((e) => [e.querySelector('header b').textContent, e.querySelector('.saisie').textContent]));
+  const cartes = () => page.locator('.fiche-import .para').evaluateAll((els) => els.map((e) => [e.dataset.nom, e.textContent]));
   const importer = async (choix, fichiers) => {
     await page.getByRole('button', { name: 'Importer Word ou PDF' }).click();
     const attente = page.waitForEvent('filechooser');
@@ -102,14 +102,14 @@ try {
   c = await cartes();
   verifier(c.length === 2 && c[1][1] === 'Vers numéroté par Word, deux\nsuite du vers' && (await etat('Couplets numérotés')) === 'Prêt', 'numéros automatiques de Word', [c, await etat('Couplets numérotés')]);
 
-  // Sans repère : une carte, Ctrl+Entrée, annulation, fusion, refrain.
+  // Sans repère : un seul passage, Ctrl+Entrée, annulation, réunion, refrain.
   await ouvrir('Sans repère');
-  verifier((await etat('Sans repère')).startsWith('À vérifier') && !(await ligne('Sans repère').locator('input').isChecked()) && (await cartes()).length === 1, 'aucun repère : une carte, à vérifier, non cochée');
+  verifier((await etat('Sans repère')).startsWith('À vérifier') && !(await ligne('Sans repère').locator('input').isChecked()) && (await cartes()).length === 1, 'aucun repère : un seul couplet, à vérifier, non cochée');
   const placer = (i, position) =>
     page.evaluate(
       ([n, p]) => {
-        const zone = document.querySelectorAll('.fiche-import .saisie')[n];
-        zone.focus();
+        const zone = document.querySelectorAll('.fiche-import .para')[n];
+        zone.closest('.saisie').focus();
         const t = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT).nextNode();
         getSelection().setBaseAndExtent(t, p, t, p);
       },
@@ -119,13 +119,16 @@ try {
   await page.waitForTimeout(50);
   await page.keyboard.press('Control+Enter');
   c = await cartes();
-  verifier(c.length === 2 && c[0][1] === 'Ligne alpha' && c[1][1] === 'ligne bêta\nligne gamma', 'Ctrl+Entrée : carte coupée au curseur', c);
+  verifier(c.length === 2 && c[0][1] === 'Ligne alpha' && c[1][1] === 'ligne bêta\nligne gamma', 'Ctrl+Entrée : couplet coupé au curseur', c);
   await page.keyboard.press('Control+z');
   verifier((await cartes()).length === 1, 'Ctrl+Z annule la coupure');
   await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
-  await page.getByRole('button', { name: 'Fusionner avec la carte précédente : Couplet 2' }).click();
-  verifier((await cartes()).length === 1, '« Fusionner avec la carte précédente »');
+  await placer(1, 0);
+  await page.waitForTimeout(50);
+  await page.keyboard.press('Backspace');
+  verifier((await cartes()).length === 1, 'retour arrière en début de couplet : réuni au précédent');
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await page.locator('.fiche-import .para').nth(1).click();
   await page.getByRole('button', { name: 'C’est le refrain : Couplet 2' }).click();
   c = await cartes();
   verifier(c[0][0] === 'Refrain' && c[0][1] === 'ligne bêta\nligne gamma' && c[1][0] === 'Couplet 1', '« C’est le refrain » : placé en tête', c);
@@ -136,7 +139,7 @@ try {
   await ouvrir('Chant en PDF');
   c = await cartes();
   verifier(
-    c.length === 3 && c[0][1] === 'Refrain du chant en PDF,\nsuite du refrain' && c[2][1] === 'Couplet deux du PDF\nvers deux du couplet deux' && (await page.locator('.fiche-import .saisie span[data-style*="gras"]').count()) === 1,
+    c.length === 3 && c[0][1] === 'Refrain du chant en PDF,\nsuite du refrain' && c[2][1] === 'Couplet deux du PDF\nvers deux du couplet deux' && (await page.locator('.fiche-import .para span[data-style*="gras"]').count()) === 1,
     'chant PDF : lignes, couplets, refrain en gras',
     c,
   );
@@ -176,7 +179,8 @@ try {
 
   // Séparer une fiche en deux, puis la rejoindre.
   await ouvrir('Chant en PDF');
-  await page.getByRole('button', { name: 'Nouvelle fiche à partir de la carte 3' }).click();
+  await page.locator('.fiche-import .para').nth(2).click();
+  await page.getByRole('button', { name: 'Nouvelle fiche à partir du passage 3' }).click();
   verifier((await page.locator('.liste-import li').count()) === 16 && (await cartes()).length === 1, '« Nouvelle fiche ici »');
   await page.getByRole('button', { name: 'Rejoindre la fiche précédente' }).click();
   verifier((await page.locator('.liste-import li').count()) === 15 && (await cartes()).length === 3, 'fiche séparée rejointe');
@@ -211,11 +215,11 @@ try {
 
   // ---------- La fiche garde la mise en forme après une correction à la main ----------
   await page.locator('.ligne-fiche', { hasText: 'à lignes vides' }).click();
-  verifier((await page.locator('.fiche .saisie span[data-style*="souligne"]').textContent()) === 'un souligné', 'fiche : souligné conservé');
-  await page.locator('.fiche .saisie').nth(2).click();
+  verifier((await page.locator('.fiche .para span[data-style*="souligne"]').textContent()) === 'un souligné', 'fiche : souligné conservé');
+  await page.locator('.fiche .para').nth(2).click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type(' corrigé');
-  await page.getByRole('button', { name: 'Remplacer l’original' }).click();
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
   await page.waitForTimeout(150);
   const corrige = (await fiches('chants')).find((x) => x.id === chant.id);
   verifier(corrige.couplets[1].endsWith('corrigé') && JSON.stringify(corrige.riche).includes('"souligne":true'), 'correction à la main : la mise en forme reste', corrige);
@@ -223,8 +227,8 @@ try {
 
   // ---------- Doublons : ignorer, variante, remplacer ----------
   await page.locator('.fiche').getByLabel('Favori').check();
-  await page.locator('.fiche').getByLabel(/^Auteurs/).fill('Auteur gardé');
-  await page.getByRole('button', { name: 'Remplacer l’original' }).click();
+  await page.locator('.fiche').locator('fieldset', { hasText: 'Moment de la messe' }).getByLabel('Envoi').check();
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
   await page.waitForTimeout(150);
   const un = path.join(fixtures, 'Chant d_essai à lignes vides.docx');
   const deux = path.join(fixtures, 'Chant en PDF.pdf');
@@ -239,7 +243,7 @@ try {
   verifier((await valider()).startsWith('1 fiche ajoutée, 1 remplacée'), 'doublons : une variante, un remplacement');
   const apres = await fiches('chants');
   const remplace = apres.find((x) => x.id === chant.id);
-  verifier(apres.length === 6 && remplace.favori && remplace.auteurs === 'Auteur gardé' && !remplace.couplets[1].endsWith('corrigé'), 'remplacement : favori et auteurs gardés, texte remplacé', remplace);
+  verifier(apres.length === 6 && remplace.favori && remplace.moments.join() === 'Envoi' && !remplace.couplets[1].endsWith('corrigé'), 'remplacement : favori et moment gardés, texte remplacé', remplace);
   verifier(apres.some((x) => x.titre === 'Chant en PDF (variante)' && x.varianteDe), 'variante : titre et lien vers l’original');
 
   // ---------- Insertion dans un livret ----------
@@ -257,7 +261,7 @@ try {
   const insere = await dernier();
   verifier(insere.texte.startsWith('R/ Refrain pour') && insere.texte.includes('\n\n1. Premier vers') && !JSON.stringify(insere.riche).includes('"refrain"') && JSON.stringify(insere.riche).includes('souligne'), 'livret : mise en forme, marques et numéros repris', insere);
   verifier((await page.locator('.planche .bloc-chant .corps span[style*="underline"]').count()) > 0, 'livret : souligné visible sur la page');
-  await page.locator('.saisie').first().click();
+  await page.locator('.para').first().click();
   await page.keyboard.type('Ajout ');
   await page.getByRole('button', { name: /Revenir au texte/ }).click();
   const retabli = await dernier();
