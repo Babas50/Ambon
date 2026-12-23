@@ -25,6 +25,36 @@ export interface ImageDansBloc {
   opacite: number;
 }
 
+/** Mise en forme d'une partie de texte. La couleur se limite au noir et au rouge des rubriques. */
+export interface StyleTexte {
+  gras?: boolean;
+  italique?: boolean;
+  souligne?: boolean;
+  barre?: boolean;
+  rouge?: boolean;
+  /** Pourcentage de la taille du livret (100 par défaut) : la mise en page automatique continue de tout réduire ensemble. */
+  taille?: number;
+}
+
+export interface Segment extends StyleTexte {
+  texte: string;
+}
+
+/** Paragraphe d'un texte, couplet ou refrain d'un chant. */
+export interface Paragraphe {
+  segments: Segment[];
+  alignement?: 'centre' | 'droite';
+  /** Crans de retrait, de 5 mm. */
+  retrait?: number;
+  /** Multiple de l'interligne normal. */
+  interligne?: number;
+  /** Espaces avant et après, en points à 100 % d'espacement. */
+  avant?: number;
+  apres?: number;
+  /** Retiré de ce livret, récupérable avec « Remettre ». */
+  retire?: boolean;
+}
+
 export type TypeBloc = 'titre' | 'texte' | 'chant';
 
 export interface Bloc {
@@ -35,6 +65,10 @@ export interface Bloc {
   sousTitre?: string;
   /** Texte brut : paragraphes séparés par une ligne vide, retours à la ligne conservés. */
   texte: string;
+  /** Texte mis en forme, propre à ce livret. Ignoré s'il ne correspond plus à `texte` (voir texte/riche.ts). */
+  riche?: Paragraphe[];
+  /** Texte d'avant la première modification, pour « Rétablir l'original ». Vide si le bloc a été saisi à la main. */
+  original?: string;
   colonnes: 1 | 2;
   images: ImageDansBloc[];
   /** Source du texte et statut des droits (cahier des charges : statut sur chaque texte et chant). */

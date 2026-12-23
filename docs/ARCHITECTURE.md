@@ -20,6 +20,7 @@ src/main/            Processus principal Electron
   miseajour.ts       Mise à jour depuis les versions GitHub (electron-updater), sauvegarde avant installation
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, statut des droits, réglages
+  texte/riche.ts     Texte mis en forme : modèle, styles, coupures (sans DOM)
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
   layout/pagination.ts  Écoulement des blocs dans les pages A5, règles de coupure, mise en page automatique
   layout/optimisation.ts  Pistes mesurées pour gagner de la place (« Chercher de la place »)
@@ -32,7 +33,7 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche,
                      aelf.ts : conversion des lectures AELF en fiches de textes
-  ecrans/            Livrets, éditeur, aperçu avant impression (apercu.ts), chants, textes, images, paroisses, écran de bibliothèque générique
+  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -40,8 +41,9 @@ scripts/             Génération des images, tests de bout en bout
 ## Principes du moteur de mise en page
 
 - Unités : millimètres en CSS, pixels à 96 dpi pour les mesures. Page A5 148 × 210 mm, marges 11 mm.
+- Texte mis en forme : `Bloc.riche` (paragraphes et segments stylés) à côté du texte brut `Bloc.texte`. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
 - Mesure réelle : chaque fragment de bloc est rendu hors écran et mesuré. Pas d'estimation.
-- Deux colonnes : texte découpé en mots, recherche dichotomique du point de coupure qui équilibre les colonnes. Les retours à la ligne (couplets) sont conservés.
+- Deux colonnes : recherche dichotomique du point de coupure qui équilibre les colonnes, entre deux mots pour un texte. Un chant passe d'une colonne à l'autre entre deux strophes seulement (entre deux lignes s'il n'en a qu'une), quitte à avoir des colonnes un peu inégales (décision du 23/12/2026).
 - Image au centre : positionnée au-dessus de la gouttière, avec deux réserves flottantes symétriques dans chaque colonne.
 - Filigrane : derrière le texte, sans effet sur la hauteur du bloc.
 - Pagination : un chant se coupe entre deux strophes (au moins deux de chaque côté s'il en a quatre ou plus) et rappelle son refrain sur la suite ; un texte en une colonne peut se couper entre deux lignes, avec au moins 2 lignes de chaque côté ; en deux colonnes, entre deux paragraphes. Le titre n'est jamais seul en bas de page. Un paragraphe plus haut qu'une page est placé quand même et signalé. Détails : [APERCU-IMPRESSION.md](APERCU-IMPRESSION.md).

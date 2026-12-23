@@ -73,10 +73,12 @@
 .rappel-refrain { font-style: italic; margin-bottom: calc(0.45em * var(--espace, 1)); }
 
 .corps p {
-  margin: 0 0 calc(0.45em * var(--espace, 1));
-  white-space: pre-line;
+  margin: 0 0 calc(var(--apres, 0.45em) * var(--espace, 1));
+  /* Espaces ajoutés à la main conservés ; les espaces répétées des textes importés sont réduites avant (texte/riche.ts). */
+  white-space: pre-wrap;
   text-align: left;
 }
+.rubrique { color: #a3201a; }
 .corps p:last-child { margin-bottom: 0; }
 .colonne { display: flow-root; min-width: 0; }
 .colonnes-2 { position: relative; display: flex; align-items: flex-start; gap: 5mm; }

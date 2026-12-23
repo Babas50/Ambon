@@ -14,6 +14,7 @@
     "test:electron": "npm run build && node scripts/test-electron.mjs",
     "dist:win": "npm run build && electron-builder --win nsis --publish never",
     "test:biblio": "vite build && node scripts/test-bibliotheques.mjs",
+    "test:edition": "vite build && node scripts/test-edition.mjs",
     "test:maj": "npm run build && node scripts/test-miseajour.mjs"
   },
   "license": "UNLICENSED",
