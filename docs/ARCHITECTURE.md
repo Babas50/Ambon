@@ -65,11 +65,13 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 ## Prochaines étapes prévues
 
 1. Restauration d'une sauvegarde depuis l'application.
-2. Import : Word (mammoth), PDF (pdf.js), JPEG et PDF scannés (Tesseract hors ligne), avec relecture.
+2. Import Word (mammoth) et PDF avec texte (pdf.js), avec relecture : spécifié, non codé, voir [IMPORT.md](IMPORT.md). JPEG et PDF scannés (Tesseract hors ligne) : seconde étape.
 3. Version gros caractères.
 4. Installeur signé.
 
-## Import AELF (activé le 18/12/2026)
+## Import AELF (activé le 18/12/2026, abandonné le 23/12/2026)
+
+Sébastien a abandonné cet import au profit de sa bibliothèque personnelle. Le code décrit ici est encore présent dans la version 0.4.0 ; son retrait est décrit dans [IMPORT.md](IMPORT.md).
 
 - Source : API publique `https://api.aelf.org/v1/messes/AAAA-MM-JJ/zone`, sans clé ni compte. Vérifiée le 18/12/2026.
 - Dans l'application, la requête part du processus principal (`aelf:messes`, `net.fetch`) : pas de dépendance aux règles CORS du site. Dans un navigateur (développement, tests), `fetch` direct, autorisé par la CSP (`connect-src https://api.aelf.org`).
