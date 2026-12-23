@@ -32,7 +32,9 @@ Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?dem
 
 **Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, la télécharge après confirmation, contrôle son empreinte, copie la base puis l'installe à la fermeture. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
 
-Pas encore faits : import Word/PDF/JPEG avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
+Décidé le 23/12/2026, pas encore codé : import de textes et de chants depuis Word et PDF, et retrait de l'import AELF. Voir [docs/IMPORT.md](docs/IMPORT.md).
+
+Pas encore faits : import des scans et photos avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
 
 ## Lancer
 
@@ -71,4 +73,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) et [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md) et [docs/IMPORT.md](docs/IMPORT.md).
