@@ -10,6 +10,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Étiquette de la version à compléter (ex. v0.3.0). Vide : construction seule."
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -35,10 +40,23 @@ jobs:
             out/latest.yml
           if-no-files-found: error
       - name: Publier la version
-        if: startsWith(github.ref, 'refs/tags/v')
+        # Étiquette envoyée (git push origin v0.3.0) ou lancement manuel avec une étiquette.
+        # Si la version a déjà été créée dans l'onglet Releases, les fichiers y sont ajoutés au lieu d'échouer.
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          ETIQUETTE: ${{ inputs.version || github.ref_name }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" out/*.exe out/*.blockmap out/latest.yml --title "Ambon ${GITHUB_REF_NAME}" \
-            --notes "Installeur Windows d'Ambon. Les postes déjà équipés (0.3.0 ou plus récent) proposent cette version d'eux-mêmes. Non signé : Windows SmartScreen affichera un avertissement (Informations complémentaires, puis Exécuter quand même)."
+          attendue="v$(node -p "require('./package.json').version")"
+          if [ "$ETIQUETTE" != "$attendue" ]; then
+            echo "L'étiquette $ETIQUETTE ne correspond pas à la version de package.json ($attendue)." >&2
+            exit 1
+          fi
+          fichiers=(out/*.exe out/*.blockmap out/latest.yml)
+          if gh release view "$ETIQUETTE" >/dev/null 2>&1; then
+            gh release upload "$ETIQUETTE" "${fichiers[@]}" --clobber
+          else
+            gh release create "$ETIQUETTE" "${fichiers[@]}" --title "Ambon $ETIQUETTE" \
+              --notes "Installeur Windows d'Ambon. Les postes déjà équipés (0.3.0 ou plus récent) proposent cette version d'eux-mêmes. Non signé : Windows SmartScreen affichera un avertissement (Informations complémentaires, puis Exécuter quand même)."
+          fi

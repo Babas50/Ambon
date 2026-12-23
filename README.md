@@ -67,7 +67,7 @@ Les fichiers produits sont dans `test-output/`.
 L'installeur `Ambon-installation-x.y.z.exe` est construit automatiquement par GitHub sur une machine Windows, à chaque modification :
 
 1. Onglet **Actions** du dépôt, exécution « Installeur Windows » la plus récente, rubrique **Artifacts** : télécharger `Ambon-installeur-windows` (archive zip contenant le .exe).
-2. Pour une version officielle, mettre à jour `version` dans `package.json`, puis créer l'étiquette correspondante (`v0.3.0` par exemple) : l'installeur et `latest.yml` sont publiés dans l'onglet **Releases**, et les postes équipés le proposent d'eux-mêmes.
+2. Pour une version officielle, mettre à jour `version` dans `package.json`, puis créer l'étiquette correspondante (`v0.3.0` par exemple), par `git push origin v0.3.0` ou dans l'onglet **Releases** : quelques minutes plus tard, l'installeur, `latest.yml` et `.blockmap` sont joints à la release, et les postes équipés le proposent d'eux-mêmes.
 
 L'installeur n'est pas encore signé : au premier lancement, Windows SmartScreen affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. Un certificat de signature de code supprimera cet avertissement.
 
