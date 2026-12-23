@@ -243,8 +243,8 @@ button.danger:hover { border-color: var(--rouge); }
 .barre-forme select { border: 1px solid var(--bord); border-radius: 6px; background: #fff; padding: 2px 4px; max-width: 84px; }
 .barre-forme button.lettre { width: 32px; padding: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 18px; }
 .barre-forme .valeur { min-width: 46px; text-align: center; font-size: 13px; }
-.barre-forme .icone { display: flex; }
-.barre-forme .icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.icone { display: flex; }
+.icone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .barre-forme .couleur { display: flex; align-items: center; gap: 5px; }
 .pastille { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff; }
 .pastille.noir { background: #111; }
@@ -263,6 +263,18 @@ button.danger:hover { border-color: var(--rouge); }
 .saisie { min-height: 34px; padding: 6px 11px 7px; font-family: 'EB Garamond', Georgia, serif; font-size: 16px; line-height: 1.28; color: #111; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; border-radius: 0 0 8px 8px; }
 .ajout-carte { align-self: flex-start; }
 .aide-saisie { margin: 0; font-size: 12px; color: var(--gris); }
+button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
+.actions-texte { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+.actions-texte button { min-height: 30px; padding: 2px 10px; font-size: 13px; }
+/* Fenêtre flottante d'édition : au-dessus de l'éditeur, sous les zones aimantées et les fenêtres de dialogue. */
+.fenetre-texte { position: fixed; z-index: 900; display: flex; flex-direction: column; min-width: 460px; min-height: 260px; max-width: 100vw; max-height: 100vh; background: #fff; border: 1px solid var(--bleu); border-radius: 10px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3); overflow: hidden; resize: both; }
+.fenetre-texte[hidden], .mode-apercu .fenetre-texte { display: none; }
+.fenetre-texte > header { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; background: var(--bleu); color: #fff; cursor: move; touch-action: none; user-select: none; }
+.fenetre-texte > header b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fenetre-texte > header button { color: var(--texte); min-height: 28px; }
+.contenu-fenetre { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fenetre-texte .barre-forme { border-top: 0; }
+.fenetre-texte .saisie { font-size: 23px; line-height: 1.35; padding: 10px 16px 12px; }
 /* Marques : à l'écran seulement, sans toucher au texte. */
 .marque-espace, .marque-insecable, .marque-large { position: relative; }
 .marque-espace::after, .marque-insecable::after, .marque-large::after { position: absolute; inset: 0; text-align: center; color: #5f82ad; pointer-events: none; }
@@ -272,10 +284,9 @@ button.danger:hover { border-color: var(--rouge); }
 .marque-large::after { content: '↔'; font-size: 0.8em; }
 .marque-retour::before { content: '↵'; color: #5f82ad; font-size: 0.8em; }
 .saisie.marques::after { content: '¶'; color: #5f82ad; font-size: 0.8em; }
-.pied-bloc { flex: none; display: grid; grid-template-columns: 120px 1fr 126px; gap: 8px 10px; align-items: end; padding: 9px 14px 10px; border-top: 1px solid var(--bord); }
-.pied-bloc .source-large { grid-column: 2 / 4; }
-.pied-bloc p { grid-column: 1 / 3; align-self: center; margin: 0; font-size: 12px; color: var(--gris); }
-.pied-bloc > button { grid-column: 3; padding: 2px 6px; font-size: 13px; white-space: nowrap; }
+.pied-bloc { flex: none; display: grid; grid-template-columns: 1fr 126px; gap: 8px 10px; align-items: end; padding: 9px 14px 10px; border-top: 1px solid var(--bord); }
+.pied-bloc p { align-self: center; margin: 0; font-size: 12px; color: var(--gris); }
+.pied-bloc > button { padding: 2px 6px; font-size: 13px; white-space: nowrap; }
 /* Écran peu haut : la place va au texte. Les libellés restent en infobulle. */
 @media (max-height: 820px) {
   .groupe-barre small { display: none; }
@@ -333,10 +344,7 @@ button.danger:hover { border-color: var(--rouge); }
 .historique button { min-height: 28px; padding: 2px 9px; font-size: 13px; }
 
 /* Import Word et PDF : écran de vérification (docs/IMPORT.md) */
-.ecran-import { position: fixed; inset: 0; z-index: 1500; background: var(--fond); display: grid; grid-template-rows: auto auto 1fr; }
-.barre-lot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; padding: 8px 16px; background: #f7f8fa; border-bottom: 1px solid var(--bord); }
-.barre-lot .champ:nth-child(2) { width: 280px; }
-.barre-lot p { flex: 1 1 300px; margin: 0; font-size: 12px; }
+.ecran-import { position: fixed; inset: 0; z-index: 1500; background: var(--fond); display: grid; grid-template-rows: auto 1fr; }
 .corps-import { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) 380px; min-height: 0; }
 .colonne-import { overflow: auto; background: #fff; border-right: 1px solid var(--bord); padding: 8px; }
 .colonne-import > p { margin: 4px 6px 8px; }

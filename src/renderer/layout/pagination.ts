@@ -4,6 +4,7 @@
 //   refrain rappelé (« R/ » et première ligne) en tête de la suite ;
 // - texte en une colonne : coupure possible entre deux lignes d'un paragraphe, avec au moins 2 lignes
 //   de chaque côté (ni veuve ni orpheline) ; en deux colonnes, coupure entre paragraphes ;
+// - un bloc réglé sur « Commencer sur la page suivante » ouvre toujours une page ;
 // - un titre n'est jamais seul en bas de page ;
 // - un chant coupé entre deux pages qui ne se font pas face est signalé (il faut tourner la page).
 
@@ -27,6 +28,8 @@ export interface PageCalculee {
   tropPlein: boolean;
   /** Chants coupés en bas de cette page alors qu'il faut tourner la page pour lire la suite. */
   tourner: string[];
+  /** Le bloc suivant est réglé sur « Commencer sur la page suivante » : le blanc en bas est voulu. */
+  blancVoulu?: boolean;
 }
 
 export interface ResultatPagination {
@@ -205,6 +208,10 @@ export function paginer(livret: Livret, biblio: Map<string, ImageBibliotheque>, 
     const n = paras.length;
     const finBloc: Position = { para: n, mot: 0 };
     let debut: Position = DEBUT;
+    if (bloc.pageSuivante && p.fragments.length) {
+      p.blancVoulu = true;
+      p = nouvellePage();
+    }
     // Un bloc sans texte (titre seul, image seule) est un fragment unique.
     for (;;) {
       const marge = p.fragments.length ? ecart : 0;

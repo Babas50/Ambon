@@ -1,13 +1,11 @@
 // Bibliothèque des images : fonds original d'Ambon et images importées (logo, photos de la paroisse).
-// Chaque image porte sa source, son auteur, sa licence et son statut des droits.
+// Chaque image porte sa source, son auteur et sa licence.
 
-import type { StatutDroits } from '../model';
 import { nouvelId } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { enregistrerImagesPerso, lireFichierImage, supprimerImagePerso, urlImage } from '../library/images';
 import { correspond, normaliser } from '../donnees/recherche';
 import { champ, choisirFichier, confirmer, entree, h, informer, liste, modale } from '../ui';
-import { OPTIONS_DROITS } from './chants';
 
 type Usage = ImageBibliotheque['usage'][number];
 const USAGES: [Usage, string][] = [
@@ -21,13 +19,12 @@ function orientation(i: ImageBibliotheque) {
   return i.ratio > 1.15 ? 'paysage' : i.ratio < 0.87 ? 'portrait' : 'carree';
 }
 
-/** Formulaire de droits d'une image ; renvoie les champs et une fonction qui applique les valeurs. */
-function formulaireDroits(img: Partial<ImageBibliotheque>, logo: boolean) {
+/** Formulaire d'une image ; renvoie les champs et une fonction qui applique les valeurs. */
+function formulaireImage(img: Partial<ImageBibliotheque>, logo: boolean) {
   const titre = entree(img.titre ?? '');
   const source = entree(img.source ?? (logo ? 'Paroisse' : ''));
   const auteur = entree(img.auteur ?? (logo ? 'Paroisse' : ''));
   const licence = entree(img.licence ?? (logo ? 'Usage réservé à la paroisse' : ''));
-  const statut = liste(OPTIONS_DROITS, img.statutDroits ?? (logo ? 'autorise' : 'attente'));
   const usage = liste(USAGES, img.usage?.[0] ?? 'illustration');
   const themes = entree((img.theme ?? []).join(', '), { placeholder: 'Séparés par des virgules' });
   const credit = h('input', { type: 'checkbox', checked: !!img.creditObligatoire }) as HTMLInputElement;
@@ -36,7 +33,7 @@ function formulaireDroits(img: Partial<ImageBibliotheque>, logo: boolean) {
       champ('Titre', titre),
       h('div', { class: 'ligne-champs' }, champ('Usage', usage), champ('Thèmes', themes)),
       h('div', { class: 'ligne-champs' }, champ('Source', source), champ('Auteur', auteur)),
-      h('div', { class: 'ligne-champs' }, champ('Licence ou autorisation', licence), champ('Statut des droits', statut)),
+      champ('Licence ou autorisation', licence),
       h('label', { class: 'case' }, credit, ' Crédit obligatoire dans le livret'),
     ],
     appliquer: (i: ImageBibliotheque) => {
@@ -44,7 +41,6 @@ function formulaireDroits(img: Partial<ImageBibliotheque>, logo: boolean) {
       i.source = source.value.trim();
       i.auteur = auteur.value.trim();
       i.licence = licence.value.trim();
-      i.statutDroits = statut.value as StatutDroits;
       i.usage = [usage.value as Usage];
       i.theme = themes.value.split(',').map((x) => x.trim()).filter(Boolean);
       i.creditObligatoire = credit.checked;
@@ -52,7 +48,7 @@ function formulaireDroits(img: Partial<ImageBibliotheque>, logo: boolean) {
   };
 }
 
-/** Import d'une image personnelle avec ses droits. `surFin` reçoit l'identifiant de l'image enregistrée. */
+/** Import d'une image personnelle. `surFin` reçoit l'identifiant de l'image enregistrée. */
 export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>, usage: Usage, surFin?: (id: string) => void) {
   const f = await choisirFichier('image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg');
   if (!f) return;
@@ -63,7 +59,7 @@ export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>,
     return informer('Image illisible', 'Ce fichier n’est pas une image PNG, JPEG ou SVG lisible.');
   }
   const logo = usage === 'logo';
-  const form = formulaireDroits({ titre: logo ? 'Logo de la paroisse' : f.name.replace(/\.[^.]+$/, ''), usage: [usage] }, logo);
+  const form = formulaireImage({ titre: logo ? 'Logo de la paroisse' : f.name.replace(/\.[^.]+$/, ''), usage: [usage] }, logo);
   const taille = lu.pixels ? `${lu.pixels.largeur} × ${lu.pixels.hauteur} pixels` : 'image vectorielle, nette à toute taille';
   modale(logo ? 'Logo de la paroisse' : 'Importer une image', [h('img', { src: lu.donnees, alt: '', class: 'apercu-import' }), h('p', { class: 'vide' }, taille), ...form.champs], [
     { texte: 'Annuler', action: () => undefined },
@@ -83,7 +79,6 @@ export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>,
           licence: '',
           urlLicence: '',
           creditObligatoire: false,
-          statutDroits: 'attente',
           dateAjout: new Date().toISOString().slice(0, 10),
           pixels: lu.pixels,
           perso: true,
@@ -166,7 +161,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
         h('p', { class: 'vide' }, 'Image du fonds Ambon : non modifiable.'),
       );
     } else {
-      const form = formulaireDroits(i, i.usage.includes('logo'));
+      const form = formulaireImage(i, i.usage.includes('logo'));
       fiche.append(
         ...form.champs,
         h(

@@ -35,8 +35,6 @@ export function livretDemo(): Livret {
         texte: '',
         colonnes: 1,
         images: [{ id: 'i1', imageId: 'croix-glorieuse', position: 'gauche', largeur: 18, opacite: 1 }],
-        source: '',
-        droits: 'libre',
       },
       {
         id: 'b_chant',
@@ -45,8 +43,6 @@ export function livretDemo(): Livret {
         texte: couplets(4),
         colonnes: 2,
         images: [{ id: 'i2', imageId: 'colombe', position: 'centre', largeur: 34, opacite: 1 }],
-        source: 'Test',
-        droits: 'libre',
         auteurs: 'Auteur de test',
         cote: 'X 00-00',
       },
@@ -57,8 +53,6 @@ export function livretDemo(): Livret {
         texte: remplissage(3, 3),
         colonnes: 1,
         images: [{ id: 'i3', imageId: 'cierge', position: 'droite', largeur: 26, opacite: 1 }],
-        source: 'Test',
-        droits: 'libre',
       },
       {
         id: 'b_psaume',
@@ -67,8 +61,6 @@ export function livretDemo(): Livret {
         texte: remplissage(2, 2),
         colonnes: 1,
         images: [],
-        source: 'Test',
-        droits: 'libre',
       },
       {
         id: 'b_evangile',
@@ -77,8 +69,6 @@ export function livretDemo(): Livret {
         texte: remplissage(5, 3),
         colonnes: 2,
         images: [{ id: 'i4', imageId: 'filigrane-chrisme', position: 'filigrane', largeur: 70, opacite: 0.15 }],
-        source: 'Test',
-        droits: 'libre',
       },
       {
         id: 'b_envoi',
@@ -87,8 +77,6 @@ export function livretDemo(): Livret {
         texte: couplets(3),
         colonnes: 1,
         images: [{ id: 'i5', imageId: 'epi-de-ble', position: 'dessous', largeur: 30, opacite: 1 }],
-        source: 'Test',
-        droits: 'attente',
         auteurs: '',
         cote: '',
       },

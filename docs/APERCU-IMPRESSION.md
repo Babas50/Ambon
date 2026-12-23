@@ -54,7 +54,7 @@ Ce qui manquait :
 
 **Pagination en direct** : l'aperçu se recalcule à chaque modification, avec le même délai que l'éditeur. Il est en lecture seule ; un clic sur un bloc revient à l'édition avec ce bloc sélectionné.
 
-**Bandeau de l'aperçu** : nombre de pages et de feuilles A4 par exemplaire, remplissage de chaque page, alertes déjà calculées par `controlerAvantExport` (droits en attente, auteurs ou cote manquants, images trop petites, débordement), et les boutons d'export.
+**Bandeau de l'aperçu** : nombre de pages et de feuilles A4 par exemplaire, remplissage de chaque page, alertes déjà calculées par `controlerAvantExport` (auteurs ou cote manquants, images trop petites, débordement), et les boutons d'export.
 
 ### 2. Textes et chants sur deux pages : règles de coupure
 

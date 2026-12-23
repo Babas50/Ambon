@@ -11,6 +11,8 @@ export interface PontBdd {
   enregistrerLot(lot: { collection: string; fiche: unknown }[]): Promise<void>;
   supprimer(collection: string, id: string): Promise<void>;
   sauvegarder(): Promise<string | null>;
+  /** Copie faite au démarrage si la base vient d'être convertie. */
+  copieMigration?(): Promise<string | null>;
   emplacement(): Promise<string>;
 }
 
@@ -107,6 +109,7 @@ export async function supprimer(c: NomCollection, id: string): Promise<void> {
 
 export const sauvegarderTout = () => pont().sauvegarder();
 export const emplacementBase = () => pont().emplacement();
+export const copieMigration = async () => (await window.ambonBdd?.copieMigration?.()) ?? null;
 export const dansApplication = () => !!window.ambonBdd;
 
 export function maintenant() {

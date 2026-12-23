@@ -1,23 +1,17 @@
 // Bibliothèque des chants.
 
-import type { Livret, StatutDroits } from '../model';
+import type { Livret } from '../model';
 import { nouvelId } from '../model';
 import { charger, enregistrer, lire } from '../donnees/depot';
 import { MOMENTS, TEMPS, type Chant } from '../donnees/types';
-import { cases, champ, dateLisible, entree, h, liste } from '../ui';
+import { cases, champ, dateLisible, entree, h } from '../ui';
 import { ecrireChant, parasDuChant } from '../texte/fiche';
 import { base, ecranBibliotheque } from './bibliotheque';
 import { CartesFiche } from './cartes-fiche';
 import { boutonImport } from './import';
 
-export const OPTIONS_DROITS = [
-  ['libre', 'Libre'],
-  ['autorise', 'Autorisé'],
-  ['attente', 'En attente'],
-] as const satisfies readonly (readonly [StatutDroits, string])[];
-
 export function nouveauChant(): Chant {
-  return { ...base(), id: nouvelId('chant'), titre: '', refrain: '', couplets: [''], auteurs: '', cote: '', moments: [], temps: [], source: '', droits: 'attente', utilisations: [] };
+  return { ...base(), id: nouvelId('chant'), titre: '', refrain: '', couplets: [''], auteurs: '', cote: '', moments: [], temps: [], utilisations: [] };
 }
 
 /** Après un export, on note la date dans l'historique de chaque chant du livret (évite les répétitions). */
@@ -48,11 +42,6 @@ export function champsChant(c: Chant, changer: () => void): HTMLElement[] {
     });
     return el;
   };
-  const droits = liste(OPTIONS_DROITS, c.droits);
-  droits.addEventListener('change', () => {
-    c.droits = droits.value as StatutDroits;
-    changer();
-  });
   return [
     h(
       'div',
@@ -68,7 +57,6 @@ export function champsChant(c: Chant, changer: () => void): HTMLElement[] {
       c.temps = v;
       changer();
     }),
-    h('div', { class: 'ligne-champs' }, champ('Source (recueil, site, paroisse)', texte(c.source, (v) => (c.source = v))), champ('Statut des droits', droits)),
   ];
 }
 
@@ -108,7 +96,6 @@ export function ecranChants(conteneur: HTMLElement) {
           return !derniere(c) || derniere(c) < limite.toISOString().slice(0, 10);
         },
       },
-      { libelle: 'Droits', options: OPTIONS_DROITS, test: (c, v) => c.droits === v },
     ],
     tris: ['nom', 'utilisation', 'ajout', 'modification'],
     utilisation: derniere,

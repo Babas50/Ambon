@@ -380,7 +380,6 @@ def main():
                 'licence': LICENCE,
                 'urlLicence': URL_LICENCE,
                 'creditObligatoire': False,
-                'statutDroits': 'libre',
                 'dateAjout': DATE,
             }
         )

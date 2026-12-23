@@ -13,7 +13,6 @@ export interface ImageBibliotheque {
   licence: string;
   urlLicence: string;
   creditObligatoire: boolean;
-  statutDroits: 'libre' | 'autorise' | 'attente';
   dateAjout: string;
   /** Pour les images matricielles : dimensions en pixels (alerte si trop petite à l'impression). */
   pixels?: { largeur: number; hauteur: number };

@@ -1,6 +1,6 @@
 // Écran d'édition d'un livret : blocs, aperçu des pages, images aimantées, exports.
 
-import type { Bloc, ImageDansBloc, Livret, PositionImage, StatutDroits, TypeBloc } from '../model';
+import type { Bloc, ImageDansBloc, Livret, PositionImage, TypeBloc } from '../model';
 import { LIBELLES_POSITION, POLICE_LISIBLE_MIN, REGLAGES_PAR_DEFAUT, libellePage, nouveauBloc, nouvelId } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { urlImage } from '../library/images';
@@ -10,13 +10,14 @@ import { controlerAvantExport, imagesTropPetites, preparerImpression, appliquerA
 import { installerGlisser, type SourceGlisser } from '../editor/glisser';
 import { chercherDeLaPlace, videImportant, type Suggestion } from '../layout/optimisation';
 import { construireApercu, resumeApercu, type VueApercu, type ZoomApercu } from './apercu';
-import { $, champ, h, modale } from '../ui';
+import { $, champ, h, icone, ICONES, modale } from '../ui';
 import type { FicheLivret } from '../donnees/types';
 import { enregistrer, maintenant } from '../donnees/depot';
 import { choisirDansBibliotheque } from './choix';
 import { noterUtilisations } from './chants';
 import { importerImagePerso } from './images';
 import { EditionTexte } from './edition-texte';
+import { FenetreTexte } from './fenetre-texte';
 import { paragraphes } from '../texte/riche';
 
 declare global {
@@ -99,6 +100,15 @@ function retablir() {
 /** Édition du texte affichée dans le panneau, et le bloc concerné. */
 let edition: { blocId: string; texte: EditionTexte } | null = null;
 
+/** Le même texte, en grand, dans une fenêtre qui suit le bloc sélectionné. */
+const fenetre = new FenetreTexte(() => basculerFenetre(false));
+
+function basculerFenetre(ouverte: boolean) {
+  fenetre.ouverte = ouverte;
+  rendrePanneau();
+  if (ouverte && !fenetre.element.contains(document.activeElement)) fenetre.element.querySelector<HTMLElement>('.saisie')?.focus();
+}
+
 const blocSelectionne = () => livret.blocs.find((b) => b.id === selection) ?? null;
 
 // ---------- Rendu ----------
@@ -119,6 +129,7 @@ function rendre(panneau = true) {
   rendreListeBlocs();
   rendreApercu();
   if (panneau) rendrePanneau();
+  else fenetre.titrer(blocSelectionne()?.titre ?? '');
   $('#btn-annuler').toggleAttribute('disabled', passe.length === 0);
   $('#btn-retablir').toggleAttribute('disabled', futur.length === 0);
 }
@@ -269,6 +280,7 @@ const LIBELLE_TYPE: Record<TypeBloc, string> = { titre: 'Titre', texte: 'Texte',
 function resumeBloc(b: Bloc) {
   const morceaux = [LIBELLE_TYPE[b.type]];
   if (b.type !== 'titre') morceaux.push(`${b.colonnes} colonne${b.colonnes > 1 ? 's' : ''}`);
+  if (b.pageSuivante) morceaux.push('page suivante');
   if (b.images.length) morceaux.push(b.images.some((i) => i.position === 'filigrane') ? 'filigrane' : `${b.images.length} image${b.images.length > 1 ? 's' : ''}`);
   return morceaux.join(', ');
 }
@@ -397,7 +409,10 @@ function rendrePanneau() {
   p.replaceChildren();
   const b = blocSelectionne();
   $('.espace-travail').classList.toggle('edition-texte', !!b && b.type !== 'titre');
-  if (!b || b.type === 'titre') edition = null;
+  if (!b || b.type === 'titre') {
+    edition = null;
+    fenetre.masquer();
+  }
   if (!b) {
     p.append(h('h3', {}, 'Bloc sélectionné'), h('p', { class: 'vide' }, 'Cliquez sur un bloc dans l’aperçu ou dans la liste.'));
     return;
@@ -504,16 +519,6 @@ function rendrePanneau() {
   );
   const libre = h('input', { type: 'checkbox', checked: !!b.ordreLibre }) as HTMLInputElement;
   libre.addEventListener('change', () => maj((x) => (x.ordreLibre = libre.checked || undefined)));
-  const droits = h('select', {}) as HTMLSelectElement;
-  (
-    [
-      ['libre', 'Libre'],
-      ['autorise', 'Autorisé'],
-      ['attente', 'En attente'],
-    ] as [StatutDroits, string][]
-  ).forEach(([v, t]) => droits.appendChild(h('option', { value: v, selected: v === b.droits }, t)));
-  droits.addEventListener('change', () => maj((x) => (x.droits = droits.value as StatutDroits)));
-
   const zoneTexte = new EditionTexte(
     {
       bloc: () => livret.blocs.find((x) => x.id === b.id)!,
@@ -528,22 +533,40 @@ function rendrePanneau() {
   const corps = h(
     'div',
     { class: 'corps-panneau' },
-    zoneTexte.cartes,
+    fenetre.ouverte ? h('p', { class: 'vide' }, 'Le texte est ouvert dans la fenêtre flottante.') : zoneTexte.cartes,
     choisir,
-    b.type === 'chant' ? champ('Source du texte', texte(b.source, 'source')) : null,
     h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
     ...images,
   );
+  const pageSuivante = h(
+    'button',
+    {
+      class: 'avec-icone',
+      'aria-pressed': String(!!b.pageSuivante),
+      title: 'Ce bloc commence toujours en haut d’une page. Cliquer de nouveau pour le laisser suivre le bloc précédent.',
+      onclick: () => maj((x) => (x.pageSuivante = !x.pageSuivante || undefined)),
+    },
+    icone(ICONES.pageSuivante),
+    'Commencer sur la page suivante',
+  );
+  const agrandir = h(
+    'button',
+    { class: 'avec-icone', title: 'Fenêtre flottante : à déplacer par son titre, à agrandir par son coin', onclick: () => basculerFenetre(!fenetre.ouverte) },
+    icone(ICONES.fenetre),
+    fenetre.ouverte ? 'Ramener le texte ici' : 'Agrandir le texte',
+  );
+  if (fenetre.ouverte) fenetre.montrer(b.titre, zoneTexte.barre, zoneTexte.cartes);
+  else fenetre.masquer();
   p.append(
     entete,
     h('div', { class: 'titre-et-colonnes' }, champ('Titre du bloc', texte(b.titre, 'titre')), colonnes),
-    zoneTexte.barre,
+    h('div', { class: 'actions-texte' }, agrandir, pageSuivante),
+    fenetre.ouverte ? '' : zoneTexte.barre,
     corps,
     h(
       'div',
       { class: 'pied-bloc' },
-      champ('Statut des droits', droits),
-      ...(b.type === 'chant' ? [champ('Auteurs (imprimés sous le chant)', texte(b.auteurs ?? '', 'auteurs')), champ('Cote', texte(b.cote ?? '', 'cote'))] : [h('div', { class: 'source-large' }, champ('Source du texte', texte(b.source, 'source')))]),
+      ...(b.type === 'chant' ? [champ('Auteurs (imprimés sous le chant)', texte(b.auteurs ?? '', 'auteurs')), champ('Cote', texte(b.cote ?? '', 'cote'))] : []),
       h('p', {}, 'Vos modifications restent dans ce livret. La bibliothèque n’est pas changée.'),
       zoneTexte.boutonOriginal,
     ),
@@ -805,8 +828,8 @@ function construireInterface(conteneur: HTMLElement) {
         h('button', { onclick: () => retourListe() }, '← Livrets'),
         h('strong', { class: 'titre-ecran' }, fiche.titre || 'Livret'),
         h('span', { class: 'espace' }),
-        h('button', { id: 'btn-annuler', onclick: annuler, title: 'Ctrl+Z' }, 'Annuler'),
-        h('button', { id: 'btn-retablir', onclick: retablir, title: 'Ctrl+Y' }, 'Rétablir'),
+        h('button', { id: 'btn-annuler', class: 'avec-icone', onclick: annuler, title: 'Ctrl+Z' }, icone(ICONES.annuler), 'Annuler'),
+        h('button', { id: 'btn-retablir', class: 'avec-icone', onclick: retablir, title: 'Ctrl+Y' }, icone(ICONES.retablir), 'Rétablir'),
         h('button', { onclick: lancerMiseEnPageAuto }, 'Mise en page automatique'),
         h('button', { id: 'btn-apercu', 'aria-pressed': 'false', onclick: () => basculerApercu(!modeApercu) }, 'Aperçu avant impression'),
         h('button', { class: 'principal', onclick: demanderExport }, 'Exporter'),
@@ -829,6 +852,7 @@ function construireInterface(conteneur: HTMLElement) {
         h('main', { class: 'apercu', 'aria-label': 'Aperçu du livret' }, h('div', { class: 'planche' }), h('div', { class: 'apercu-impression', 'aria-label': 'Aperçu avant impression' })),
         h('aside', { class: 'panneau droite' }),
       ),
+      fenetre.element,
     ),
   );
 
@@ -928,6 +952,7 @@ export async function ouvrirEditeur(conteneur: HTMLElement, f: FicheLivret, bibl
   selection = null;
   imageSelectionnee = null;
   modeApercu = false;
+  fenetre.ouverte = false;
   passe.length = 0;
   futur.length = 0;
   derniereFusion = null;

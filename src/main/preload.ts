@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('ambonBdd', {
   enregistrerLot: (lot: { collection: string; fiche: unknown }[]) => ipcRenderer.invoke('bdd:enregistrer-lot', lot),
   supprimer: (c: string, id: string) => ipcRenderer.invoke('bdd:supprimer', c, id),
   sauvegarder: () => ipcRenderer.invoke('bdd:sauvegarder'),
+  copieMigration: () => ipcRenderer.invoke('bdd:copie-migration'),
   emplacement: () => ipcRenderer.invoke('bdd:emplacement'),
 });
 

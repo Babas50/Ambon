@@ -32,19 +32,14 @@ export function imagesTropPetites(res: ResultatPagination, biblio: Map<string, I
   return [...titres];
 }
 
-/** Contrôles avant export : droits en attente, mentions de chants manquantes, débordement. */
+/** Contrôles avant export : mentions de chants manquantes, débordement. */
 export function controlerAvantExport(livret: Livret, biblio: Map<string, ImageBibliotheque>): AlerteExport[] {
   const alertes: AlerteExport[] = [];
   for (const b of livret.blocs) {
-    if (b.type !== 'titre' && b.droits === 'attente')
-      alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : droits en attente.` });
     if (b.type === 'chant' && (!b.auteurs?.trim() || !b.cote?.trim()))
       alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : auteurs ou cote manquants.` });
     for (const i of b.images) {
-      const info = biblio.get(i.imageId);
-      if (!info) alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : image introuvable dans la bibliothèque.` });
-      else if (info.statutDroits === 'attente')
-        alertes.push({ niveau: 'avertissement', message: `Image « ${info.titre} » : droits en attente.` });
+      if (!biblio.has(i.imageId)) alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : image introuvable dans la bibliothèque.` });
     }
   }
   const res = paginer(livret, biblio, livret.reglages, true);

@@ -6,7 +6,6 @@ import { habiller, habillerParagraphe } from '../layout/rendu';
 import {
   appliquerStyle,
   compacter,
-  couperAvecMarque,
   depuisTexte,
   ecrireParagraphes,
   ESPACE_LARGE,
@@ -22,7 +21,7 @@ import {
   TAILLES,
   texteDe,
 } from '../texte/riche';
-import { h, modale } from '../ui';
+import { h, icone, modale } from '../ui';
 
 export interface LiensEdition {
   /** Bloc à jour (l'objet change à chaque annulation). */
@@ -46,19 +45,9 @@ interface Curseur {
 }
 
 type Bascule = 'gras' | 'italique' | 'souligne' | 'barre' | 'rouge';
-type Espacement = 'interligne' | 'avant' | 'apres';
 
-const LISTES: Record<Espacement, { libelle: string; normal: string; unite: string; valeurs: number[]; min: number; max: number }> = {
-  interligne: { libelle: 'Interligne', normal: 'Simple', unite: '', valeurs: [1.15, 1.5, 2], min: 0.8, max: 3 },
-  avant: { libelle: 'Espace avant', normal: '0 pt', unite: ' pt', valeurs: [3, 6, 12, 18], min: 0, max: 60 },
-  apres: { libelle: 'Espace après', normal: 'Normal', unite: ' pt', valeurs: [0, 3, 6, 12, 18], min: 0, max: 60 },
-};
+const INTERLIGNES = { valeurs: [1.15, 1.5, 2], min: 0.8, max: 3 };
 
-const icone = (d: string) => {
-  const s = h('span', { class: 'icone', 'aria-hidden': 'true' });
-  s.innerHTML = `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
-  return s;
-};
 const ICONES = {
   gauche: 'M2 3.500H14M2 8H9M2 12.500H12',
   centre: 'M2 3.500H14M4.500 8H11.500M3 12.500H13',
@@ -80,19 +69,15 @@ export class EditionTexte {
   readonly boutonOriginal: HTMLElement;
   readonly cartes = h('div', { class: 'cartes-texte' });
   private curseur: Curseur | null = null;
-  private toutLeBloc = false;
   /** Style choisi sans sélection : il s'applique à ce qui sera tapé à cette position. */
   private enAttente: { position: number; style: Partial<Record<keyof StyleTexte, unknown>> } | null = null;
   private boutons = new Map<string, HTMLButtonElement>();
-  private listes = new Map<Espacement, HTMLSelectElement>();
+  private readonly interligne = this.listeInterligne();
   private taille = h('output', { class: 'valeur', 'aria-label': 'Taille du texte' });
 
   constructor(private readonly liens: LiensEdition, precedente: EditionTexte | null = null, private readonly fiche: CartesDeFiche | null = null) {
     // Après une annulation, le panneau est refait : on garde la place du curseur.
-    if (precedente) {
-      this.curseur = precedente.curseur;
-      this.toutLeBloc = precedente.toutLeBloc;
-    }
+    if (precedente) this.curseur = precedente.curseur;
     this.barre = this.construireBarre();
     this.boutonOriginal = this.bouton('original', 'Rétablir l’original', 'Revenir au texte d’avant vos modifications dans ce livret', () => {
       this.liens.modifier(retablirOriginal);
@@ -142,33 +127,27 @@ export class EditionTexte {
     }, fusion);
   }
 
-  /** Paragraphes et étendues visés par une commande de style. */
-  private cibles(paras: Paragraphe[]): [Paragraphe, number, number][] {
-    if (this.toutLeBloc) return paras.filter((p) => !p.retire).map((p) => [p, 0, texteDe(p).length]);
+  /** Paragraphe et étendue visés par une commande de style : la sélection, sinon le mot sous le curseur. */
+  private cible(paras: Paragraphe[]): [Paragraphe, number, number] | null {
     const c = this.curseur;
     const p = c && paras[c.para];
-    if (!c || !p) return [];
-    if (c.debut !== c.fin) return [[p, c.debut, c.fin]];
+    if (!c || !p) return null;
+    if (c.debut !== c.fin) return [p, c.debut, c.fin];
     const mot = motAutour(p, c.debut);
-    return mot ? [[p, ...mot]] : [];
+    return mot && [p, ...mot];
   }
 
   private styleActuel(): StyleTexte {
-    const cibles = this.cibles(this.paras());
-    if (cibles.length) {
-      const styles = cibles.filter(([, a, b]) => b > a).map(([p, a, b]) => styleCommun(p, a, b));
-      const commun: Record<string, unknown> = { ...styles[0] };
-      for (const cle of Object.keys(commun)) if (!styles.every((s) => (s as Record<string, unknown>)[cle] === commun[cle])) delete commun[cle];
-      return commun as StyleTexte;
-    }
+    const cible = this.cible(this.paras());
+    if (cible) return styleCommun(...cible);
     const c = this.curseur;
     const p = c && this.paras()[c.para];
     return p ? ({ ...styleCommun(p, c.debut, c.debut), ...this.enAttente?.style } as StyleTexte) : {};
   }
 
   private styler(style: Partial<Record<keyof StyleTexte, unknown>>) {
-    if (this.cibles(this.paras()).length) {
-      this.modifier((paras) => this.cibles(paras).forEach(([p, a, b]) => appliquerStyle(p, a, b, style)));
+    if (this.cible(this.paras())) {
+      this.modifier((paras) => appliquerStyle(...this.cible(paras)!, style));
       this.rendreCartes();
       this.placerCurseur();
     } else if (this.curseur) {
@@ -187,10 +166,9 @@ export class EditionTexte {
     this.styler({ taille: Math.min(TAILLES.max, Math.max(TAILLES.min, t + pas)) });
   }
 
-  private reglerParagraphes(fn: (p: Paragraphe) => void) {
+  private reglerParagraphe(fn: (p: Paragraphe) => void) {
     this.modifier((paras) => {
-      if (this.toutLeBloc) paras.filter((p) => !p.retire).forEach(fn);
-      else if (this.curseur && paras[this.curseur.para]) fn(paras[this.curseur.para]);
+      if (this.curseur && paras[this.curseur.para]) fn(paras[this.curseur.para]);
     });
     this.rendreCartes();
     this.placerCurseur();
@@ -220,6 +198,7 @@ export class EditionTexte {
     this.finSaisie(c.para, texteDe(this.paras()[c.para]).length);
   }
 
+  /** Ctrl+Entrée : sépare la carte en deux à l'endroit du curseur. */
   private couperIci() {
     const c = this.curseur;
     if (!c) return;
@@ -243,17 +222,6 @@ export class EditionTexte {
     });
     this.finSaisie(i, longueur + (vide ? 0 : 1));
     return true;
-  }
-
-  private supprimerSelection(marque: boolean) {
-    const c = this.curseur;
-    if (!c || c.debut === c.fin) return;
-    let position = c.debut;
-    this.modifier((paras) => {
-      if (marque) position = couperAvecMarque(paras[c.para], c.debut, c.fin);
-      else remplacer(paras[c.para], c.debut, c.fin, '');
-    });
-    this.finSaisie(c.para, position);
   }
 
   private supprimerCarte(i: number) {
@@ -519,11 +487,9 @@ export class EditionTexte {
     const groupe = (libelle: string, ...e: HTMLElement[]) => h('div', { class: 'groupe-barre', role: 'group', 'aria-label': libelle }, h('small', { 'aria-hidden': 'true' }, libelle), h('div', {}, ...e));
     const b = this.bouton.bind(this);
     const lettre = (balise: 'b' | 'i' | 'u' | 's', t: string) => h(balise, {}, t);
-    const aligner = (a: Paragraphe['alignement']) => () => this.reglerParagraphes((p) => (a ? (p.alignement = a) : delete p.alignement));
-    const retrait = (pas: number) => () => this.reglerParagraphes((p) => (p.retrait = Math.min(8, Math.max(0, (p.retrait ?? 0) + pas)) || undefined));
+    const aligner = (a: Paragraphe['alignement']) => () => this.reglerParagraphe((p) => (a ? (p.alignement = a) : delete p.alignement));
+    const retrait = (pas: number) => () => this.reglerParagraphe((p) => (p.retrait = Math.min(8, Math.max(0, (p.retrait ?? 0) + pas)) || undefined));
     const pastille = (classe: string, t: string) => h('span', { class: 'couleur' }, h('span', { class: `pastille ${classe}` }), t);
-    const chant = this.liens.bloc().type === 'chant';
-    const morceau = chant ? 'couplet' : 'paragraphe';
     return h(
       'div',
       { class: 'barre-forme', role: 'toolbar', 'aria-label': 'Mise en forme du texte' },
@@ -539,31 +505,23 @@ export class EditionTexte {
         ),
         groupe('Taille', b('plus-petit', '−', 'Plus petit', () => this.changerTaille(-TAILLES.pas)), this.taille, b('plus-grand', '+', 'Plus grand', () => this.changerTaille(TAILLES.pas))),
         groupe('Couleur', b('noir', pastille('noir', 'Noir'), 'Texte noir', () => this.styler({ rouge: undefined })), b('rouge', pastille('rouge', 'Rouge'), 'Texte rouge, pour les rubriques', () => this.styler({ rouge: true }))),
-        groupe(
-          'Portée',
-          b('tout', 'Tout le bloc', `Les réglages de la barre s’appliquent à tout le bloc, pas seulement à la sélection ou au ${morceau}`, () => {
-            this.toutLeBloc = !this.toutLeBloc;
-            this.majBarre();
-          }),
-        ),
       ),
       h(
         'div',
         { class: 'ligne-barre' },
         groupe('Alignement', b('gauche', icone(ICONES.gauche), 'Aligner à gauche', aligner(undefined)), b('centre', icone(ICONES.centre), 'Centrer', aligner('centre')), b('droite', icone(ICONES.droite), 'Aligner à droite', aligner('droite'))),
         groupe('Retrait', b('retrait-moins', icone(ICONES.moins), 'Diminuer le retrait', retrait(-1)), b('retrait-plus', icone(ICONES.plus), 'Augmenter le retrait', retrait(1))),
-        ...(Object.keys(LISTES) as Espacement[]).map((e) => groupe(LISTES[e].libelle, this.listeEspacement(e))),
-      ),
-      h(
-        'div',
-        { class: 'ligne-barre' },
         groupe(
-          'Insérer',
-          b('ligne-vide', 'Ligne vide', `Ligne vide à l’intérieur du ${morceau}`, () => this.inserer('\n\n')),
-          b('saut', 'Saut de ligne', 'Saut de ligne (Entrée)', () => this.inserer('\n')),
-          b('insecable', 'Insécable', 'Espace insécable, avant : ; ! ? (Ctrl+Maj+Espace)', () => this.inserer(INSECABLE)),
-          b('large', 'Espace large', 'Espace large, pour aérer', () => this.inserer(ESPACE_LARGE)),
+          'Interligne',
+          this.interligne,
+          b('espaces', 'Retirer l’espace ajouté', 'Ce passage garde un espace avant ou après réglé dans une version précédente : revenir à l’espace normal', () =>
+            this.reglerParagraphe((p) => {
+              delete p.avant;
+              delete p.apres;
+            }),
+          ),
         ),
+        groupe('Insérer', b('saut', 'Saut de ligne', 'Saut de ligne (Entrée)', () => this.inserer('\n'))),
         groupe(
           'Affichage',
           b('marques', '¶ Marques', 'Afficher les espaces, retours et insécables (jamais imprimés)', () => {
@@ -573,33 +531,25 @@ export class EditionTexte {
           }),
         ),
       ),
-      h(
-        'div',
-        { class: 'ligne-barre' },
-        b('effacer', 'Supprimer la sélection', 'Supprimer la sélection (Suppr)', () => this.supprimerSelection(false)),
-        b('couper-marque', 'Couper avec marque […]', 'Couper avec marque : la partie sélectionnée est remplacée par […]', () => this.supprimerSelection(true)),
-        b('couper-ici', 'Couper ici', `Séparer le ${morceau} en deux à l’endroit du curseur (Ctrl+Entrée)`, () => this.couperIci()),
-      ),
     );
   }
 
-  private listeEspacement(cle: Espacement): HTMLSelectElement {
-    const s = h('select', { 'aria-label': LISTES[cle].libelle }) as HTMLSelectElement;
-    const appliquer = (v: number | undefined) => this.reglerParagraphes((p) => (v === undefined ? delete p[cle] : (p[cle] = v)));
+  private listeInterligne(): HTMLSelectElement {
+    const s = h('select', { 'aria-label': 'Interligne' }) as HTMLSelectElement;
+    const appliquer = (v: number | undefined) => this.reglerParagraphe((p) => (v === undefined ? delete p.interligne : (p.interligne = v)));
     s.addEventListener('change', () => {
       if (s.value !== 'libre') return appliquer(s.value === '' ? undefined : Number(s.value));
       this.majBarre();
-      this.demanderValeur(cle, appliquer);
+      this.demanderInterligne(appliquer);
     });
-    this.listes.set(cle, s);
     return s;
   }
 
-  private demanderValeur(cle: Espacement, appliquer: (v: number) => void) {
-    const { libelle, min, max, unite } = LISTES[cle];
-    const saisie = h('input', { type: 'text', inputmode: 'decimal', 'aria-label': libelle }) as HTMLInputElement;
-    const aide = h('p', { class: 'aide' }, `Entre ${nombre(min)} et ${nombre(max)}${unite}.`);
-    modale(libelle, [saisie, aide], [
+  private demanderInterligne(appliquer: (v: number) => void) {
+    const { min, max } = INTERLIGNES;
+    const saisie = h('input', { type: 'text', inputmode: 'decimal', 'aria-label': 'Interligne' }) as HTMLInputElement;
+    const aide = h('p', { class: 'aide' }, `Entre ${nombre(min)} et ${nombre(max)}.`);
+    modale('Interligne', [saisie, aide], [
       { texte: 'Annuler', action: () => undefined },
       {
         texte: 'Appliquer',
@@ -617,9 +567,8 @@ export class EditionTexte {
   }
 
   private majBarre() {
-    const paras = this.paras();
     const c = this.curseur;
-    const p = this.toutLeBloc ? paras.find((x) => !x.retire) : c ? paras[c.para] : undefined;
+    const p = c ? this.paras()[c.para] : undefined;
     const style = this.styleActuel();
     const presse = (cle: string, v: boolean) => this.boutons.get(cle)!.setAttribute('aria-pressed', String(v));
     for (const cle of ['gras', 'italique', 'souligne', 'barre', 'rouge'] as const) presse(cle, !!p && !!style[cle]);
@@ -628,25 +577,19 @@ export class EditionTexte {
     presse('centre', p?.alignement === 'centre');
     presse('droite', p?.alignement === 'droite');
     presse('marques', marques);
-    presse('tout', this.toutLeBloc);
     this.taille.textContent = `${style.taille ?? 100} %`;
-    for (const [cle, s] of this.listes) {
-      const { normal, unite, valeurs } = LISTES[cle];
-      const v = p?.[cle];
-      const toutes = v !== undefined && !valeurs.includes(v) ? [...valeurs, v].sort((x, y) => x - y) : valeurs;
-      s.replaceChildren(
-        h('option', { value: '' }, normal),
-        ...toutes.map((x) => h('option', { value: String(x) }, cle === 'interligne' && x === 2 ? 'Double' : nombre(x) + unite)),
-        h('option', { value: 'libre' }, 'Valeur libre…'),
-      );
-      s.value = v === undefined ? '' : String(v);
-      s.disabled = !p;
-    }
-    const surCurseur = ['ligne-vide', 'saut', 'insecable', 'large', 'couper-ici'];
-    const surSelection = ['effacer', 'couper-marque'];
-    const libres = ['marques', 'tout', 'original'];
-    for (const [cle, b] of this.boutons)
-      b.disabled = surCurseur.includes(cle) ? !c : surSelection.includes(cle) ? !c || c.debut === c.fin : libres.includes(cle) ? false : !p;
+    const v = p?.interligne;
+    const { valeurs } = INTERLIGNES;
+    const toutes = v !== undefined && !valeurs.includes(v) ? [...valeurs, v].sort((x, y) => x - y) : valeurs;
+    this.interligne.replaceChildren(
+      h('option', { value: '' }, 'Simple'),
+      ...toutes.map((x) => h('option', { value: String(x) }, x === 2 ? 'Double' : nombre(x))),
+      h('option', { value: 'libre' }, 'Valeur libre…'),
+    );
+    this.interligne.value = v === undefined ? '' : String(v);
+    this.interligne.disabled = !p;
+    for (const [cle, b] of this.boutons) b.disabled = cle !== 'marques' && !p;
+    this.boutons.get('espaces')!.hidden = !p?.avant && p?.apres === undefined;
     this.boutons.get('original')!.disabled = !this.liens.bloc().original;
   }
 }

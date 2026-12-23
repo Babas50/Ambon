@@ -2,10 +2,34 @@
 // Une table par bibliothèque ; chaque fiche est un document JSON. Un seul fichier contient tout,
 // images importées comprises : la sauvegarde est une copie cohérente de ce fichier.
 
+import { mkdirSync } from 'node:fs';
+import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 export const COLLECTIONS = ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
+
+/**
+ * Statut des droits et source des textes, abandonnés le 23/12/2026 : retirés d'une fiche. Indique si elle a changé.
+ * La source, l'auteur et la licence des images restent : ils servent aux crédits.
+ */
+function retirerDroits(c: Collection, fiche: unknown): boolean {
+  let change = false;
+  const oter = (objet: unknown, ...cles: string[]) => {
+    for (const cle of cles)
+      if (objet && typeof objet === 'object' && cle in objet) {
+        delete (objet as Record<string, unknown>)[cle];
+        change = true;
+      }
+  };
+  if (c === 'chants' || c === 'textes') oter(fiche, 'source', 'droits');
+  if (c === 'images') oter(fiche, 'statutDroits');
+  if (c === 'livrets') {
+    const blocs = (fiche as { livret?: { blocs?: unknown } }).livret?.blocs;
+    if (Array.isArray(blocs)) for (const b of blocs) oter(b, 'source', 'droits');
+  }
+  return change;
+}
 
 export class BaseAmbon {
   private db: DatabaseSync;
@@ -32,6 +56,8 @@ export class BaseAmbon {
   enregistrer(c: string, fiche: { id: string }): void {
     const t = this.verifier(c);
     if (typeof fiche?.id !== 'string' || !fiche.id) throw new Error('Fiche sans identifiant');
+    // Un fichier exporté par une version précédente peut encore porter ces champs.
+    retirerDroits(t, fiche);
     this.db
       .prepare(`INSERT INTO ${t} (id, json, modifie) VALUES (?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET json = excluded.json, modifie = excluded.modifie`)
       .run(fiche.id, JSON.stringify(fiche));
@@ -57,6 +83,51 @@ export class BaseAmbon {
   /** Copie complète et cohérente de la base dans un nouveau fichier. */
   sauvegarderVers(destination: string): void {
     this.db.prepare('VACUUM INTO ?').run(destination);
+  }
+
+  /**
+   * Passage au schéma 2, une seule fois : retire statut des droits et source des fiches existantes.
+   * La base est d'abord copiée et la copie contrôlée ; sans copie valable, rien n'est modifié.
+   * Retourne le chemin de la copie, ou null si aucune fiche n'était concernée.
+   */
+  migrer(dossierSauvegardes: string): string | null {
+    const version = (this.db.prepare(`SELECT valeur FROM meta WHERE cle = 'version_schema'`).get() as { valeur: string }).valeur;
+    if (Number(version) >= 2) return null;
+    const changees: { c: Collection; id: string; json: string }[] = [];
+    for (const c of COLLECTIONS)
+      for (const { id, json } of this.db.prepare(`SELECT id, json FROM ${c}`).all() as { id: string; json: string }[]) {
+        const fiche = JSON.parse(json);
+        if (retirerDroits(c, fiche)) changees.push({ c, id, json: JSON.stringify(fiche) });
+      }
+    let copie: string | null = null;
+    if (changees.length) {
+      mkdirSync(dossierSauvegardes, { recursive: true });
+      copie = path.join(dossierSauvegardes, `avant-retrait-droits-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`);
+      this.sauvegarderVers(copie);
+      this.controlerCopie(copie);
+    }
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const { c, id, json } of changees) this.db.prepare(`UPDATE ${c} SET json = ? WHERE id = ?`).run(json, id);
+      this.db.prepare(`UPDATE meta SET valeur = '2' WHERE cle = 'version_schema'`).run();
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    return copie;
+  }
+
+  private controlerCopie(chemin: string) {
+    const copie = new DatabaseSync(chemin, { readOnly: true });
+    try {
+      for (const c of COLLECTIONS) {
+        const contenu = (db: DatabaseSync) => JSON.stringify(db.prepare(`SELECT id, json FROM ${c} ORDER BY id`).all());
+        if (contenu(copie) !== contenu(this.db)) throw new Error(`Copie incomplète : ${c}`);
+      }
+    } finally {
+      copie.close();
+    }
   }
 
   fermer() {
