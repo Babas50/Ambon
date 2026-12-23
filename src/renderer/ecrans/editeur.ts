@@ -16,6 +16,8 @@ import { enregistrer, maintenant } from '../donnees/depot';
 import { choisirDansBibliotheque } from './choix';
 import { noterUtilisations } from './chants';
 import { importerImagePerso } from './images';
+import { EditionTexte } from './edition-texte';
+import { paragraphes } from '../texte/riche';
 
 declare global {
   interface Window {
@@ -65,7 +67,7 @@ function modifier(fn: (l: Livret) => void, opts: { fusion?: string; panneau?: bo
   const fusionner = opts.fusion && derniereFusion && derniereFusion.cle === opts.fusion && maintenant - derniereFusion.t < 1500;
   if (!fusionner) {
     passe.push(avant);
-    if (passe.length > 200) passe.shift();
+    if (passe.length > 1000) passe.shift();
   }
   derniereFusion = opts.fusion ? { cle: opts.fusion, t: maintenant } : null;
   futur.length = 0;
@@ -93,6 +95,9 @@ function retablir() {
   sauver();
   planifierRendu(true);
 }
+
+/** Édition du texte affichée dans le panneau, et le bloc concerné. */
+let edition: { blocId: string; texte: EditionTexte } | null = null;
 
 const blocSelectionne = () => livret.blocs.find((b) => b.id === selection) ?? null;
 
@@ -238,6 +243,11 @@ function rendreBandeau() {
     for (const t of p.tourner) b.append(h('span', { class: 'alerte' }, `« ${t} » : il faut tourner la page pendant le chant (${libellePage(p.cle).toLowerCase()}).`));
   if (livret.reglages.taillePolice < POLICE_LISIBLE_MIN)
     b.append(h('span', { class: 'alerte' }, `Texte à ${String(livret.reglages.taillePolice).replace('.', ',')} pt : lisibilité réduite pour les personnes âgées.`));
+  else {
+    // Une partie réduite à la main dans un bloc peut passer sous le seuil alors que le livret est au-dessus.
+    const reduits = livret.blocs.filter((x) => x.type !== 'titre' && paragraphes(x).some((para) => para.segments.some((seg) => (livret.reglages.taillePolice * (seg.taille ?? 100)) / 100 < POLICE_LISIBLE_MIN)));
+    if (reduits.length) b.append(h('span', { class: 'alerte' }, `Texte réduit sous ${POLICE_LISIBLE_MIN} pt dans ${reduits.map((x) => `« ${x.titre} »`).join(', ')} : lisibilité réduite.`));
+  }
   const g = livret.reglages;
   const modifie = g.espacement !== 1 || g.echelleImages !== 1 || g.taillePolice !== REGLAGES_PAR_DEFAUT.taillePolice;
   b.append(
@@ -383,137 +393,164 @@ function carteImage(b: Bloc, img: ImageDansBloc) {
 
 function rendrePanneau() {
   const p = $('.panneau.droite');
+  const defilement = $('.corps-panneau', p)?.scrollTop ?? 0;
   p.replaceChildren();
   const b = blocSelectionne();
+  $('.espace-travail').classList.toggle('edition-texte', !!b && b.type !== 'titre');
+  if (!b || b.type === 'titre') edition = null;
   if (!b) {
     p.append(h('h3', {}, 'Bloc sélectionné'), h('p', { class: 'vide' }, 'Cliquez sur un bloc dans l’aperçu ou dans la liste.'));
     return;
   }
   const maj = (fn: (x: Bloc) => void, fusion?: string) =>
     modifier((l) => fn(l.blocs.find((x) => x.id === b.id)!), { fusion, panneau: !fusion });
-  const texte = (val: string, cle: keyof Bloc, multi = false) => {
-    const el = (multi ? h('textarea', { spellcheck: 'true', lang: 'fr' }) : h('input', { type: 'text' })) as HTMLInputElement | HTMLTextAreaElement;
+  const texte = (val: string, cle: keyof Bloc) => {
+    const el = h('input', { type: 'text' }) as HTMLInputElement;
     el.value = val;
     el.addEventListener('input', () => maj((x) => ((x as unknown as Record<string, unknown>)[cle] = el.value), `${b.id}-${String(cle)}`));
     return el;
   };
   const index = livret.blocs.findIndex((x) => x.id === b.id);
-  p.append(
-    h('h3', {}, `Bloc sélectionné : ${LIBELLE_TYPE[b.type].toLowerCase()}`),
+  const entete = h(
+    'div',
+    { class: 'entete-bloc' },
+    h('h3', {}, `Bloc : ${LIBELLE_TYPE[b.type].toLowerCase()}`),
+    h('button', { disabled: index === 0, onclick: () => modifier((l) => l.blocs.splice(index - 1, 0, ...l.blocs.splice(index, 1))) }, 'Monter'),
+    h('button', { disabled: index === livret.blocs.length - 1, onclick: () => modifier((l) => l.blocs.splice(index + 1, 0, ...l.blocs.splice(index, 1))) }, 'Descendre'),
     h(
-      'div',
-      { class: 'groupe-boutons' },
-      h('button', { disabled: index === 0, onclick: () => modifier((l) => l.blocs.splice(index - 1, 0, ...l.blocs.splice(index, 1))) }, 'Monter'),
-      h('button', { disabled: index === livret.blocs.length - 1, onclick: () => modifier((l) => l.blocs.splice(index + 1, 0, ...l.blocs.splice(index, 1))) }, 'Descendre'),
-      h(
-        'button',
-        {
-          onclick: () =>
-            modifier((l) => {
-              const copie: Bloc = JSON.parse(JSON.stringify(b));
-              copie.id = nouvelId('bloc');
-              copie.images.forEach((i) => (i.id = nouvelId('img')));
-              l.blocs.splice(index + 1, 0, copie);
-            }),
-        },
-        'Dupliquer',
-      ),
-      h(
-        'button',
-        {
-          onclick: () => {
-            selection = null;
-            modifier((l) => l.blocs.splice(index, 1));
-          },
-        },
-        'Supprimer',
-      ),
+      'button',
+      {
+        onclick: () =>
+          modifier((l) => {
+            const copie: Bloc = JSON.parse(JSON.stringify(blocSelectionne()));
+            copie.id = nouvelId('bloc');
+            copie.images.forEach((i) => (i.id = nouvelId('img')));
+            l.blocs.splice(index + 1, 0, copie);
+          }),
+      },
+      'Dupliquer',
     ),
-    champ(b.type === 'titre' ? 'Titre du livret' : 'Titre du bloc', texte(b.titre, 'titre')),
-  );
-  if (b.type !== 'titre') {
-    const collection = b.type === 'chant' ? 'chants' : 'textes';
-    p.append(
-      h(
-        'button',
-        {
-          class: 'principal',
-          onclick: () =>
-            choisirDansBibliotheque(collection, (valeurs) =>
-              modifier((l) => {
-                Object.assign(l.blocs.find((x) => x.id === b.id)!, valeurs);
-              }),
-            ),
+    h(
+      'button',
+      {
+        class: 'danger',
+        onclick: () => {
+          selection = null;
+          modifier((l) => l.blocs.splice(index, 1));
         },
-        b.type === 'chant' ? 'Choisir un chant dans la bibliothèque' : 'Choisir un texte dans la bibliothèque',
-      ),
-    );
-  }
+      },
+      'Supprimer le bloc',
+    ),
+  );
+  const images = [
+    h('h3', {}, 'Images'),
+    b.images.length ? null : h('p', { class: 'vide' }, 'Glissez une image de la bibliothèque sur ce bloc, ou cliquez sur une vignette.'),
+    ...b.images.map((img) => carteImage(b, img)),
+  ].filter((x) => x !== null);
+
   if (b.type === 'titre') {
-    p.append(champ('Sous-titre (paroisse, date)', texte(b.sousTitre ?? '', 'sousTitre')));
     p.append(
+      entete,
+      champ('Titre du livret', texte(b.titre, 'titre')),
+      champ('Sous-titre (paroisse, date)', texte(b.sousTitre ?? '', 'sousTitre')),
       h(
         'button',
         { class: 'principal', onclick: () => importerImage({ usage: 'logo', versBloc: b.id }) },
         b.images.some((i) => biblio.get(i.imageId)?.usage.includes('logo')) ? 'Changer le logo de la paroisse' : 'Ajouter le logo de la paroisse',
       ),
       h('p', { class: 'vide' }, 'Le logo se place en haut à gauche, à côté du titre. Vous pouvez ensuite le glisser ailleurs ou changer sa taille.'),
+      ...images,
     );
+    return;
   }
-  if (b.type !== 'titre') {
-    p.append(
-      h(
-        'div',
-        { class: 'champ' },
-        h('span', { class: 'libelle' }, 'Colonnes'),
+
+  const colonnes = h(
+    'div',
+    { class: 'champ champ-colonnes' },
+    h('span', { class: 'libelle' }, 'Colonnes'),
+    h(
+      'div',
+      { class: 'groupe-boutons', role: 'group', 'aria-label': 'Colonnes' },
+      ...([1, 2] as const).map((n) =>
         h(
-          'div',
-          { class: 'groupe-boutons', role: 'group', 'aria-label': 'Colonnes' },
-          ...([1, 2] as const).map((n) =>
-            h(
-              'button',
-              {
-                'aria-pressed': String(b.colonnes === n),
-                onclick: () =>
-                  maj((x) => {
-                    x.colonnes = n;
-                    if (n === 1) x.images.forEach((i) => i.position === 'centre' && (i.position = 'dessus'));
-                  }),
-              },
-              String(n),
-            ),
-          ),
+          'button',
+          {
+            'aria-pressed': String(b.colonnes === n),
+            onclick: () =>
+              maj((x) => {
+                x.colonnes = n;
+                if (n === 1) x.images.forEach((i) => i.position === 'centre' && (i.position = 'dessus'));
+              }),
+          },
+          String(n),
         ),
       ),
-    );
-  }
-  p.append(
-    champ(
-      b.type === 'chant' ? 'Paroles (ligne vide entre couplets, retours à la ligne conservés)' : 'Texte (ligne vide entre paragraphes)',
-      texte(b.texte, 'texte', true),
     ),
   );
-  if (b.type === 'chant') {
-    p.append(champ('Auteurs (imprimés sous le chant)', texte(b.auteurs ?? '', 'auteurs')), champ('Cote', texte(b.cote ?? '', 'cote')));
-  }
-  if (b.type !== 'titre') {
-    const droits = h('select', {}) as HTMLSelectElement;
-    (
-      [
-        ['libre', 'Libre'],
-        ['autorise', 'Autorisé'],
-        ['attente', 'En attente'],
-      ] as [StatutDroits, string][]
-    ).forEach(([v, t]) => droits.appendChild(h('option', { value: v, selected: v === b.droits }, t)));
-    droits.addEventListener('change', () => maj((x) => (x.droits = droits.value as StatutDroits)));
-    p.append(champ('Source du texte', texte(b.source, 'source')), champ('Statut des droits', droits));
-    const libre = h('input', { type: 'checkbox', checked: !!b.ordreLibre }) as HTMLInputElement;
-    libre.addEventListener('change', () => maj((x) => (x.ordreLibre = libre.checked || undefined)));
-    p.append(h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'));
-  }
-  p.append(h('h3', {}, 'Images'));
-  if (!b.images.length) p.append(h('p', { class: 'vide' }, 'Glissez une image de la bibliothèque sur ce bloc, ou cliquez sur une vignette.'));
-  b.images.forEach((img) => p.append(carteImage(b, img)));
+  const collection = b.type === 'chant' ? 'chants' : 'textes';
+  const choisir = h(
+    'button',
+    {
+      class: 'principal',
+      onclick: () =>
+        choisirDansBibliotheque(collection, (valeurs) => {
+          edition = null;
+          modifier((l) => {
+            Object.assign(l.blocs.find((x) => x.id === b.id)!, valeurs);
+          });
+        }),
+    },
+    b.type === 'chant' ? 'Choisir un chant dans la bibliothèque' : 'Choisir un texte dans la bibliothèque',
+  );
+  const libre = h('input', { type: 'checkbox', checked: !!b.ordreLibre }) as HTMLInputElement;
+  libre.addEventListener('change', () => maj((x) => (x.ordreLibre = libre.checked || undefined)));
+  const droits = h('select', {}) as HTMLSelectElement;
+  (
+    [
+      ['libre', 'Libre'],
+      ['autorise', 'Autorisé'],
+      ['attente', 'En attente'],
+    ] as [StatutDroits, string][]
+  ).forEach(([v, t]) => droits.appendChild(h('option', { value: v, selected: v === b.droits }, t)));
+  droits.addEventListener('change', () => maj((x) => (x.droits = droits.value as StatutDroits)));
+
+  const zoneTexte = new EditionTexte(
+    {
+      bloc: () => livret.blocs.find((x) => x.id === b.id)!,
+      modifier: (fn, fusion) => modifier((l) => fn(l.blocs.find((x) => x.id === b.id)!), { fusion, panneau: false }),
+      annuler,
+      retablir,
+    },
+    edition?.blocId === b.id ? edition.texte : null,
+  );
+  const memeBloc = edition?.blocId === b.id;
+  edition = { blocId: b.id, texte: zoneTexte };
+  const corps = h(
+    'div',
+    { class: 'corps-panneau' },
+    zoneTexte.cartes,
+    choisir,
+    b.type === 'chant' ? champ('Source du texte', texte(b.source, 'source')) : null,
+    h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
+    ...images,
+  );
+  p.append(
+    entete,
+    h('div', { class: 'titre-et-colonnes' }, champ('Titre du bloc', texte(b.titre, 'titre')), colonnes),
+    zoneTexte.barre,
+    corps,
+    h(
+      'div',
+      { class: 'pied-bloc' },
+      champ('Statut des droits', droits),
+      ...(b.type === 'chant' ? [champ('Auteurs (imprimés sous le chant)', texte(b.auteurs ?? '', 'auteurs')), champ('Cote', texte(b.cote ?? '', 'cote'))] : [h('div', { class: 'source-large' }, champ('Source du texte', texte(b.source, 'source')))]),
+      h('p', {}, 'Vos modifications restent dans ce livret. La bibliothèque n’est pas changée.'),
+      zoneTexte.boutonOriginal,
+    ),
+  );
+  if (memeBloc) corps.scrollTop = defilement;
+  if (imageSelectionnee) $('.carte-image.image-selectionnee', corps)?.scrollIntoView({ block: 'nearest' });
+  else if (memeBloc) zoneTexte.reprendre();
 }
 
 // ---------- Actions ----------

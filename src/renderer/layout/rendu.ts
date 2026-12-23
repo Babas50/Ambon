@@ -1,9 +1,10 @@
 // Rendu d'un fragment de bloc en DOM : 1 ou 2 colonnes, images aimantées, filigrane.
 // Le même DOM sert à l'écran, à la mesure, au PDF et au PNG : ce qu'on voit est ce qui s'imprime.
 
-import type { Bloc, ImageDansBloc, ReglagesMiseEnPage } from '../model';
+import type { Bloc, ImageDansBloc, Paragraphe, ReglagesMiseEnPage, Segment, StyleTexte } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { urlImage } from '../library/images';
+import { compacter, mots, paragraphes, styleDe, texteDe, type Mot } from '../texte/riche';
 
 export const MM = 96 / 25.4;
 export const PAGE = { largeurMm: 148, hauteurMm: 210, margeMm: 11 };
@@ -13,6 +14,9 @@ export const CONTENU = {
 };
 const GOUTTIERE = 5 * MM;
 const RETRAIT_IMAGE = 2.5 * MM;
+/** Interligne normal du livret (styles/livret.css). */
+export const INTERLIGNE = 1.28;
+const RETRAIT_MM = 5;
 
 /**
  * Position dans le texte d'un bloc : paragraphe, puis mot dans ce paragraphe (0 = début du paragraphe).
@@ -45,77 +49,87 @@ export interface ContexteRendu {
   impression?: boolean;
 }
 
-interface Jeton {
-  mot: string;
-  /** Retour à la ligne avant ce mot (vers de chant). */
-  retour: boolean;
+interface Jeton extends Mot {
   /** Indice du paragraphe d'origine. */
   para: number;
-}
-
-export function paragraphes(bloc: Bloc): string[] {
-  return bloc.texte
-    .replace(/\r\n/g, '\n')
-    .split(/\n\s*\n/)
-    .map((p) => p.replace(/^\n+|\n+$/g, ''))
-    .filter((p) => p.trim().length > 0);
+  /** Premier mot de son paragraphe. */
+  premier: boolean;
 }
 
 /** Nombre de mots d'un paragraphe (les coupures à l'intérieur d'un paragraphe se font entre deux mots). */
-export function nombreMots(para: string): number {
-  return para.split(/\s+/).filter(Boolean).length;
+export function nombreMots(para: Paragraphe): number {
+  return mots(para).length;
 }
 
-function jetons(paras: string[], debut: Position, fin: Position): Jeton[] {
+function jetons(paras: Paragraphe[], debut: Position, fin: Position): Jeton[] {
   const res: Jeton[] = [];
   const dernier = fin.mot > 0 ? fin.para : fin.para - 1;
-  for (let p = debut.para; p <= dernier && p < paras.length; p++) {
-    let i = 0;
-    paras[p].split('\n').forEach((ligne, li) => {
-      ligne
-        .split(/\s+/)
-        .filter(Boolean)
-        .forEach((mot, mi) => {
-          const dedans = (p > debut.para || i >= debut.mot) && (p < fin.para || i < fin.mot);
-          if (dedans) res.push({ mot, retour: li > 0 && mi === 0, para: p });
-          i++;
-        });
+  for (let p = debut.para; p <= dernier && p < paras.length; p++)
+    mots(paras[p]).forEach((m, i) => {
+      if ((p > debut.para || i >= debut.mot) && (p < fin.para || i < fin.mot)) res.push({ ...m, para: p, premier: i === 0 });
     });
-  }
   return res;
 }
 
 /** Rappel du refrain en tête de la suite d'un chant (décision B) : « R/ » et la première ligne du refrain. */
-export function rappelRefrain(paras: string[]): string | null {
-  const r = paras[0]?.trim();
+export function rappelRefrain(paras: Paragraphe[]): string | null {
+  const r = paras[0] && texteDe(paras[0]).trim();
   if (!r || !/^R\s*\//.test(r)) return null;
   const premiere = r.replace(/^R\s*\/\s*/, '').split('\n')[0].trim();
   return premiere ? `R/ ${premiere}…` : null;
 }
 
+/** Applique le style d'un segment à un élément. Partagé par le livret et les cartes d'édition. */
+export function habiller(el: HTMLElement, s: StyleTexte) {
+  if (s.gras) el.style.fontWeight = '700';
+  if (s.italique) el.style.fontStyle = 'italic';
+  const traits = [s.souligne && 'underline', s.barre && 'line-through'].filter(Boolean).join(' ');
+  if (traits) el.style.textDecoration = traits;
+  if (s.rouge) el.classList.add('rubrique');
+  if (s.taille) el.style.fontSize = `${Number(s.taille) / 100}em`;
+}
+
+export function habillerParagraphe(el: HTMLElement, p: Paragraphe) {
+  if (p.alignement) el.style.textAlign = p.alignement === 'centre' ? 'center' : 'right';
+  if (p.retrait) el.style.marginLeft = `${Number(p.retrait) * RETRAIT_MM}mm`;
+  if (p.interligne) el.style.lineHeight = String(INTERLIGNE * Number(p.interligne));
+}
+
 /** Remplit un conteneur avec des jetons, en recréant les paragraphes. */
-function remplirTexte(cible: HTMLElement, js: Jeton[], suiteDebut: boolean) {
-  let courant: HTMLParagraphElement | null = null;
-  let paraCourant = -1;
-  let texte = '';
-  const fermer = () => {
-    if (courant) {
-      courant.textContent = texte;
-      cible.appendChild(courant);
+function remplirTexte(cible: HTMLElement, paras: Paragraphe[], js: Jeton[], suiteDebut: boolean) {
+  for (let i = 0; i < js.length; ) {
+    const para = js[i].para;
+    const el = document.createElement('p');
+    if (i === 0 && suiteDebut) el.className = 'suite';
+    const p = paras[para];
+    habillerParagraphe(el, p);
+    // Une marge interne : elle s'ajoute à l'espace du paragraphe précédent au lieu de s'y fondre.
+    if (p.avant && js[i].premier) el.style.paddingTop = `calc(${Number(p.avant)}pt * var(--espace, 1))`;
+    if (p.apres !== undefined) el.style.setProperty('--apres', `${Number(p.apres)}pt`);
+    const segments: Segment[] = [];
+    for (let premier = true; i < js.length && js[i].para === para; i++, premier = false) {
+      const j = js[i];
+      // Après une coupure, la suite commence au mot : les blancs qui le précèdent restent avant la coupure.
+      if (!premier || j.premier) segments.push(...j.blancs);
+      segments.push(...j.segments);
+      if (j.fin) {
+        segments.push(...j.fin);
+        // Un retour final n'est pas affiché par le navigateur : on le double.
+        if (j.fin[j.fin.length - 1].texte.endsWith('\n')) segments.push({ texte: '\n' });
+      }
     }
-  };
-  js.forEach((j, i) => {
-    if (j.para !== paraCourant) {
-      fermer();
-      courant = document.createElement('p');
-      if (i === 0 && suiteDebut) courant.className = 'suite';
-      paraCourant = j.para;
-      texte = j.mot;
-    } else {
-      texte += (j.retour ? '\n' : ' ') + j.mot;
+    for (const s of compacter(segments)) {
+      if (!Object.keys(styleDe(s)).length) {
+        el.append(s.texte);
+        continue;
+      }
+      const span = document.createElement('span');
+      habiller(span, s);
+      span.textContent = s.texte;
+      el.append(span);
     }
-  });
-  fermer();
+    cible.appendChild(el);
+  }
 }
 
 function dimensionsImage(img: ImageDansBloc, biblio: Map<string, ImageBibliotheque>, reference: number, echelle: number) {
@@ -232,7 +246,7 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
         col.appendChild(s);
       }
     }
-    remplirTexte(col, js, suite);
+    remplirTexte(col, paras, js, suite);
     corps.appendChild(col);
   } else {
     const a = document.createElement('div');
@@ -271,9 +285,8 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     flottantsB.forEach((el) => b.appendChild(el));
     corps.append(a, b);
     // Texte provisoire : tout dans la colonne A ; `equilibrer` répartit.
-    (corps as HTMLElement & { _jetons?: Jeton[]; _suite?: boolean })._jetons = js;
-    (corps as HTMLElement & { _suite?: boolean })._suite = suite;
-    remplirTexte(a, js, suite);
+    aEquilibrer.set(corps, { js, paras, suite, coupes: coupesPossibles(js, bloc.type === 'chant') });
+    remplirTexte(a, paras, js, suite);
   }
 
   parPosition('dessous').forEach((img) => section.appendChild(figure(img, 'figure-dessous')));
@@ -292,12 +305,37 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   return section;
 }
 
-/** Équilibre les deux colonnes : plus petit point de coupure tel que la colonne A soit au moins aussi haute que B. */
+interface TexteAEquilibrer {
+  js: Jeton[];
+  paras: Paragraphe[];
+  suite: boolean;
+  coupes: number[];
+}
+const aEquilibrer = new WeakMap<HTMLElement, TexteAEquilibrer>();
+
+/**
+ * Points où le texte peut passer d'une colonne à l'autre. Un chant ne se coupe qu'entre deux strophes ;
+ * s'il n'en a qu'une, entre deux lignes. Un texte se coupe entre deux mots.
+ */
+function coupesPossibles(js: Jeton[], chant: boolean): number[] {
+  const tous = Array.from({ length: js.length + 1 }, (_, k) => k);
+  if (!chant) return tous;
+  const interieur = tous.slice(1, -1);
+  const strophes = interieur.filter((k) => js[k].para !== js[k - 1].para);
+  if (strophes.length) return strophes;
+  const lignes = interieur.filter((k) => js[k].retour);
+  return lignes.length ? lignes : tous;
+}
+
+/**
+ * Équilibre les deux colonnes : première coupure où A est au moins aussi haute que B. Pour un chant, dont les
+ * coupures sont espacées, celle d'avant est préférée si elle donne un bloc moins haut.
+ */
 export function equilibrer(section: HTMLElement) {
   const corps = section.querySelector<HTMLElement>('.corps.colonnes-2');
-  if (!corps) return;
-  const js = (corps as HTMLElement & { _jetons?: Jeton[] })._jetons ?? [];
-  const suite = (corps as HTMLElement & { _suite?: boolean })._suite ?? false;
+  const donnees = corps && aEquilibrer.get(corps);
+  if (!corps || !donnees) return;
+  const { js, paras, suite, coupes } = donnees;
   const a = corps.querySelector<HTMLElement>('.colonne-a')!;
   const b = corps.querySelector<HTMLElement>('.colonne-b')!;
   const fixesA = Array.from(a.children).filter((e) => e.tagName !== 'P');
@@ -306,19 +344,25 @@ export function equilibrer(section: HTMLElement) {
   const essayer = (k: number) => {
     a.replaceChildren(...fixesA);
     b.replaceChildren(...fixesB);
-    remplirTexte(a, js.slice(0, k), suite);
+    remplirTexte(a, paras, js.slice(0, k), suite);
     const suiteB = k > 0 && k < js.length && js[k].para === js[k - 1].para;
-    remplirTexte(b, js.slice(k), suiteB || (k === 0 && suite));
+    remplirTexte(b, paras, js.slice(k), suiteB || (k === 0 && suite));
     return { ha: a.offsetHeight, hb: b.offsetHeight };
   };
 
   let bas = 0;
-  let haut = js.length;
+  let haut = coupes.length - 1;
   while (bas < haut) {
     const milieu = (bas + haut) >> 1;
-    const { ha, hb } = essayer(milieu);
+    const { ha, hb } = essayer(coupes[milieu]);
     if (ha >= hb) haut = milieu;
     else bas = milieu + 1;
   }
-  essayer(bas);
+  if (bas === 0 || section.classList.contains('bloc-texte')) return void essayer(coupes[bas]);
+  const hauteur = (k: number) => {
+    const { ha, hb } = essayer(coupes[k]);
+    return Math.max(ha, hb);
+  };
+  const retenue = hauteur(bas);
+  if (hauteur(bas - 1) >= retenue) essayer(coupes[bas]);
 }

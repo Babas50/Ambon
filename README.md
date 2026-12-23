@@ -52,6 +52,7 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 ```bash
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
+npm run test:edition    # Chromium sans écran : mise en forme des textes, cartes de couplets, annulation, coupures
 npm run test:maj        # mise à jour : faux serveur de versions, empreinte, sauvegarde (Linux : xvfb-run -a)
 npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
 ```
@@ -71,4 +72,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md) et [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/MISE-EN-FORME.md](docs/MISE-EN-FORME.md) et [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md).

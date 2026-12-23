@@ -7,10 +7,11 @@
 // - un titre n'est jamais seul en bas de page ;
 // - un chant coupé entre deux pages qui ne se font pas face est signalé (il faut tourner la page).
 
-import type { Livret, ReglagesMiseEnPage } from '../model';
+import type { Livret, Paragraphe, ReglagesMiseEnPage } from '../model';
 import { LIMITES_AUTO, PAS_AUTO, REGLAGES_PAR_DEFAUT, faceALaSuivante, ordreLecture } from '../model';
 import type { ImageBibliotheque } from '../library/images';
-import { CONTENU, DEBUT, MM, equilibrer, nombreMots, paragraphes, rendreFragment, type ContexteRendu, type Fragment, type Position } from './rendu';
+import { CONTENU, DEBUT, MM, equilibrer, nombreMots, rendreFragment, type ContexteRendu, type Fragment, type Position } from './rendu';
+import { paragraphes } from '../texte/riche';
 
 export interface FragmentPlace extends Fragment {
   element: HTMLElement;
@@ -70,8 +71,22 @@ function mesurer(f: Fragment, ctx: ContexteRendu, examiner?: (el: HTMLElement) =
 
 function lignes(p: HTMLElement | null | undefined): number {
   if (!p) return 0;
-  const lh = parseFloat(getComputedStyle(p).lineHeight);
-  return lh > 0 ? Math.round(p.offsetHeight / lh) : 0;
+  const style = getComputedStyle(p);
+  const lh = parseFloat(style.lineHeight);
+  if (!(lh > 0)) return 0;
+  if (!p.querySelector('[style*="font-size"]')) return Math.round((p.offsetHeight - parseFloat(style.paddingTop)) / lh);
+  // Tailles mélangées : les lignes n'ont pas toutes la même hauteur, on les compte une par une.
+  const texte = document.createRange();
+  texte.selectNodeContents(p);
+  let n = 0;
+  let bas = -Infinity;
+  for (const r of Array.from(texte.getClientRects()).sort((x, y) => x.bottom - y.bottom)) {
+    if ((r.top + r.bottom) / 2 > bas) {
+      n++;
+      bas = r.bottom;
+    }
+  }
+  return n;
 }
 
 /** Lignes du dernier (ou du premier) paragraphe d'un fragment en une colonne. */
@@ -88,7 +103,7 @@ const estDebut = (p: Position) => p.para === 0 && p.mot === 0;
 
 interface ContexteCoupe {
   ctx: ContexteRendu;
-  paras: string[];
+  paras: Paragraphe[];
   /** Respecter la règle des deux strophes (relâchée sur une page vide). */
   strict: boolean;
 }
