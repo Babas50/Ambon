@@ -1,4 +1,4 @@
-// Mise à jour d'Ambon : proposition, téléchargement avec progression, installation à la fermeture.
+// Mise à jour d'Ambon : proposition, sauvegarde complète, téléchargement avec progression, redémarrage pour terminer.
 // Les échanges avec GitHub se font dans le processus principal (src/main/miseajour.ts).
 
 import { h, informer, modale } from '../ui';
@@ -34,11 +34,17 @@ declare global {
   }
 }
 
-/** Enregistre le travail en cours ; false si l'utilisateur a renoncé. */
-type AvantRedemarrage = () => Promise<boolean>;
+export interface ActionsMaj {
+  /** « Sauvegarder tout », travail en cours compris. Chemin de la copie, ou null si l'utilisateur y a renoncé. */
+  sauvegarder: () => Promise<string | null>;
+  /** Enregistre le travail en cours ; false si l'utilisateur a renoncé à redémarrer. */
+  avantRedemarrage: () => Promise<boolean>;
+}
 
-let avantRedemarrage: AvantRedemarrage = async () => true;
+let actions: ActionsMaj;
 let enCours = false;
+/** Version téléchargée et vérifiée, qui attend le redémarrage. */
+let prete: string | null = null;
 
 const mo = (octets: number) => `${(octets / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
 
@@ -47,8 +53,8 @@ export async function versionAmbon(): Promise<string> {
 }
 
 /** Au démarrage : vérification discrète, au plus une fois par jour, sans message si rien de nouveau ou hors ligne. */
-export async function verifierAuDemarrage(avant: AvantRedemarrage) {
-  avantRedemarrage = avant;
+export async function verifierAuDemarrage(a: ActionsMaj) {
+  actions = a;
   const pont = window.ambonMaj;
   if (!pont) return;
   const r = await pont.verifier(false);
@@ -60,6 +66,7 @@ export async function rechercherMaintenant() {
   const pont = window.ambonMaj;
   if (!pont) return informer('Mise à jour', 'La mise à jour n’est possible que dans l’application installée.');
   if (enCours) return;
+  if (prete) return annoncerRedemarrage(pont, prete);
   const r = await pont.verifier(true);
   switch (r.statut) {
     case 'disponible':
@@ -92,23 +99,56 @@ function proposer(pont: PontMaj, r: Extract<Verification, { statut: 'disponible'
     [
       h('p', {}, `Ambon ${r.version} est disponible (vous avez la version ${r.actuelle}).${r.taille ? ` Taille : ${mo(r.taille)}.` : ''}`),
       notes,
-      h('p', { class: 'aide' }, 'Vos livrets et bibliothèques sont conservés. Une copie de la base est faite juste avant l’installation.'),
+      h('p', { class: 'aide' }, 'Vos livrets et bibliothèques sont conservés. Ambon vous propose d’abord une sauvegarde complète.'),
     ],
     [
       { texte: 'Ignorer cette version', action: () => void pont.ignorer(r.version) },
       { texte: 'Plus tard', action: () => undefined },
-      { texte: 'Télécharger', principal: true, action: () => void telecharger(pont, r.version) },
+      { texte: 'Mettre à jour', principal: true, action: () => proposerSauvegarde(pont, r.version) },
     ],
     true,
   );
 }
 
-async function telecharger(pont: PontMaj, version: string) {
+/** Avant toute mise à jour : sauvegarde complète proposée. Si elle échoue ou est abandonnée, rien n'est téléchargé. */
+function proposerSauvegarde(pont: PontMaj, version: string) {
+  modale(
+    'Sauvegarder avant la mise à jour ?',
+    [
+      h('p', {}, 'La sauvegarde copie tous vos livrets, chants, textes, images et paroisses dans un seul fichier, à l’endroit de votre choix.'),
+      h('p', { class: 'aide' }, 'Recommandé. La mise à jour ne commence que si la sauvegarde a réussi.'),
+    ],
+    [
+      { texte: 'Annuler', action: () => undefined },
+      { texte: 'Mettre à jour sans sauvegarder', action: () => void telecharger(pont, version) },
+      {
+        texte: 'Sauvegarder puis mettre à jour',
+        principal: true,
+        action: async () => {
+          let chemin: string | null;
+          try {
+            chemin = await actions.sauvegarder();
+          } catch (e) {
+            console.warn('Sauvegarde impossible', e);
+            informer('Sauvegarde impossible', 'La sauvegarde a échoué : la mise à jour n’a pas commencé. Vérifiez la place disponible ou choisissez un autre dossier, puis recommencez.');
+            return;
+          }
+          // Emplacement non choisi : la fenêtre reste ouverte, l'utilisateur décide.
+          if (!chemin) return false;
+          void telecharger(pont, version, chemin);
+        },
+      },
+    ],
+    true,
+  );
+}
+
+async function telecharger(pont: PontMaj, version: string, sauvegarde?: string) {
   enCours = true;
   const barre = h('progress', { max: 100, value: 0, class: 'barre-maj' }) as HTMLProgressElement;
   const texte = h('p', {}, 'Téléchargement en cours...');
   let annule = false;
-  const fermer = modale(`Téléchargement d’Ambon ${version}`, [texte, barre], [
+  const fermer = modale(`Téléchargement d’Ambon ${version}`, [sauvegarde ? h('p', { class: 'aide' }, `Sauvegarde faite : ${sauvegarde}`) : '', texte, barre], [
     {
       texte: 'Annuler',
       action: () => {
@@ -129,19 +169,39 @@ async function telecharger(pont: PontMaj, version: string) {
     if (!annule) informer('Mise à jour impossible', r.message);
     return;
   }
+  prete = version;
+  rappeler(pont, version);
+  annoncerRedemarrage(pont, version);
+}
+
+function annoncerRedemarrage(pont: PontMaj, version: string) {
   modale(
-    'Mise à jour prête',
-    [h('p', {}, `Ambon ${version} est téléchargé et vérifié. Il sera installé à la fermeture d’Ambon.`)],
+    'Redémarrage nécessaire',
+    [
+      h('p', {}, `Ambon ${version} est téléchargé et vérifié. Ambon doit redémarrer pour terminer la mise à jour.`),
+      h('p', { class: 'aide' }, 'Votre travail en cours est enregistré avant le redémarrage. Si vous choisissez « Plus tard », la mise à jour se termine quand vous fermez Ambon.'),
+    ],
     [
       { texte: 'Plus tard', action: () => undefined },
       {
         texte: 'Redémarrer maintenant',
         principal: true,
         action: async () => {
-          if (!(await avantRedemarrage())) return false;
-          await pont.redemarrer();
+          try {
+            if (!(await actions.avantRedemarrage())) return false;
+            await pont.redemarrer();
+          } catch (e) {
+            console.warn('Redémarrage impossible', e);
+            informer('Redémarrage annulé', 'Votre travail n’a pas pu être enregistré ou copié : Ambon n’a pas redémarré. Réessayez, ou utilisez « Sauvegarder tout ».');
+          }
         },
       },
     ],
   );
+}
+
+/** Même si la fenêtre est fermée, un bouton reste dans l'en-tête tant qu'Ambon n'a pas redémarré. */
+function rappeler(pont: PontMaj, version: string) {
+  if (document.getElementById('btn-redemarrer')) return;
+  document.querySelector('.entete .actions')?.prepend(h('button', { id: 'btn-redemarrer', class: 'principal', onclick: () => annoncerRedemarrage(pont, version) }, 'Redémarrer pour terminer la mise à jour'));
 }

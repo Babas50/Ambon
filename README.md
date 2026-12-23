@@ -9,31 +9,31 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
 - Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
-- Chants : paroles (refrain et couplets), auteurs, cote, moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
+- Chants : paroles (refrain et couplets), moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
 - Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
 - Import de chants et de textes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
-- Images : fonds Ambon et images importées, filtres par thème, usage, orientation, licence ;
+- Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation, licence ;
 - Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
-- partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, enregistrement en variante ou en remplacement, import et export avec détection des doublons ;
+- partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, modifier et supprimer sur chaque ligne, enregistrement en variante ou en remplacement, « Sauvegarder la bibliothèque » et « Importer une sauvegarde » avec détection des doublons ;
 - « Sauvegarder tout » : copie de toutes les bibliothèques en un clic.
 
 **Éditeur** :
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
-- mise en forme des textes et chants, propre à chaque livret : barre d'outils, une carte par couplet ou paragraphe, couplets retirés récupérables, retour à l'original ;
-- images glissées et aimantées : gauche, droite, centre entre les colonnes, au-dessus, en dessous, filigrane à opacité réglable ;
+- mise en forme des textes et chants, propre à chaque livret : barre d'outils, tout le texte dans une seule zone avec le nom des couplets dans la marge, couplets retirés récupérables, retour à l'original ;
+- images glissées et aimantées : en haut, au milieu ou en bas, à gauche, au centre ou à droite, plus au-dessus, en dessous et filigrane à opacité réglable ;
 - pagination A5 sans jamais rien tronquer : chants coupés en strophes entières avec rappel du refrain, lectures coupées entre deux lignes sans veuve ni orpheline, alerte quand il faut tourner la page pendant un chant ;
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
 - mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
-- mention automatique des auteurs et de la cote sous les chants, alertes avant export ;
-- « Commencer sur la page suivante » pour un texte ou un chant, fenêtre flottante pour éditer le texte en grand ;
-- fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
+- alertes avant export ;
+- « Commencer sur la page suivante » pour un texte ou un chant, fenêtre flottante pour éditer le texte en grand (icône dans le coin du texte, ou double-clic sur la page) ;
+- fonds de 55 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
 - import d'images personnelles (logo de la paroisse, photos) avec source, auteur et licence ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 
-**Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, la télécharge après confirmation, contrôle son empreinte, copie la base puis l'installe à la fermeture. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
+**Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, propose une sauvegarde complète, la télécharge, contrôle son empreinte, puis demande de redémarrer pour terminer. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
 
 L'import AELF, abandonné le 23/12/2026, est retiré depuis la version 0.6.0. Import Word et PDF : voir [docs/IMPORT.md](docs/IMPORT.md).
 
@@ -57,7 +57,7 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 ```bash
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
-npm run test:edition    # Chromium sans écran : mise en forme des textes, cartes de couplets, annulation, coupures
+npm run test:edition    # Chromium sans écran : mise en forme des textes, texte d'un seul tenant, fenêtre flottante, annulation, coupures
 npm run test:import     # Chromium sans écran : lecture Word et PDF, écran de vérification, doublons, fiches mises en forme
 npm run test:maj        # mise à jour : faux serveur de versions, empreinte, sauvegarde (Linux : xvfb-run -a)
 npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)

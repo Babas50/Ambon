@@ -1,7 +1,7 @@
 // Écran d'édition d'un livret : blocs, aperçu des pages, images aimantées, exports.
 
 import type { Bloc, ImageDansBloc, Livret, PositionImage, TypeBloc } from '../model';
-import { LIBELLES_POSITION, POLICE_LISIBLE_MIN, REGLAGES_PAR_DEFAUT, libellePage, nouveauBloc, nouvelId } from '../model';
+import { LIBELLES_POSITION, POLICE_LISIBLE_MIN, REGLAGES_PAR_DEFAUT, libellePage, nouveauBloc, nouvelId, positionPour } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { urlImage } from '../library/images';
 import { miseEnPageAutomatique, paginer, type ResultatPagination } from '../layout/pagination';
@@ -106,7 +106,7 @@ const fenetre = new FenetreTexte(() => basculerFenetre(false));
 function basculerFenetre(ouverte: boolean) {
   fenetre.ouverte = ouverte;
   rendrePanneau();
-  if (ouverte && !fenetre.element.contains(document.activeElement)) fenetre.element.querySelector<HTMLElement>('.saisie')?.focus();
+  if (ouverte) edition?.texte.entrer();
 }
 
 const blocSelectionne = () => livret.blocs.find((b) => b.id === selection) ?? null;
@@ -271,8 +271,6 @@ function rendreBandeau() {
   if (modifie) b.append(h('button', { onclick: () => modifier((l) => (l.reglages = { ...REGLAGES_PAR_DEFAUT })) }, 'Rétablir les réglages'));
   const petites = imagesTropPetites(r, biblio, livret);
   if (petites.length) b.append(h('span', { class: 'alerte' }, `Image trop petite pour l’impression : ${petites.join(', ')}.`));
-  const manquants = livret.blocs.filter((x) => x.type === 'chant' && (!x.auteurs?.trim() || !x.cote?.trim())).length;
-  if (manquants) b.append(h('span', { class: 'alerte' }, `${manquants} chant${manquants > 1 ? 's' : ''} sans auteurs ou cote.`));
 }
 
 const LIBELLE_TYPE: Record<TypeBloc, string> = { titre: 'Titre', texte: 'Texte', chant: 'Chant' };
@@ -328,6 +326,7 @@ function rendreBibliotheque() {
   const grille = $('.grille-images');
   grille.replaceChildren();
   for (const img of biblio.values()) {
+    if (img.masquee) continue;
     if (filtreImages === 'perso' ? !img.perso : filtreImages !== 'tout' && !img.usage.includes(filtreImages)) continue;
     grille.appendChild(
       h(
@@ -359,8 +358,10 @@ function carteImage(b: Bloc, img: ImageDansBloc) {
   const info = biblio.get(img.imageId);
   const select = h('select', { 'aria-label': 'Placement' }) as HTMLSelectElement;
   (Object.keys(LIBELLES_POSITION) as PositionImage[]).forEach((p) => {
-    if (p === 'centre' && (b.colonnes === 1 || b.type === 'titre')) return;
-    select.appendChild(h('option', { value: p, selected: p === img.position }, LIBELLES_POSITION[p]));
+    if (positionPour(b, p) !== p) return;
+    // Sur une colonne, le haut et le bas du centre portent leur nom habituel, complété.
+    const enPlus = positionPour(b, 'centre') === p ? ' (centre haut)' : positionPour(b, 'centre-bas') === p ? ' (centre bas)' : '';
+    select.appendChild(h('option', { value: p, selected: p === positionPour(b, img.position) }, LIBELLES_POSITION[p] + (p.startsWith('centre') ? '' : enPlus)));
   });
   select.addEventListener('change', () => deplacerImage(b.id, img.id, b.id, select.value as PositionImage));
   return h(
@@ -494,7 +495,7 @@ function rendrePanneau() {
             onclick: () =>
               maj((x) => {
                 x.colonnes = n;
-                if (n === 1) x.images.forEach((i) => i.position === 'centre' && (i.position = 'dessus'));
+                x.images.forEach((i) => (i.position = positionPour(x, i.position)));
               }),
           },
           String(n),
@@ -530,10 +531,11 @@ function rendrePanneau() {
   );
   const memeBloc = edition?.blocId === b.id;
   edition = { blocId: b.id, texte: zoneTexte };
+  const agrandir = h('button', { class: 'principal agrandir', title: 'Agrandir le texte', 'aria-label': 'Agrandir le texte', onclick: () => basculerFenetre(true) }, icone(ICONES.agrandir));
   const corps = h(
     'div',
     { class: 'corps-panneau' },
-    fenetre.ouverte ? h('p', { class: 'vide' }, 'Le texte est ouvert dans la fenêtre flottante.') : zoneTexte.cartes,
+    fenetre.ouverte ? h('p', { class: 'vide' }, 'Le texte est ouvert dans la fenêtre flottante.') : h('div', { class: 'cadre-texte' }, zoneTexte.texte, agrandir, zoneTexte.pied),
     choisir,
     h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
     ...images,
@@ -549,24 +551,17 @@ function rendrePanneau() {
     icone(ICONES.pageSuivante),
     'Commencer sur la page suivante',
   );
-  const agrandir = h(
-    'button',
-    { class: 'avec-icone', title: 'Fenêtre flottante : à déplacer par son titre, à agrandir par son coin', onclick: () => basculerFenetre(!fenetre.ouverte) },
-    icone(ICONES.fenetre),
-    fenetre.ouverte ? 'Ramener le texte ici' : 'Agrandir le texte',
-  );
-  if (fenetre.ouverte) fenetre.montrer(b.titre, zoneTexte.barre, zoneTexte.cartes);
+  if (fenetre.ouverte) fenetre.montrer(b.titre, zoneTexte.barre, zoneTexte.texte, zoneTexte.pied);
   else fenetre.masquer();
   p.append(
     entete,
     h('div', { class: 'titre-et-colonnes' }, champ('Titre du bloc', texte(b.titre, 'titre')), colonnes),
-    h('div', { class: 'actions-texte' }, agrandir, pageSuivante),
+    h('div', { class: 'actions-texte' }, pageSuivante),
     fenetre.ouverte ? '' : zoneTexte.barre,
     corps,
     h(
       'div',
       { class: 'pied-bloc' },
-      ...(b.type === 'chant' ? [champ('Auteurs (imprimés sous le chant)', texte(b.auteurs ?? '', 'auteurs')), champ('Cote', texte(b.cote ?? '', 'cote'))] : []),
       h('p', {}, 'Vos modifications restent dans ce livret. La bibliothèque n’est pas changée.'),
       zoneTexte.boutonOriginal,
     ),
@@ -588,15 +583,15 @@ function trouverImage(l: Livret, blocId: string, imageId: string) {
   return l.blocs.find((b) => b.id === blocId)?.images.find((i) => i.id === imageId);
 }
 
-const LARGEUR_PAR_POSITION: Record<PositionImage, number> = { gauche: 40, droite: 40, centre: 36, dessus: 45, dessous: 45, filigrane: 75 };
+const largeurPour = (p: PositionImage) => (p === 'filigrane' ? 75 : p.startsWith('centre') ? 36 : p === 'dessus' || p === 'dessous' ? 45 : 40);
 
 function ajusterPourPosition(img: ImageDansBloc, ancienne: PositionImage | null, nouvelle: PositionImage) {
   if (nouvelle === 'filigrane' && ancienne !== 'filigrane') {
     img.opacite = 0.15;
-    img.largeur = LARGEUR_PAR_POSITION.filigrane;
+    img.largeur = largeurPour(nouvelle);
   } else if (ancienne === 'filigrane' && nouvelle !== 'filigrane') {
     img.opacite = 1;
-    img.largeur = LARGEUR_PAR_POSITION[nouvelle];
+    img.largeur = largeurPour(nouvelle);
   }
   img.position = nouvelle;
 }
@@ -606,7 +601,7 @@ function deplacerImage(deBloc: string, imageId: string, versBloc: string, positi
     const source = l.blocs.find((b) => b.id === deBloc)!;
     const img = source.images.find((i) => i.id === imageId)!;
     const cible = l.blocs.find((b) => b.id === versBloc)!;
-    if (position === 'centre' && (cible.colonnes === 1 || cible.type === 'titre')) position = 'dessus';
+    position = positionPour(cible, position);
     ajusterPourPosition(img, img.position, position);
     if (deBloc !== versBloc) {
       source.images = source.images.filter((i) => i.id !== imageId);
@@ -621,8 +616,8 @@ function ajouterImage(blocId: string, imageId: string, position: PositionImage) 
   const id = nouvelId('img');
   modifier((l) => {
     const b = l.blocs.find((x) => x.id === blocId)!;
-    if (position === 'centre' && (b.colonnes === 1 || b.type === 'titre')) position = 'dessus';
-    const img: ImageDansBloc = { id, imageId, position, largeur: LARGEUR_PAR_POSITION[position], opacite: 1 };
+    position = positionPour(b, position);
+    const img: ImageDansBloc = { id, imageId, position, largeur: largeurPour(position), opacite: 1 };
     ajusterPourPosition(img, null, position);
     b.images.push(img);
   });
@@ -905,7 +900,11 @@ function construireInterface(conteneur: HTMLElement) {
     }
     if (t.closest('.image-bloc')) return;
     const bloc = t.closest<HTMLElement>('.bloc');
+    // Double-clic sur un texte ou un chant : édition en grand. L'événement `dblclick` n'arrive pas, car le premier clic
+    // a refait la page ; et ce clic va la refaire aussi, donc lire l'élément avant.
+    const agrandir = e.detail === 2 && !!t.closest('.planche .bloc:not(.bloc-titre)');
     choisirBloc(bloc?.dataset.blocId ?? null);
+    if (agrandir) basculerFenetre(true);
   });
 
   // Ctrl + molette : zoom de l'aperçu avant impression.
@@ -938,10 +937,15 @@ function construireInterface(conteneur: HTMLElement) {
   });
 }
 
-export async function fermerEditeur() {
-  ecranActif = false;
+/** Enregistre tout de suite, sans attendre la minuterie. */
+export async function enregistrerLivretOuvert() {
   clearTimeout(minuterieSauvegarde);
   if (fiche) await enregistrer('livrets', { ...fiche, livret });
+}
+
+export async function fermerEditeur() {
+  ecranActif = false;
+  await enregistrerLivretOuvert();
 }
 
 export async function ouvrirEditeur(conteneur: HTMLElement, f: FicheLivret, bibliotheque: Map<string, ImageBibliotheque>, retour: () => void) {

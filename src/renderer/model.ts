@@ -1,16 +1,41 @@
 // Modèle de données d'un livret Ambon.
 // Le livret est une suite de blocs qui s'écoulent dans des pages A5.
 
-export type PositionImage = 'gauche' | 'droite' | 'centre' | 'dessus' | 'dessous' | 'filigrane';
+/** `gauche`, `droite` et `centre` sont les positions du haut : leurs noms datent d'avant les positions du milieu et du bas. */
+export type PositionImage =
+  | 'gauche'
+  | 'centre'
+  | 'droite'
+  | 'milieu-gauche'
+  | 'centre-milieu'
+  | 'milieu-droite'
+  | 'bas-gauche'
+  | 'centre-bas'
+  | 'bas-droite'
+  | 'dessus'
+  | 'dessous'
+  | 'filigrane';
 
 export const LIBELLES_POSITION: Record<PositionImage, string> = {
-  gauche: 'Gauche, texte autour',
-  droite: 'Droite, texte autour',
-  centre: 'Centre entre les colonnes',
+  gauche: 'En haut à gauche',
+  centre: 'Centre haut',
+  droite: 'En haut à droite',
+  'milieu-gauche': 'Au milieu à gauche',
+  'centre-milieu': 'Centre milieu',
+  'milieu-droite': 'Au milieu à droite',
+  'bas-gauche': 'En bas à gauche',
+  'centre-bas': 'Centre bas',
+  'bas-droite': 'En bas à droite',
   dessus: 'Au-dessus du texte',
   dessous: 'En dessous du texte',
   filigrane: 'Filigrane derrière le texte',
 };
+
+/** Sur une seule colonne, « Centre haut » et « Centre bas » reviennent à placer l'image au-dessus et en dessous du texte. */
+export function positionPour(bloc: Pick<Bloc, 'type' | 'colonnes'>, p: PositionImage): PositionImage {
+  if (bloc.type !== 'titre' && bloc.colonnes === 2) return p;
+  return p === 'centre' ? 'dessus' : p === 'centre-bas' ? 'dessous' : p;
+}
 
 export interface ImageDansBloc {
   id: string;
@@ -73,9 +98,6 @@ export interface Bloc {
   richeOriginal?: Paragraphe[];
   colonnes: 1 | 2;
   images: ImageDansBloc[];
-  /** Chant : auteurs et cote, imprimés automatiquement sous le chant. */
-  auteurs?: string;
-  cote?: string;
   /** Fiche de bibliothèque d'où vient le contenu (historique d'utilisation des chants). */
   origine?: { collection: 'chants' | 'textes'; id: string };
   /** Bloc dont la place dans le livret peut changer : seuls ces blocs sont proposés à l'échange (choix E). */
@@ -141,8 +163,6 @@ export function nouveauBloc(type: TypeBloc): Bloc {
     texte: '',
     colonnes: 1,
     images: [],
-    auteurs: type === 'chant' ? '' : undefined,
-    cote: type === 'chant' ? '' : undefined,
   };
 }
 

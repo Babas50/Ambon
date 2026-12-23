@@ -47,8 +47,16 @@ ipcMain.handle('bdd:sauvegarder', async () => {
         })
       ).filePath;
   if (!destination) return null;
-  await fs.rm(destination, { force: true });
-  bdd().sauvegarderVers(destination);
+  // La copie est faite à côté puis renommée : un échec ne détruit pas une sauvegarde précédente du même nom.
+  const provisoire = `${destination}.en-cours`;
+  await fs.rm(provisoire, { force: true });
+  try {
+    bdd().sauvegarderVers(provisoire);
+    await fs.rename(provisoire, destination);
+  } catch (e) {
+    await fs.rm(provisoire, { force: true });
+    throw e;
+  }
   return destination;
 });
 

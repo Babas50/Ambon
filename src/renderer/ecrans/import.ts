@@ -11,7 +11,7 @@ import { nouveauBloc, nouvelId, REGLAGES_PAR_DEFAUT, type Paragraphe } from '../
 import { ecrireChant, ecrireTexte, parasDuChant, parasDuTexte } from '../texte/fiche';
 import { extraire, paragraphes, texteDe } from '../texte/riche';
 import { champ, confirmer, entree, h, informer, liste, modale } from '../ui';
-import { CartesFiche } from './cartes-fiche';
+import { TexteFiche } from './texte-fiche';
 import { champsChant, nouveauChant } from './chants';
 import { chantVersBloc, texteVersBloc } from './choix';
 import { champsTexte, nouveauTexte } from './textes';
@@ -38,7 +38,7 @@ interface Entree {
   document?: DocumentLu;
   erreur?: string;
   raisons: string[];
-  cartes?: CartesFiche;
+  cartes?: TexteFiche;
   /** Cartes corrigées à la main : un changement de nature ne refait plus le découpage. */
   corrigee: boolean;
   separee: boolean;
@@ -339,7 +339,7 @@ class EcranImport {
       e.nature,
     );
     nature.addEventListener('change', () => this.changerNature(e, nature.value as Nature));
-    e.cartes = new CartesFiche(
+    e.cartes = new TexteFiche(
       e.nature,
       lireParas(e),
       (p) => {
@@ -348,7 +348,7 @@ class EcranImport {
         this.majEtats();
       },
       (i) =>
-        i ? [h('button', { title: 'Cette carte et les suivantes forment une autre fiche', 'aria-label': `Nouvelle fiche à partir de la carte ${i + 1}`, onclick: () => this.separer(e, i) }, 'Nouvelle fiche ici')] : [],
+        i ? [h('button', { title: 'Ce passage et les suivants forment une autre fiche', 'aria-label': `Nouvelle fiche à partir du passage ${i + 1}`, onclick: () => this.separer(e, i) }, 'Nouvelle fiche ici')] : [],
     );
     const changer = () => this.majEtats();
     this.zoneFiche.replaceChildren(
@@ -424,7 +424,7 @@ class EcranImport {
     if (!e || e.erreur) return this.apercu.replaceChildren();
     const bloc = { ...nouveauBloc(e.nature === 'chants' ? 'chant' : 'texte'), ...(e.nature === 'chants' ? chantVersBloc(e.fiche as Chant) : texteVersBloc(e.fiche as Texte)) };
     const fin = { para: paragraphes(bloc).length, mot: 0 };
-    this.apercu.replaceChildren(rendreFragment({ bloc, debut: DEBUT, fin, premier: true, dernier: true }, { biblio: new Map(), reglages: REGLAGES_PAR_DEFAUT, impression: false }));
+    this.apercu.replaceChildren(rendreFragment({ bloc, debut: DEBUT, fin, premier: true, dernier: true }, { biblio: new Map(), reglages: REGLAGES_PAR_DEFAUT }));
   }
 
   // ---------- Corrections ----------

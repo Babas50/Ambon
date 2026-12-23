@@ -438,6 +438,625 @@
       "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
       "creditObligatoire": false,
       "dateAjout": "2026-12-16"
+    },
+    {
+      "id": "agneau",
+      "titre": "Agneau pascal",
+      "fichier": "agneau.svg",
+      "theme": [
+        "Christ",
+        "Pâques",
+        "Agneau de Dieu",
+        "eucharistie"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "ancre",
+      "titre": "Ancre",
+      "fichier": "ancre.svg",
+      "theme": [
+        "espérance",
+        "symbole ancien",
+        "défunts"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "mains-jointes",
+      "titre": "Mains jointes",
+      "fichier": "mains-jointes.svg",
+      "theme": [
+        "prière"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "palme",
+      "titre": "Palme",
+      "fichier": "palme.svg",
+      "theme": [
+        "Rameaux",
+        "martyrs"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "flammes-esprit",
+      "titre": "Flammes de l’Esprit",
+      "fichier": "flammes-esprit.svg",
+      "theme": [
+        "Esprit Saint",
+        "Pentecôte",
+        "confirmation"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "pain-poissons",
+      "titre": "Pains et poissons",
+      "fichier": "pain-poissons.svg",
+      "theme": [
+        "eucharistie",
+        "partage"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "ostensoir",
+      "titre": "Ostensoir",
+      "fichier": "ostensoir.svg",
+      "theme": [
+        "eucharistie",
+        "adoration",
+        "Fête-Dieu"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "lys",
+      "titre": "Lys",
+      "fichier": "lys.svg",
+      "theme": [
+        "Marie",
+        "saint Joseph",
+        "pureté"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "cloche",
+      "titre": "Cloche",
+      "fichier": "cloche.svg",
+      "theme": [
+        "Pâques",
+        "annonce",
+        "fête"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "couronne-epines",
+      "titre": "Couronne d’épines",
+      "fichier": "couronne-epines.svg",
+      "theme": [
+        "Passion",
+        "Vendredi saint",
+        "Carême"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "croix-jerusalem",
+      "titre": "Croix de Jérusalem",
+      "fichier": "croix-jerusalem.svg",
+      "theme": [
+        "croix",
+        "Terre sainte",
+        "pèlerinage"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "monogramme-marie",
+      "titre": "Monogramme de Marie",
+      "fichier": "monogramme-marie.svg",
+      "theme": [
+        "Marie",
+        "Assomption"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "sacre-coeur",
+      "titre": "Sacré-Cœur",
+      "fichier": "sacre-coeur.svg",
+      "theme": [
+        "Christ",
+        "Sacré-Cœur"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "eglise",
+      "titre": "Église",
+      "fichier": "eglise.svg",
+      "theme": [
+        "paroisse",
+        "dédicace"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "barque",
+      "titre": "Barque",
+      "fichier": "barque.svg",
+      "theme": [
+        "Église",
+        "saint Pierre",
+        "mission"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "cles",
+      "titre": "Clés de saint Pierre",
+      "fichier": "cles.svg",
+      "theme": [
+        "saint Pierre",
+        "Église"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "tables-loi",
+      "titre": "Tables de la Loi",
+      "fichier": "tables-loi.svg",
+      "theme": [
+        "Parole",
+        "Carême",
+        "Ancien Testament"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "trinite",
+      "titre": "Nœud de la Trinité",
+      "fichier": "trinite.svg",
+      "theme": [
+        "Trinité"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "croix-celtique",
+      "titre": "Croix celtique",
+      "fichier": "croix-celtique.svg",
+      "theme": [
+        "croix",
+        "défunts"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "lampe",
+      "titre": "Lampe à huile",
+      "fichier": "lampe.svg",
+      "theme": [
+        "lumière",
+        "veille",
+        "baptême"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "creche",
+      "titre": "Crèche",
+      "fichier": "creche.svg",
+      "theme": [
+        "Noël"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "soleil-levant",
+      "titre": "Soleil levant",
+      "fichier": "soleil-levant.svg",
+      "theme": [
+        "Pâques",
+        "Résurrection",
+        "lumière"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "encensoir",
+      "titre": "Encensoir",
+      "fichier": "encensoir.svg",
+      "theme": [
+        "prière",
+        "liturgie",
+        "Épiphanie"
+      ],
+      "usage": [
+        "illustration"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "filigrane-agneau",
+      "titre": "Agneau pascal (filigrane)",
+      "fichier": "filigrane-agneau.svg",
+      "theme": [
+        "Christ",
+        "Pâques"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "filigrane-ostensoir",
+      "titre": "Ostensoir (filigrane)",
+      "fichier": "filigrane-ostensoir.svg",
+      "theme": [
+        "eucharistie",
+        "adoration"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "filigrane-flammes",
+      "titre": "Flammes de l’Esprit (filigrane)",
+      "fichier": "filigrane-flammes.svg",
+      "theme": [
+        "Esprit Saint",
+        "Pentecôte"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "filigrane-croix-jerusalem",
+      "titre": "Croix de Jérusalem (filigrane)",
+      "fichier": "filigrane-croix-jerusalem.svg",
+      "theme": [
+        "croix",
+        "Terre sainte"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "filigrane-couronne-epines",
+      "titre": "Couronne d’épines (filigrane)",
+      "fichier": "filigrane-couronne-epines.svg",
+      "theme": [
+        "Passion",
+        "Carême"
+      ],
+      "usage": [
+        "filigrane"
+      ],
+      "ratio": 1.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "separateur-vagues",
+      "titre": "Séparateur vagues",
+      "fichier": "separateur-vagues.svg",
+      "theme": [
+        "décor",
+        "baptême"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 10.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "separateur-etoiles",
+      "titre": "Séparateur étoiles",
+      "fichier": "separateur-etoiles.svg",
+      "theme": [
+        "décor",
+        "Noël"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 10.0,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "separateur-vigne",
+      "titre": "Séparateur vigne",
+      "fichier": "separateur-vigne.svg",
+      "theme": [
+        "décor",
+        "eucharistie"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 7.5,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
+    },
+    {
+      "id": "separateur-colombe",
+      "titre": "Séparateur colombe",
+      "fichier": "separateur-colombe.svg",
+      "theme": [
+        "décor",
+        "Esprit Saint"
+      ],
+      "usage": [
+        "ornement"
+      ],
+      "ratio": 7.5,
+      "auteur": "Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)",
+      "source": "Création originale Ambon, scripts/generer_images.py",
+      "licence": "CC0 1.0 (domaine public)",
+      "urlLicence": "https://creativecommons.org/publicdomain/zero/1.0/deed.fr",
+      "creditObligatoire": false,
+      "dateAjout": "2026-12-23"
     }
   ]
 }

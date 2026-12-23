@@ -16,20 +16,27 @@ interface Zone {
   aire: string;
 }
 
-function zonesPour(colonnes: number): { gabarit: string; lignes: string; zones: Zone[] } {
-  const base: Zone[] = [
+function zonesPour(colonnes: number): { gabarit: string; lignes: string; hauteurMin: number; zones: Zone[] } {
+  const zones: Zone[] = [
+    { position: 'gauche', libelle: 'Haut gauche', aire: 'hg' },
+    { position: 'droite', libelle: 'Haut droite', aire: 'hd' },
+    { position: 'milieu-gauche', libelle: 'Milieu gauche', aire: 'mg' },
+    { position: 'centre-milieu', libelle: 'Centre milieu', aire: 'cm' },
+    { position: 'milieu-droite', libelle: 'Milieu droite', aire: 'md' },
+    { position: 'bas-gauche', libelle: 'Bas gauche', aire: 'bg' },
+    { position: 'bas-droite', libelle: 'Bas droite', aire: 'bd' },
     { position: 'dessus', libelle: 'Au-dessus', aire: 'h' },
-    { position: 'gauche', libelle: 'Gauche', aire: 'g' },
-    { position: 'droite', libelle: 'Droite', aire: 'd' },
     { position: 'dessous', libelle: 'En dessous', aire: 'b' },
+    { position: 'filigrane', libelle: 'Filigrane', aire: 'f' },
   ];
   if (colonnes === 2)
     return {
-      gabarit: `"h h h" "g c d" "g f d" "b b b"`,
-      lignes: '1fr 1.2fr 1fr 1fr',
-      zones: [...base, { position: 'centre', libelle: 'Centre entre colonnes', aire: 'c' }, { position: 'filigrane', libelle: 'Filigrane', aire: 'f' }],
+      gabarit: `"h h h" "hg ch hd" "mg cm md" "bg cb bd" "b b b" "f f f"`,
+      lignes: '1fr 1.3fr 1.3fr 1.3fr 1fr 1fr',
+      hauteurMin: 170,
+      zones: [...zones, { position: 'centre', libelle: 'Centre haut', aire: 'ch' }, { position: 'centre-bas', libelle: 'Centre bas', aire: 'cb' }],
     };
-  return { gabarit: `"h h h" "g f d" "b b b"`, lignes: '1fr 1.4fr 1fr', zones: [...base, { position: 'filigrane', libelle: 'Filigrane', aire: 'f' }] };
+  return { gabarit: `"hg h hd" "mg cm md" "bg b bd" "f f f"`, lignes: '1fr 1fr 1fr 0.8fr', hauteurMin: 116, zones };
 }
 
 export function installerGlisser(options: {
@@ -47,6 +54,8 @@ export function installerGlisser(options: {
     bouge: boolean;
     fantome?: HTMLImageElement;
     calque?: HTMLDivElement;
+    hauteurMin?: number;
+    section?: HTMLElement;
     blocCourant?: string;
     depot?: Depot;
   } | null = null;
@@ -62,7 +71,7 @@ export function installerGlisser(options: {
     const blocId = section.dataset.blocId!;
     if (session.blocCourant !== blocId) {
       session.calque?.remove();
-      const { gabarit, lignes, zones } = zonesPour(options.colonnesDuBloc(blocId));
+      const { gabarit, lignes, hauteurMin, zones } = zonesPour(options.colonnesDuBloc(blocId));
       const calque = document.createElement('div');
       calque.className = 'zones-aimant';
       calque.style.gridTemplateAreas = gabarit;
@@ -77,10 +86,11 @@ export function installerGlisser(options: {
       });
       document.body.appendChild(calque);
       session.calque = calque;
+      session.hauteurMin = hauteurMin;
       session.blocCourant = blocId;
     }
     const r = section.getBoundingClientRect();
-    const h = Math.max(r.height, 110);
+    const h = Math.max(r.height, session.hauteurMin!);
     Object.assign(session.calque!.style, {
       left: `${r.left}px`,
       top: `${r.top + r.height / 2 - h / 2}px`,
@@ -113,9 +123,14 @@ export function installerGlisser(options: {
     }
     session.fantome!.style.left = `${ev.clientX}px`;
     session.fantome!.style.top = `${ev.clientY}px`;
-    const section = document
-      .elementsFromPoint(ev.clientX, ev.clientY)
-      .find((e) => (e as HTMLElement).matches?.('.apercu .bloc')) as HTMLElement | undefined;
+    // Sur un bloc peu haut, les zones dépassent du bloc : tant que le pointeur y reste, on garde ce bloc.
+    const c = session.calque?.getBoundingClientRect();
+    const surZones = !!c && ev.clientX >= c.left && ev.clientX <= c.right && ev.clientY >= c.top && ev.clientY <= c.bottom;
+    const section = (
+      surZones
+        ? session.section
+        : document.elementsFromPoint(ev.clientX, ev.clientY).find((e) => (e as HTMLElement).matches?.('.apercu .bloc'))
+    ) as HTMLElement | undefined;
     if (!section) {
       session.calque?.remove();
       session.calque = undefined;
@@ -123,6 +138,7 @@ export function installerGlisser(options: {
       session.depot = undefined;
       return;
     }
+    session.section = section;
     afficherZones(section);
     let trouve: PositionImage | undefined;
     session.calque!.querySelectorAll<HTMLElement>('div').forEach((z) => {

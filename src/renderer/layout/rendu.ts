@@ -1,7 +1,8 @@
 // Rendu d'un fragment de bloc en DOM : 1 ou 2 colonnes, images aimantées, filigrane.
 // Le même DOM sert à l'écran, à la mesure, au PDF et au PNG : ce qu'on voit est ce qui s'imprime.
 
-import type { Bloc, ImageDansBloc, Paragraphe, ReglagesMiseEnPage, Segment, StyleTexte } from '../model';
+import type { Bloc, ImageDansBloc, Paragraphe, PositionImage, ReglagesMiseEnPage, Segment, StyleTexte } from '../model';
+import { positionPour } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { urlImage } from '../library/images';
 import { compacter, mots, paragraphes, styleDe, texteDe, type Mot } from '../texte/riche';
@@ -16,7 +17,7 @@ const GOUTTIERE = 5 * MM;
 const RETRAIT_IMAGE = 2.5 * MM;
 /** Interligne normal du livret (styles/livret.css). */
 export const INTERLIGNE = 1.28;
-const RETRAIT_MM = 5;
+export const RETRAIT_MM = 5;
 
 /**
  * Position dans le texte d'un bloc : paragraphe, puis mot dans ce paragraphe (0 = début du paragraphe).
@@ -45,8 +46,6 @@ export interface Fragment {
 export interface ContexteRendu {
   reglages: ReglagesMiseEnPage;
   biblio: Map<string, ImageBibliotheque>;
-  /** Mode export : pas de poignées ni de marques d'édition. */
-  impression?: boolean;
 }
 
 interface Jeton extends Mot {
@@ -79,7 +78,7 @@ export function rappelRefrain(paras: Paragraphe[]): string | null {
   return premiere ? `R/ ${premiere}…` : null;
 }
 
-/** Applique le style d'un segment à un élément. Partagé par le livret et les cartes d'édition. */
+/** Applique le style d'un segment à un élément. Partagé par le livret et la zone de saisie. */
 export function habiller(el: HTMLElement, s: StyleTexte) {
   if (s.gras) el.style.fontWeight = '700';
   if (s.italique) el.style.fontStyle = 'italic';
@@ -164,8 +163,9 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   section.style.fontSize = `${reglages.taillePolice}pt`;
 
   const colonnes = bloc.type === 'titre' ? 1 : bloc.colonnes;
-  const parPosition = (p: ImageDansBloc['position']) =>
-    bloc.images.filter((i) => i.position === p && (p === 'dessous' ? f.dernier : f.premier));
+  // Les images du bas vont avec la fin du bloc, les autres avec son début.
+  const parPosition = (p: PositionImage) =>
+    bloc.images.filter((i) => positionPour(bloc, i.position) === p && (p === 'dessous' || p.startsWith('bas-') || p === 'centre-bas' ? f.dernier : f.premier));
 
   // Filigrane : derrière le texte, sans influence sur la hauteur.
   const filigranes = parPosition('filigrane');
@@ -215,13 +215,16 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   section.appendChild(corps);
 
   const largeurColonne = colonnes === 2 ? (CONTENU.largeur - GOUTTIERE) / 2 : CONTENU.largeur;
-  const flottante = (img: ImageDansBloc, cote: 'gauche' | 'droite') => {
-    const d = dimensionsImage(img, ctx.biblio, largeurColonne, reglages.echelleImages);
-    const l = Math.min(d.largeur, largeurColonne * 0.9);
-    const el = elementImage(img, ctx, l, l / (d.info?.ratio ?? 1));
-    el.classList.add(`flottant-${cote}`);
-    return el;
-  };
+  const flottants = (cote: Cote): Flottant[] =>
+    (['haut', 'milieu', 'bas'] as const).flatMap((bande) =>
+      parPosition(bande === 'haut' ? cote : `${bande}-${cote}`).map((img) => {
+        const d = dimensionsImage(img, ctx.biblio, largeurColonne, reglages.echelleImages);
+        const l = Math.min(d.largeur, largeurColonne * 0.9);
+        const el = elementImage(img, ctx, l, l / (d.info?.ratio ?? 1));
+        el.classList.add(`flottant-${cote}`, `bande-${bande}`);
+        return { el, cote, bande };
+      }),
+    );
 
   const js = jetons(paras, f.debut, f.fin);
   // Le premier paragraphe reprend au milieu (coupure entre deux lignes).
@@ -230,10 +233,13 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   if (colonnes === 1) {
     const col = document.createElement('div');
     col.className = 'colonne';
-    parPosition('gauche').forEach((i) => col.appendChild(flottante(i, 'gauche')));
-    parPosition('droite').forEach((i) => col.appendChild(flottante(i, 'droite')));
-    // Une image « centre » en une colonne se comporte comme « au-dessus ».
-    parPosition('centre').forEach((i) => section.insertBefore(figure(i, 'figure-dessus'), corps));
+    const images = [...flottants('gauche'), ...flottants('droite')];
+    // Au centre d'une seule colonne : l'image occupe toute la largeur, le texte s'interrompt puis reprend.
+    for (const img of parPosition('centre-milieu')) {
+      const el = figure(img, 'flottant-plein bande-milieu');
+      images.push({ el, cote: 'gauche', bande: 'milieu' });
+    }
+    images.filter((x) => x.bande === 'haut').forEach((x) => col.appendChild(x.el));
     if (bloc.type === 'titre' && f.premier) {
       const h = document.createElement('h1');
       h.className = 'titre-livret';
@@ -248,42 +254,49 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     }
     remplirTexte(col, paras, js, suite);
     corps.appendChild(col);
+    if (images.some((x) => x.bande !== 'haut')) aPlacer.set(corps, { colonnes: [{ col, images }], centres: [], hauteur: 0 });
   } else {
     const a = document.createElement('div');
     a.className = 'colonne colonne-a';
     const b = document.createElement('div');
     b.className = 'colonne colonne-b';
-    const flottantsA = parPosition('gauche').map((i) => flottante(i, 'gauche'));
-    const flottantsB = parPosition('droite').map((i) => flottante(i, 'droite'));
-    const centres = parPosition('centre');
+    const imagesA = flottants('gauche');
+    const imagesB = flottants('droite');
+    const centres: Centre[] = [];
     let hauteurCentre = 0;
-    centres.forEach((img) => {
-      const d = dimensionsImage(img, ctx.biblio, CONTENU.largeur, reglages.echelleImages);
-      const l = Math.min(d.largeur, CONTENU.largeur * 0.7);
-      const h = l / (d.info?.ratio ?? 1);
-      const el = elementImage(img, ctx, l, h);
-      el.classList.add('image-centre');
-      el.style.top = `${hauteurCentre}px`;
-      corps.appendChild(el);
-      // Réserves de place symétriques dans les deux colonnes.
-      const reserve = (l - GOUTTIERE) / 2 + RETRAIT_IMAGE;
-      for (const [col, cote] of [[a, 'right'], [b, 'left']] as const) {
-        const r = document.createElement('div');
-        r.className = 'reserve-centre';
-        r.style.float = cote;
-        r.style.clear = cote;
-        r.style.width = `${reserve}px`;
-        r.style.height = `${h + RETRAIT_IMAGE}px`;
-        col.appendChild(r);
-      }
-      hauteurCentre += h + RETRAIT_IMAGE;
-    });
+    for (const bande of ['haut', 'milieu', 'bas'] as const)
+      parPosition(bande === 'haut' ? 'centre' : `centre-${bande}`).forEach((img) => {
+        const d = dimensionsImage(img, ctx.biblio, CONTENU.largeur, reglages.echelleImages);
+        const l = Math.min(d.largeur, CONTENU.largeur * 0.7);
+        const h = l / (d.info?.ratio ?? 1);
+        const el = elementImage(img, ctx, l, h);
+        el.classList.add('image-centre');
+        el.style.top = `${hauteurCentre}px`;
+        corps.appendChild(el);
+        // Réserves de place symétriques dans les deux colonnes, avec un blanc du côté où il y a du texte.
+        const largeur = (l - GOUTTIERE) / 2 + RETRAIT_IMAGE;
+        const avant = bande === 'haut' ? 0 : RETRAIT_IMAGE;
+        const hauteur = avant + h + (bande === 'bas' ? 0 : RETRAIT_IMAGE);
+        const reserves = [[imagesA, 'droite'], [imagesB, 'gauche']] as const;
+        for (const [images, cote] of reserves) {
+          const r = document.createElement('div');
+          r.className = 'reserve-centre';
+          r.style.float = r.style.clear = cote === 'gauche' ? 'left' : 'right';
+          r.style.width = `${largeur}px`;
+          r.style.height = `${hauteur}px`;
+          images.push({ el: r, cote, bande });
+          if (cote === 'gauche') centres.push({ el, reserve: r, avant });
+        }
+        hauteurCentre += hauteur;
+      });
     corps.style.minHeight = `${hauteurCentre}px`;
-    corps.dataset.reservesA = String(a.childElementCount);
-    corps.dataset.reservesB = String(b.childElementCount);
-    flottantsA.forEach((el) => a.appendChild(el));
-    flottantsB.forEach((el) => b.appendChild(el));
+    // Les réserves passent devant les images de côté, comme avant l'ajout du milieu et du bas.
+    for (const [col, images] of [[a, imagesA], [b, imagesB]] as const) {
+      images.sort((x, y) => Number(y.el.className === 'reserve-centre') - Number(x.el.className === 'reserve-centre'));
+      images.filter((x) => x.bande === 'haut').forEach((x) => col.appendChild(x.el));
+    }
     corps.append(a, b);
+    if ([...imagesA, ...imagesB].some((x) => x.bande !== 'haut')) aPlacer.set(corps, { colonnes: [{ col: a, images: imagesA }, { col: b, images: imagesB }], centres, hauteur: 0 });
     // Texte provisoire : tout dans la colonne A ; `equilibrer` répartit.
     aEquilibrer.set(corps, { js, paras, suite, coupes: coupesPossibles(js, bloc.type === 'chant') });
     remplirTexte(a, paras, js, suite);
@@ -291,18 +304,100 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
 
   parPosition('dessous').forEach((img) => section.appendChild(figure(img, 'figure-dessous')));
 
-  if (f.dernier && bloc.type === 'chant') {
-    const m = document.createElement('div');
-    m.className = 'mention-chant';
-    const morceaux = [bloc.auteurs?.trim(), bloc.cote?.trim() ? `cote ${bloc.cote.trim()}` : ''].filter(Boolean);
-    if (morceaux.length) m.textContent = morceaux.join(' · ');
-    else {
-      m.textContent = ctx.impression ? '' : '[Auteurs et cote à renseigner]';
-      m.classList.add('manquant');
-    }
-    section.appendChild(m);
-  }
   return section;
+}
+
+type Cote = 'gauche' | 'droite';
+
+/** Image (ou réserve de place) autour de laquelle passe le texte d'une colonne. */
+interface Flottant {
+  el: HTMLElement;
+  cote: Cote;
+  bande: 'haut' | 'milieu' | 'bas';
+}
+interface Centre {
+  el: HTMLElement;
+  reserve: HTMLElement;
+  /** Blanc au-dessus de l'image, dans la réserve. */
+  avant: number;
+}
+interface ImagesAPlacer {
+  colonnes: { col: HTMLElement; images: Flottant[] }[];
+  centres: Centre[];
+  /** Hauteur du corps trouvée au dernier placement : point de départ du suivant. */
+  hauteur: number;
+}
+/** Blocs qui ont des images au milieu ou en bas : leur place dépend de la hauteur du texte, donc d'une mesure. */
+const aPlacer = new WeakMap<HTMLElement, ImagesAPlacer>();
+
+/** Hauteur d'un élément, marges comprises. */
+function hauteurTotale(el: HTMLElement): number {
+  const s = getComputedStyle(el);
+  return el.offsetHeight + parseFloat(s.marginTop) + parseFloat(s.marginBottom);
+}
+
+/**
+ * Place les images du milieu et du bas. CSS ne sait faire flotter une image qu'à partir du haut : un bloc flottant
+ * de largeur nulle, sans effet sur le texte, la fait descendre à la bonne hauteur. Comme le texte se replie autour de
+ * l'image, sa hauteur change un peu : on recommence jusqu'à ce qu'elle soit stable.
+ * Retourne la hauteur nécessaire à chaque colonne (texte ou pile d'images).
+ */
+function placerImages(p: ImagesAPlacer): number[] {
+  const haut = p.colonnes.map(({ col, images }) => {
+    const tete = images.filter((x) => x.bande === 'haut').map((x) => x.el);
+    const reste = Array.from(col.children).filter((e) => !e.classList.contains('cale') && !images.some((x) => x.el === e));
+    col.replaceChildren(...tete, ...images.filter((x) => x.bande !== 'haut').map((x) => x.el), ...reste);
+    const mesures = new Map(images.map((x) => [x.el, hauteurTotale(x.el)]));
+    const pile = (cote: Cote, bande: Flottant['bande']) => images.filter((x) => x.cote === cote && x.bande === bande);
+    const somme = (xs: Flottant[]) => xs.reduce((t, x) => t + mesures.get(x.el)!, 0);
+    const cotes = (['gauche', 'droite'] as const).map((cote) => {
+      // Les images du haut peuvent être côte à côte : leur bas est mesuré, pas additionné.
+      const bas = Math.max(0, ...pile(cote, 'haut').map((x) => x.el.offsetTop - col.offsetTop + x.el.offsetHeight + parseFloat(getComputedStyle(x.el).marginBottom)));
+      return { cote, bas, milieu: pile(cote, 'milieu'), hMilieu: somme(pile(cote, 'milieu')), fin: pile(cote, 'bas'), hFin: somme(pile(cote, 'bas')) };
+    });
+    return { col, tete, reste, mesures, cotes, minimum: Math.max(...cotes.map((c) => c.bas + c.hMilieu + c.hFin)) };
+  });
+
+  const poser = (h: number): number[] =>
+    haut.map(({ col, tete, reste, mesures, cotes, minimum }) => {
+      const suite: { y: number; el: HTMLElement }[] = [];
+      for (const c of cotes) {
+        let y = c.bas;
+        const descendre = (cible: number, images: Flottant[]) => {
+          if (!images.length) return;
+          const cale = document.createElement('div');
+          cale.className = `cale cale-${c.cote}`;
+          cale.style.height = `${Math.max(0, cible - y)}px`;
+          suite.push({ y, el: cale });
+          y = Math.max(y, cible);
+          for (const x of images) {
+            x.el.style.clear = x.el.classList.contains('flottant-plein') ? 'both' : c.cote === 'gauche' ? 'left' : 'right';
+            suite.push({ y, el: x.el });
+            y += mesures.get(x.el)!;
+          }
+        };
+        descendre((h - c.hMilieu) / 2, c.milieu);
+        descendre(h - c.hFin, c.fin);
+      }
+      // Un flottant ne peut pas commencer plus haut que ceux qui le précèdent dans le document.
+      suite.sort((x, y) => x.y - y.y);
+      col.replaceChildren(...tete, ...suite.map((x) => x.el), ...reste);
+      const dernier = reste[reste.length - 1] as HTMLElement | undefined;
+      return Math.max(minimum, dernier ? dernier.offsetTop + dernier.offsetHeight - col.offsetTop : 0);
+    });
+
+  let h = p.hauteur;
+  let besoins = poser(h);
+  for (let i = 0; i < 6; i++) {
+    const besoin = Math.max(...besoins);
+    if (Math.abs(besoin - h) < 1) break;
+    // Le texte peut hésiter entre deux hauteurs : on garde alors la plus grande.
+    h = i < 3 ? besoin : Math.max(h, besoin);
+    besoins = poser(h);
+  }
+  p.hauteur = h;
+  for (const c of p.centres) c.el.style.top = `${c.reserve.offsetTop + c.avant}px`;
+  return besoins;
 }
 
 interface TexteAEquilibrer {
@@ -332,7 +427,9 @@ function coupesPossibles(js: Jeton[], chant: boolean): number[] {
  * coupures sont espacées, celle d'avant est préférée si elle donne un bloc moins haut.
  */
 export function equilibrer(section: HTMLElement) {
-  const corps = section.querySelector<HTMLElement>('.corps.colonnes-2');
+  const corps = section.querySelector<HTMLElement>('.corps');
+  const images = corps && aPlacer.get(corps);
+  if (corps?.classList.contains('colonnes-1') && images) placerImages(images);
   const donnees = corps && aEquilibrer.get(corps);
   if (!corps || !donnees) return;
   const { js, paras, suite, coupes } = donnees;
@@ -347,7 +444,9 @@ export function equilibrer(section: HTMLElement) {
     remplirTexte(a, paras, js.slice(0, k), suite);
     const suiteB = k > 0 && k < js.length && js[k].para === js[k - 1].para;
     remplirTexte(b, paras, js.slice(k), suiteB || (k === 0 && suite));
-    return { ha: a.offsetHeight, hb: b.offsetHeight };
+    if (!images) return { ha: a.offsetHeight, hb: b.offsetHeight };
+    const [ha, hb] = placerImages(images);
+    return { ha, hb };
   };
 
   let bas = 0;

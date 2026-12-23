@@ -1,4 +1,4 @@
-// Test de bout en bout de la mise en forme des textes : barre, cartes, coupures, annulation, rendu et export.
+// Test de bout en bout de la mise en forme des textes : barre, texte d'un seul tenant, coupures, annulation, rendu et export.
 // Usage : npm run test:edition  (captures dans test-output/edition/)
 
 import { createServer } from 'node:http';
@@ -47,15 +47,19 @@ try {
     await page.waitForTimeout(150);
   };
   const bloc = (id) => page.evaluate((i) => window.__ambon.livret().blocs.find((b) => b.id === i), id);
-  const carte = (i) => page.locator('.carte-texte').nth(i);
-  const saisie = (i) => page.locator(`.saisie[data-para="${i}"]`);
+  const saisie = (i) => page.locator(`.para[data-para="${i}"]`);
+  /** ↑ ↓ ✕ de la marge, pour le couplet du curseur. */
+  const outil = async (i, nom) => {
+    await saisie(i).click();
+    await page.locator('.outils-para').getByRole('button', { name: nom }).click();
+  };
   const bouton = (nom) => page.locator('.barre-forme').getByRole('button', { name: nom, exact: false });
-  /** Sélectionne une partie de texte d'une carte (ou pose le curseur après elle). */
+  /** Sélectionne une partie de texte d'un couplet (ou pose le curseur après elle). */
   const selectionner = (i, texte, curseur = false) =>
     page.evaluate(
       ([n, t, c]) => {
-        const z = document.querySelector(`.saisie[data-para="${n}"]`);
-        z.focus();
+        const z = document.querySelector(`.para[data-para="${n}"]`);
+        z.closest('.saisie').focus();
         const debut = z.textContent.indexOf(t);
         const borne = (pos) => {
           const w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT);
@@ -74,8 +78,8 @@ try {
 
   const chant = { texte: 'R/ Refrain de test\nligne deux\n\n1. Couplet un\nligne deux\n\n2. Couplet deux\nligne deux\n\n3. Couplet trois\nligne deux', images: [], colonnes: 2 };
   await ouvrir('b_chant', chant);
-  const noms = () => page.locator('.carte-texte header b').allTextContents();
-  verifier((await noms()).join() === 'Refrain,Couplet 1,Couplet 2,Couplet 3', `une carte par strophe (${await noms()})`);
+  const noms = () => page.locator('.para').evaluateAll((els) => els.map((e) => e.dataset.nom));
+  verifier((await page.locator('.saisie').count()) === 1 && (await noms()).join() === 'Refrain,Couplet 1,Couplet 2,Couplet 3', `une seule zone de saisie, un nom par strophe dans la marge (${await noms()})`);
 
   // Styles sur une sélection : modèle, page et boutons.
   await selectionner(0, 'Refrain de test');
@@ -97,12 +101,12 @@ try {
   verifier((await bouton('Gras').getAttribute('aria-pressed')) === 'true', 'le bouton Gras reflète la sélection');
   await capture('01-styles');
 
-  // Annuler et rétablir au clavier, depuis une carte.
+  // Annuler et rétablir au clavier, depuis le texte.
   for (let i = 0; i < 5; i++) await page.keyboard.press('Control+z').then(attendre);
   verifier(!(await bloc('b_chant')).riche?.[0].segments.some((s) => s.gras), 'Ctrl+Z défait la mise en forme');
   await page.keyboard.press('Control+y');
   await attendre();
-  verifier((await bloc('b_chant')).riche[0].segments.some((s) => s.gras), 'Ctrl+Y la refait (le curseur est resté dans la carte)');
+  verifier((await bloc('b_chant')).riche[0].segments.some((s) => s.gras), 'Ctrl+Y la refait (le curseur est resté dans le texte)');
 
   // Frappe : style en attente, accents, retour à la ligne en fin de texte, espaces.
   await selectionner(1, 'Couplet un', true);
@@ -117,22 +121,22 @@ try {
     JSON.stringify(b.riche[1].segments) === JSON.stringify([{ texte: '1. Couplet un été ' }, { texte: 'fort', gras: true }, { texte: ' fin\nligne deux' }]),
     `frappe avec gras activé puis désactivé (${JSON.stringify(b.riche[1].segments)})`,
   );
-  await saisie(1).press('Control+End');
+  await selectionner(1, 'ligne deux', true);
   await page.keyboard.press('Enter');
   await page.keyboard.type('ligne trois');
   await attendre();
-  verifier((await bloc('b_chant')).riche[1].segments.at(-1).texte.endsWith('ligne deux\nligne trois'), 'Entrée en fin de couplet : une ligne de plus, sans nouvelle carte');
+  verifier((await bloc('b_chant')).riche[1].segments.at(-1).texte.endsWith('ligne deux\nligne trois'), 'Entrée en fin de couplet : une ligne de plus, sans nouveau couplet');
 
   // Suppression d'un couplet, Remettre, déplacement.
-  await carte(2).getByRole('button', { name: /^Supprimer/ }).click();
+  await outil(2, /^Supprimer/);
   await attendre();
   const dansPage = () => page.locator('.planche .bloc[data-bloc-id="b_chant"]').first().textContent();
-  verifier(!(await dansPage()).includes('Couplet deux') && (await noms())[2] === 'Couplet 2, retiré de ce livret', 'couplet retiré de la page, carte conservée');
+  verifier(!(await dansPage()).includes('Couplet deux') && (await noms()).join() === 'Refrain,Couplet 1,Couplet 3' && (await page.locator('.pied-texte').textContent()).includes('Couplet 2 retiré'), 'couplet retiré de la page et du texte, signalé en bas');
   await capture('02-couplet-retire');
-  await page.getByRole('button', { name: 'Remettre' }).click();
+  await page.getByRole('button', { name: /^Remettre/ }).click();
   await attendre();
   verifier((await dansPage()).includes('Couplet deux'), 'Remettre : le couplet revient');
-  await carte(3).getByRole('button', { name: /^Monter/ }).click();
+  await outil(3, /^Monter/);
   await attendre();
   verifier((await noms()).join() === 'Refrain,Couplet 1,Couplet 3,Couplet 2', 'couplet déplacé');
 
@@ -142,18 +146,108 @@ try {
   b = await bloc('b_chant');
   verifier(b.texte === chant.texte && !b.riche && (await page.getByRole('button', { name: /Revenir au texte/ }).isDisabled()), 'Rétablir l’original');
 
+  // Une ligne vide commence un nouveau couplet.
+  await ouvrir('b_chant', { ...chant, texte: '1. Un\nfin un\n\n2. Deux\nfin deux' });
+  const texteBloc = async () => (await bloc('b_chant')).texte;
+  await selectionner(0, 'fin un', true);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Nouveau');
+  await attendre();
+  verifier((await texteBloc()) === '1. Un\nfin un\n\nNouveau\n\n2. Deux\nfin deux' && (await noms()).join() === 'Couplet 1,Strophe 2,Couplet 2', `ligne vide : nouveau couplet (${JSON.stringify(await texteBloc())})`);
+  await selectionner(2, '2. Deux', true);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('ligne insérée');
+  await attendre();
+  verifier((await texteBloc()).endsWith('2. Deux\nligne insérée\nfin deux'), 'Entrée au milieu puis frappe : une ligne de plus, sans couper le couplet');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await attendre();
+  verifier((await texteBloc()).endsWith('ligne insérée\n\nfin deux') && (await noms()).length === 4, 'ligne laissée vide : le couplet est séparé en deux');
+
+  // Sélection sur plusieurs couplets : mise en forme, copie, effacement et remplacement.
+  const deA = (a, posA, b, posB) =>
+    page.evaluate(
+      ([i, pi, j, pj]) => {
+        const borne = (n, pos) => {
+          const w = document.createTreeWalker(document.querySelector(`.para[data-para="${n}"]`), NodeFilter.SHOW_TEXT);
+          while (w.nextNode()) {
+            if (pos <= w.currentNode.length) return [w.currentNode, pos];
+            pos -= w.currentNode.length;
+          }
+        };
+        document.querySelector('.saisie').focus();
+        getSelection().setBaseAndExtent(...borne(i, pi), ...borne(j, pj));
+        return new Promise((ok) => setTimeout(ok, 30));
+      },
+      [a, posA, b, posB],
+    );
+  const trois = '1. abc\ndef\n\n2. ghi\njkl\n\n3. mno\npqr';
+  await ouvrir('b_chant', { ...chant, texte: trois });
+  await deA(0, 3, 2, 6);
+  await bouton('Gras').click();
+  await bouton('Centrer').click();
+  await attendre();
+  b = await bloc('b_chant');
+  verifier(
+    b.riche.map((p) => p.segments.filter((s) => s.gras).map((s) => s.texte).join('')).join('|') === 'abc\ndef|2. ghi\njkl|3. mno' && b.riche.every((p) => p.alignement === 'centre'),
+    'gras et centré sur trois couplets à la fois',
+  );
+  await capture('08-plusieurs-couplets');
+  const copie = await page.evaluate(() => {
+    const d = new DataTransfer();
+    document.querySelector('.saisie').dispatchEvent(new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true }));
+    return d.getData('text/plain');
+  });
+  verifier(copie === 'abc\ndef\n\n2. ghi\njkl\n\n3. mno', `copie avec les lignes vides (${JSON.stringify(copie)})`);
+  await page.keyboard.press('Delete');
+  await attendre();
+  verifier((await texteBloc()) === '1. \npqr', `effacement sur trois couplets (${JSON.stringify(await texteBloc())})`);
+  await page.locator('#btn-annuler').click();
+  await attendre();
+  verifier((await texteBloc()) === trois, 'Annuler ramène les trois couplets');
+  await deA(0, 3, 1, 3);
+  await page.keyboard.type('été ');
+  await attendre();
+  verifier((await texteBloc()) === '1. été ghi\njkl\n\n3. mno\npqr', `frappe à la place de deux couplets (${JSON.stringify(await texteBloc())})`);
+  // Accent composé (^ puis e) sur une sélection de deux couplets : le navigateur change la structure, Ambon la refait.
+  await deA(0, 3, 1, 3);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: '^', selectionStart: 1, selectionEnd: 1 });
+  await cdp.send('Input.insertText', { text: 'ê' });
+  await attendre();
+  verifier((await texteBloc()) === '1. êmno\npqr' && (await noms()).length === 1, `accent composé à la place de deux couplets (${JSON.stringify(await texteBloc())})`);
+  await page.keyboard.type('!');
+  await attendre();
+  verifier((await texteBloc()) === '1. ê!mno\npqr', `la frappe continue au bon endroit (${JSON.stringify(await texteBloc())})`);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('Rien');
+  await attendre();
+  verifier((await texteBloc()) === 'Rien', 'tout sélectionner, effacer, réécrire');
+  // Suppr à la fin d'un couplet, mot effacé en entier.
+  await ouvrir('b_chant', { ...chant, texte: 'un\n\ndeux' });
+  await selectionner(0, 'un', true);
+  await page.keyboard.press('Delete');
+  await attendre();
+  verifier((await texteBloc()) === 'un\ndeux', 'Suppr en fin de couplet : couplets réunis');
+  await page.keyboard.press('Control+Backspace');
+  await page.keyboard.type('x');
+  await attendre();
+  verifier((await texteBloc()) === 'x\ndeux', `mot effacé au clavier (${JSON.stringify(await texteBloc())})`);
+
   // Ctrl+Entrée, sur un chant sans lignes vides ; retour arrière pour recoller.
   await ouvrir('b_chant', { ...chant, texte: '1. Couplet un\nligne deux\n2. Couplet deux\nligne deux' });
-  verifier((await noms()).length === 1, 'chant sans ligne vide : une seule carte');
+  verifier((await noms()).length === 1, 'chant sans ligne vide : un seul couplet');
   await selectionner(0, '1. Couplet un\nligne deux', true);
   await page.keyboard.press('Control+Enter');
   await attendre();
   verifier((await noms()).join() === 'Couplet 1,Couplet 2' && (await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n\n2. Couplet deux\nligne deux', 'Ctrl+Entrée : deux couplets');
   await page.keyboard.press('Backspace');
   await attendre();
-  verifier((await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n2. Couplet deux\nligne deux', 'retour arrière en début de carte : couplets réunis');
+  verifier((await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n2. Couplet deux\nligne deux', 'retour arrière en début de couplet : couplets réunis');
 
-  // Collage d'un chant entier : une carte par strophe.
+  // Collage d'un chant entier : un couplet par strophe.
   await ouvrir('b_chant', { ...chant, texte: '' });
   await saisie(0).click();
   await page.evaluate(() => {
@@ -219,8 +313,7 @@ try {
   const long = Array.from({ length: 260 }, (_, i) => `mot${i}`).join(' ');
   await ouvrir('b_lecture', { texte: `${long}\n\n${long}`, images: [] });
   for (const i of [0, 1]) {
-    await saisie(i).click();
-    await page.keyboard.press('Control+a');
+    await deA(i, 0, i, long.length);
     await bouton('Gras').click();
     await bouton('Plus petit').click();
   }
@@ -264,8 +357,10 @@ try {
   // Fenêtre flottante.
   await ouvrir('b_lecture', { texte: 'Premier mot ici.\n\nSecond paragraphe.', images: [] });
   const fenetre = page.locator('.fenetre-texte');
+  verifier((await page.getByRole('button', { name: 'Agrandir le texte' }).count()) === 1 && (await page.locator('.cadre-texte > .agrandir').count()) === 1, 'une seule commande pour agrandir : l’icône, dans le coin du texte');
+  await capture('09-panneau');
   await page.getByRole('button', { name: 'Agrandir le texte' }).click();
-  verifier((await fenetre.locator('.saisie').count()) === 2 && (await page.locator('.panneau .saisie, .panneau .barre-forme').count()) === 0, 'fenêtre flottante : barre et cartes déplacées, pas dupliquées');
+  verifier((await fenetre.locator('.saisie').count()) === 1 && (await fenetre.locator('.para').count()) === 2 && (await page.locator('.panneau .saisie, .panneau .barre-forme').count()) === 0, 'fenêtre flottante : barre et texte déplacés, pas dupliqués');
   await selectionner(0, 'Premier', true);
   await page.keyboard.type(' beau');
   await selectionner(0, 'beau');
@@ -274,15 +369,15 @@ try {
   verifier((await paraPage(0).textContent()) === 'Premier beau mot ici.' && (await bloc('b_lecture')).riche[0].segments.some((s) => s.gras && s.texte === 'beau'), 'frappe et gras dans la fenêtre : la page suit');
   await page.keyboard.press('Control+z');
   await attendre();
-  verifier((await fenetre.locator('.saisie').count()) === 2 && !(await bloc('b_lecture')).riche?.[0].segments.some((s) => s.gras), 'Ctrl+Z dans la fenêtre, qui reste ouverte');
+  verifier((await fenetre.locator('.para').count()) === 2 && !(await bloc('b_lecture')).riche?.[0].segments.some((s) => s.gras), 'Ctrl+Z dans la fenêtre, qui reste ouverte');
   await capture('07-fenetre');
   const avantGlisse = await fenetre.boundingBox();
   await page.mouse.move(avantGlisse.x + 60, avantGlisse.y + 15);
   await page.mouse.down();
-  await page.mouse.move(avantGlisse.x + 180, avantGlisse.y + 75, { steps: 4 });
+  await page.mouse.move(avantGlisse.x - 60, avantGlisse.y - 45, { steps: 4 });
   await page.mouse.up();
   const apresGlisse = await fenetre.boundingBox();
-  verifier(Math.abs(apresGlisse.x - avantGlisse.x - 120) < 2 && Math.abs(apresGlisse.y - avantGlisse.y - 60) < 2, 'fenêtre déplacée par son titre');
+  verifier(Math.abs(apresGlisse.x - avantGlisse.x + 120) < 2 && Math.abs(apresGlisse.y - avantGlisse.y + 60) < 2, 'fenêtre déplacée par son titre');
   await page.mouse.move(apresGlisse.x + apresGlisse.width - 4, apresGlisse.y + apresGlisse.height - 4);
   await page.mouse.down();
   await page.mouse.move(apresGlisse.x + apresGlisse.width - 104, apresGlisse.y + apresGlisse.height - 84, { steps: 4 });
@@ -300,7 +395,16 @@ try {
   await saisie(0).click();
   await page.keyboard.press('Escape');
   await attendre();
-  verifier(!(await fenetre.isVisible()) && (await page.locator('.panneau .saisie').count()) === 2, 'Échap : le texte revient dans le panneau');
+  verifier(!(await fenetre.isVisible()) && (await page.locator('.panneau .para').count()) === 2, 'Échap : le texte revient dans le panneau');
+  await page.locator('.planche .bloc[data-bloc-id="b_psaume"]').first().dblclick({ position: { x: 40, y: 30 } });
+  await attendre();
+  verifier((await fenetre.isVisible()) && (await fenetre.locator('> header').textContent()).includes('Psaume (test)') && (await page.evaluate(() => document.activeElement.className)) === 'saisie', 'double-clic sur la page : la fenêtre s’ouvre, prête à écrire');
+  await page.getByRole('button', { name: 'Réduire' }).click();
+  await attendre();
+  verifier(!(await fenetre.isVisible()), 'Réduire : le texte revient dans le panneau');
+  await page.locator('.planche .bloc[data-bloc-id="b_titre"]').first().dblclick({ position: { x: 200, y: 20 } });
+  await attendre();
+  verifier(!(await fenetre.isVisible()), 'double-clic sur le titre du livret : pas de fenêtre');
 
   await ouvrir('b_lecture', { texte: 'Il dit\u00a0: un deux.', images: [] });
   await selectionner(0, 'un');

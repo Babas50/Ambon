@@ -43,8 +43,6 @@ export function livretDemo(): Livret {
         texte: couplets(4),
         colonnes: 2,
         images: [{ id: 'i2', imageId: 'colombe', position: 'centre', largeur: 34, opacite: 1 }],
-        auteurs: 'Auteur de test',
-        cote: 'X 00-00',
       },
       {
         id: 'b_lecture',
@@ -77,8 +75,6 @@ export function livretDemo(): Livret {
         texte: couplets(3),
         colonnes: 1,
         images: [{ id: 'i5', imageId: 'epi-de-ble', position: 'dessous', largeur: 30, opacite: 1 }],
-        auteurs: '',
-        cote: '',
       },
     ],
   };

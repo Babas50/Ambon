@@ -1,7 +1,7 @@
-// Fenêtre flottante d'édition du texte : la barre et les cartes du bloc sélectionné, en grand, au-dessus de l'éditeur.
+// Fenêtre flottante d'édition du texte : la barre et tout le texte du bloc sélectionné, en grand, au-dessus de l'éditeur.
 // Elle se déplace par son titre, s'agrandit par son coin, et laisse le reste de l'écran utilisable.
 
-import { h } from '../ui';
+import { h, icone, ICONES } from '../ui';
 
 /** Partie de la fenêtre qui reste toujours atteignable à l'écran. */
 const VISIBLE = { largeur: 160, hauteur: 60 };
@@ -15,7 +15,7 @@ export class FenetreTexte {
   readonly element = h(
     'section',
     { class: 'fenetre-texte', role: 'dialog', 'aria-label': 'Édition du texte', hidden: true },
-    h('header', { title: 'Glisser pour déplacer', onpointerdown: (e: PointerEvent) => this.deplacer(e) }, this.titre, h('button', { title: 'Revenir au panneau de droite (Échap)', onclick: () => this.surFermer() }, 'Fermer')),
+    h('header', { title: 'Glisser pour déplacer', onpointerdown: (e: PointerEvent) => this.deplacer(e) }, this.titre, h('button', { class: 'avec-icone', title: 'Revenir au panneau de droite (Échap)', onclick: () => this.surFermer() }, icone(ICONES.reduire), 'Réduire')),
     this.contenu,
   );
 
@@ -26,18 +26,18 @@ export class FenetreTexte {
     window.addEventListener('resize', () => !this.element.hidden && this.placer(this.element.offsetLeft, this.element.offsetTop));
   }
 
-  montrer(titre: string, barre: HTMLElement, cartes: HTMLElement) {
+  montrer(titre: string, barre: HTMLElement, texte: HTMLElement, pied: HTMLElement) {
     const defilement = this.corps.scrollTop;
     this.titrer(titre);
-    this.corps.replaceChildren(cartes);
-    this.contenu.replaceChildren(barre, this.corps);
+    this.corps.replaceChildren(texte);
+    this.contenu.replaceChildren(barre, this.corps, pied);
     this.element.hidden = false;
     if (!this.element.style.width) {
-      // Première ouverture : à gauche du panneau de droite. Ensuite, taille et place sont gardées.
-      this.element.style.width = `${Math.min(900, Math.round(innerWidth * 0.6))}px`;
-      this.element.style.height = `${Math.round(innerHeight * 0.72)}px`;
-      const panneau = document.querySelector<HTMLElement>('.panneau.droite')?.offsetWidth ?? 0;
-      this.placer(Math.max(10, innerWidth - panneau - this.element.offsetWidth - 10), Math.round(innerHeight * 0.16));
+      // Première ouverture : à droite, sur le panneau, pour que la page reste visible. Ensuite, taille et place sont gardées.
+      const haut = Math.round(document.querySelector('.espace-travail')?.getBoundingClientRect().top ?? 140) + 6;
+      this.element.style.width = `${Math.min(780, Math.max(600, Math.round(innerWidth * 0.42)))}px`;
+      this.element.style.height = `${innerHeight - haut - 10}px`;
+      this.placer(innerWidth - this.element.offsetWidth - 10, haut);
     }
     this.corps.scrollTop = defilement;
   }

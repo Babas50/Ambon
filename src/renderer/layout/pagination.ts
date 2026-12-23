@@ -77,7 +77,8 @@ function lignes(p: HTMLElement | null | undefined): number {
   const style = getComputedStyle(p);
   const lh = parseFloat(style.lineHeight);
   if (!(lh > 0)) return 0;
-  if (!p.querySelector('[style*="font-size"]')) return Math.round((p.offsetHeight - parseFloat(style.paddingTop)) / lh);
+  // Une image au milieu de la colonne fait un trou dans le paragraphe : ses lignes sont comptées une par une.
+  if (!p.querySelector('[style*="font-size"]') && !p.parentElement!.querySelector('.flottant-plein')) return Math.round((p.offsetHeight - parseFloat(style.paddingTop)) / lh);
   // Tailles mélangées : les lignes n'ont pas toutes la même hauteur, on les compte une par une.
   const texte = document.createRange();
   texte.selectNodeContents(p);
@@ -182,8 +183,8 @@ function chercherCoupe(f0: Omit<Fragment, 'fin' | 'dernier' | 'premier'>, dispo:
   return fragMilieu;
 }
 
-export function paginer(livret: Livret, biblio: Map<string, ImageBibliotheque>, reglages: ReglagesMiseEnPage, impression = false): ResultatPagination {
-  const ctx: ContexteRendu = { reglages, biblio, impression };
+export function paginer(livret: Livret, biblio: Map<string, ImageBibliotheque>, reglages: ReglagesMiseEnPage): ResultatPagination {
+  const ctx: ContexteRendu = { reglages, biblio };
   const cles = ordreLecture(livret);
   const ecart = ESPACE_BLOCS_MM * MM * reglages.espacement;
   const pages: PageCalculee[] = [];

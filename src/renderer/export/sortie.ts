@@ -32,17 +32,15 @@ export function imagesTropPetites(res: ResultatPagination, biblio: Map<string, I
   return [...titres];
 }
 
-/** Contrôles avant export : mentions de chants manquantes, débordement. */
+/** Contrôles avant export : images introuvables ou trop petites, débordement. */
 export function controlerAvantExport(livret: Livret, biblio: Map<string, ImageBibliotheque>): AlerteExport[] {
   const alertes: AlerteExport[] = [];
   for (const b of livret.blocs) {
-    if (b.type === 'chant' && (!b.auteurs?.trim() || !b.cote?.trim()))
-      alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : auteurs ou cote manquants.` });
     for (const i of b.images) {
       if (!biblio.has(i.imageId)) alertes.push({ niveau: 'avertissement', message: `« ${b.titre} » : image introuvable dans la bibliothèque.` });
     }
   }
-  const res = paginer(livret, biblio, livret.reglages, true);
+  const res = paginer(livret, biblio, livret.reglages);
   for (const t of imagesTropPetites(res, biblio, livret))
     alertes.push({ niveau: 'avertissement', message: `Image « ${t} » : trop petite pour une impression nette (150 dpi conseillés).` });
   if (!res.tient)
@@ -65,7 +63,7 @@ function styleTaillePage(css: string) {
  * Retourne la fonction qui rétablit l'écran normal.
  */
 export function preparerImpression(livret: Livret, biblio: Map<string, ImageBibliotheque>, type: TypeSortie): () => void {
-  const res = paginer(livret, biblio, livret.reglages, true);
+  const res = paginer(livret, biblio, livret.reglages);
   const pages = construireToutesLesPages(res, livret, biblio);
   const racine = document.getElementById('impression')!;
   racine.replaceChildren();

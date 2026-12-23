@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 80" width="600" height="80">
+<g fill="none" stroke="#2b2b2b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M40 40H236M364 40H560"/>
+<circle cx="250" cy="40" r="3" fill="#2b2b2b"/><circle cx="350" cy="40" r="3" fill="#2b2b2b"/>
+<g transform="translate(300 42) scale(0.44) translate(-100 -112)" stroke-width="5"><path d="M90 108C72 88 46 68 16 56C30 74 40 84 48 92C40 92 32 90 24 88C38 102 54 112 70 116C62 118 54 118 46 118C60 126 74 128 88 124Z" fill="#fff"/>
+<path d="M90 108C72 88 46 68 16 56C30 74 40 84 48 92C40 92 32 90 24 88C38 102 54 112 70 116C62 118 54 118 46 118C60 126 74 128 88 124Z" transform="translate(200 0) scale(-1 1)" fill="#fff"/>
+<path d="M78 100C62 88 46 78 30 70"/>
+<path d="M78 100C62 88 46 78 30 70" transform="translate(200 0) scale(-1 1)"/>
+<path d="M76 110C62 104 50 100 38 98"/>
+<path d="M76 110C62 104 50 100 38 98" transform="translate(200 0) scale(-1 1)"/>
+<path d="M100 52L86 60L90 88C92 98 92 106 88 116C86 130 90 144 100 150C110 144 114 130 112 116C108 106 108 98 110 88L114 60Z" fill="#fff"/>
+<circle cx="100" cy="156" r="10" fill="#fff"/>
+<path d="M95 164L100 174L105 164" fill="#fff"/>
+<path d="M94 62L96 84M106 62L104 84M100 56V84"/></g>
+</g>
+</svg>

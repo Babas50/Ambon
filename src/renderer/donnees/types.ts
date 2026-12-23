@@ -41,8 +41,6 @@ export interface Chant extends FicheCommune {
   couplets: string[];
   /** Refrain et couplets mis en forme. Ignoré s'il ne correspond plus au texte brut (voir texte/fiche.ts). */
   riche?: Paragraphe[];
-  auteurs: string;
-  cote: string;
   moments: string[];
   temps: string[];
   /** Historique d'utilisation : dates ISO des livrets exportés qui contenaient ce chant. */

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<g fill="none" stroke="#2b2b2b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M133.9 73.5L162 76L133.9 78.5" fill="#fff" stroke-width="2.4"/>
+<path d="M133.4 82.3L148.3 88.9L132.1 87.2" fill="#fff" stroke-width="2.4"/>
+<path d="M130.6 90.7L153.7 107L128.1 95.2" fill="#fff" stroke-width="2.4"/>
+<path d="M125.8 98.2L135.4 111.4L122.2 101.8" fill="#fff" stroke-width="2.4"/>
+<path d="M119.2 104.1L131 129.7L114.7 106.6" fill="#fff" stroke-width="2.4"/>
+<path d="M111.2 108.1L112.9 124.3L106.3 109.4" fill="#fff" stroke-width="2.4"/>
+<path d="M93.7 109.4L87.1 124.3L88.8 108.1" fill="#fff" stroke-width="2.4"/>
+<path d="M85.3 106.6L69 129.7L80.8 104.1" fill="#fff" stroke-width="2.4"/>
+<path d="M77.8 101.8L64.6 111.4L74.2 98.2" fill="#fff" stroke-width="2.4"/>
+<path d="M71.9 95.2L46.3 107L69.4 90.7" fill="#fff" stroke-width="2.4"/>
+<path d="M67.9 87.2L51.7 88.9L66.6 82.3" fill="#fff" stroke-width="2.4"/>
+<path d="M66.1 78.5L38 76L66.1 73.5" fill="#fff" stroke-width="2.4"/>
+<path d="M66.6 69.7L51.7 63.1L67.9 64.8" fill="#fff" stroke-width="2.4"/>
+<path d="M69.4 61.3L46.3 45L71.9 56.8" fill="#fff" stroke-width="2.4"/>
+<path d="M74.2 53.8L64.6 40.6L77.8 50.2" fill="#fff" stroke-width="2.4"/>
+<path d="M80.8 47.9L69 22.3L85.3 45.4" fill="#fff" stroke-width="2.4"/>
+<path d="M88.8 43.9L87.1 27.7L93.7 42.6" fill="#fff" stroke-width="2.4"/>
+<path d="M97.5 42.1L100 14L102.5 42.1" fill="#fff" stroke-width="2.4"/>
+<path d="M106.3 42.6L112.9 27.7L111.2 43.9" fill="#fff" stroke-width="2.4"/>
+<path d="M114.7 45.4L131 22.3L119.2 47.9" fill="#fff" stroke-width="2.4"/>
+<path d="M122.2 50.2L135.4 40.6L125.8 53.8" fill="#fff" stroke-width="2.4"/>
+<path d="M128.1 56.8L153.7 45L130.6 61.3" fill="#fff" stroke-width="2.4"/>
+<path d="M132.1 64.8L148.3 63.1L133.4 69.7" fill="#fff" stroke-width="2.4"/>
+<circle cx="100" cy="76" r="34" fill="#fff"/>
+<circle cx="100" cy="76" r="24" fill="#fff"/>
+<path d="M100 64V88M90 74H110"/>
+<path d="M100 14V-2M93 5H107" transform="translate(0 4)"/>
+<path d="M94 110H106L104 128H96Z" fill="#fff"/>
+<ellipse cx="100" cy="136" rx="12" ry="8" fill="#fff"/>
+<path d="M96 144H104V160H96Z" fill="#fff"/>
+<path d="M62 188C64 172 80 162 100 162C120 162 136 172 138 188Z" fill="#fff"/>
+<path d="M56 188H144V196H56Z" fill="#fff"/>
+</g>
+</svg>

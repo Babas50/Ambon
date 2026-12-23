@@ -14,7 +14,7 @@ import { chargerBibliotheque } from './library/images';
 import { copieMigration, emplacementBase, enregistrer, maintenant, sauvegarderTout } from './donnees/depot';
 import type { FicheLivret } from './donnees/types';
 import { $, h, informer, modale, SVG_PUPITRE } from './ui';
-import { fermerEditeur, ouvrirEditeur } from './ecrans/editeur';
+import { enregistrerLivretOuvert, fermerEditeur, ouvrirEditeur } from './ecrans/editeur';
 import { categories, ecranLivrets } from './ecrans/livrets';
 import { ecranChants } from './ecrans/chants';
 import { ecranTextes } from './ecrans/textes';
@@ -53,7 +53,12 @@ async function aller(ecran: Ecran) {
   const zone = $('#contenu');
   switch (ecran) {
     case 'livrets':
-      await ecranLivrets(zone, biblio, ouvrirLivret);
+      await ecranLivrets(zone, biblio, ouvrirLivret, (id) => {
+        // Sans cela, l'onglet Éditeur rouvrirait le livret supprimé et l'enregistrerait de nouveau.
+        if (livretOuvert?.id !== id) return;
+        livretOuvert = null;
+        $('.entete nav a[data-ecran="editeur"]').setAttribute('aria-disabled', 'true');
+      });
       break;
     case 'editeur':
       await ouvrirEditeur(zone, livretOuvert!, biblio, () => void aller('livrets'));
@@ -82,7 +87,7 @@ function ouvrirLivret(f: FicheLivret) {
 /** Avant un redémarrage pour mise à jour : enregistre le livret ouvert, demande pour une fiche modifiée. */
 async function avantRedemarrage(): Promise<boolean> {
   if (gardeSortie && !(await gardeSortie())) return false;
-  if (ecranCourant === 'editeur') await fermerEditeur();
+  if (ecranCourant === 'editeur') await enregistrerLivretOuvert();
   return true;
 }
 
@@ -98,8 +103,20 @@ async function aPropos() {
   );
 }
 
+/** Copie complète, dernières modifications du livret ouvert comprises. */
+async function copierTout(): Promise<string | null> {
+  if (ecranCourant === 'editeur') await enregistrerLivretOuvert();
+  return sauvegarderTout();
+}
+
 async function sauvegarde() {
-  const chemin = await sauvegarderTout();
+  let chemin: string | null;
+  try {
+    chemin = await copierTout();
+  } catch (e) {
+    console.warn('Sauvegarde impossible', e);
+    return informer('Sauvegarde impossible', 'La copie n’a pas pu être écrite. Vérifiez la place disponible ou choisissez un autre dossier.');
+  }
   if (chemin) informer('Sauvegarde faite', `Toutes les bibliothèques (livrets, chants, textes, images, paroisses) sont enregistrées dans : ${chemin}`);
 }
 
@@ -185,8 +202,8 @@ async function demarrer() {
   } else await aller('livrets');
   document.body.dataset.pret = '1';
   const copie = await copieMigration();
-  if (copie) informer('Bibliothèques mises à jour', `Le statut des droits et la source des textes ont été retirés d’Ambon. Tout ce qui était noté est conservé dans une copie faite juste avant : ${copie}`);
-  void verifierAuDemarrage(avantRedemarrage);
+  if (copie) informer('Bibliothèques mises à jour', `Les auteurs et la cote des chants, le statut des droits et la source des textes ne sont plus utilisés par Ambon : ils ont été retirés des fiches. Tout ce qui était noté est conservé dans une copie faite juste avant : ${copie}`);
+  void verifierAuDemarrage({ sauvegarder: copierTout, avantRedemarrage });
 }
 
 void demarrer();
