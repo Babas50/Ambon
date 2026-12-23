@@ -4,22 +4,16 @@ import type { Bloc } from '../model';
 import { charger } from '../donnees/depot';
 import { correspond, trier } from '../donnees/recherche';
 import type { Chant, Texte } from '../donnees/types';
+import { chantPourLivret, richeDuTexte } from '../texte/fiche';
 import { dateLisible, h, modale } from '../ui';
 
-export function texteDuChant(c: Chant): string {
-  const morceaux: string[] = [];
-  if (c.refrain.trim()) morceaux.push(`R/ ${c.refrain.trim()}`);
-  c.couplets.filter((x) => x.trim()).forEach((x, i) => morceaux.push(/^\d+[.)]/.test(x.trim()) ? x.trim() : `${i + 1}. ${x.trim()}`));
-  return morceaux.join('\n\n');
-}
-
 export function chantVersBloc(c: Chant): Partial<Bloc> {
-  return { titre: c.titre, texte: texteDuChant(c), riche: undefined, original: undefined, auteurs: c.auteurs, cote: c.cote, source: c.source, droits: c.droits, origine: { collection: 'chants', id: c.id } };
+  return { titre: c.titre, ...chantPourLivret(c), original: undefined, richeOriginal: undefined, auteurs: c.auteurs, cote: c.cote, source: c.source, droits: c.droits, origine: { collection: 'chants', id: c.id } };
 }
 
 export function texteVersBloc(t: Texte): Partial<Bloc> {
   const titre = t.reference ? `${t.titre} (${t.reference})` : t.titre;
-  return { titre, texte: t.contenu, riche: undefined, original: undefined, source: t.source, droits: t.droits, origine: { collection: 'textes', id: t.id } };
+  return { titre, texte: t.contenu, riche: richeDuTexte(t), original: undefined, richeOriginal: undefined, source: t.source, droits: t.droits, origine: { collection: 'textes', id: t.id } };
 }
 
 export async function choisirDansBibliotheque(collection: 'chants' | 'textes', surChoix: (valeurs: Partial<Bloc>) => void) {

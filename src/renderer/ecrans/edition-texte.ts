@@ -33,6 +33,12 @@ export interface LiensEdition {
   retablir: () => void;
 }
 
+/** Cartes d'une fiche de bibliothèque : pas de « retiré de ce livret », noms et boutons propres à la fiche. */
+export interface CartesDeFiche {
+  nommer: (paras: Paragraphe[], i: number) => string;
+  boutons: (paras: Paragraphe[], i: number) => HTMLElement[];
+}
+
 interface Curseur {
   para: number;
   debut: number;
@@ -81,7 +87,7 @@ export class EditionTexte {
   private listes = new Map<Espacement, HTMLSelectElement>();
   private taille = h('output', { class: 'valeur', 'aria-label': 'Taille du texte' });
 
-  constructor(private readonly liens: LiensEdition, precedente: EditionTexte | null = null) {
+  constructor(private readonly liens: LiensEdition, precedente: EditionTexte | null = null, private readonly fiche: CartesDeFiche | null = null) {
     // Après une annulation, le panneau est refait : on garde la place du curseur.
     if (precedente) {
       this.curseur = precedente.curseur;
@@ -94,12 +100,31 @@ export class EditionTexte {
       this.rendreCartes();
     });
     courante = this;
+    this.cartes.addEventListener('focusin', () => (courante = this));
     this.rendreCartes();
   }
 
   /** À appeler une fois les cartes dans la page : replace le curseur. */
   reprendre() {
     if (this.curseur) this.placerCurseur();
+  }
+
+  /** Refait les cartes après un changement venu d'ailleurs (annulation, bouton de fiche). */
+  rafraichir() {
+    this.enAttente = null;
+    if (this.curseur && this.curseur.para >= this.paras().length) this.curseur = null;
+    this.rendreCartes();
+    this.reprendre();
+  }
+
+  /** « Fusionner » : la carte rejoint la précédente, sur une nouvelle ligne. */
+  fusionner(i: number) {
+    this.curseur = { para: i, debut: 0, fin: 0 };
+    this.rejoindrePrecedent();
+  }
+
+  private nom(paras: Paragraphe[], i: number): string {
+    return this.fiche ? this.fiche.nommer(paras, i) : nomParagraphe(this.liens.bloc(), paras, i);
   }
 
   // ---------- Modèle ----------
@@ -233,7 +258,7 @@ export class EditionTexte {
 
   private supprimerCarte(i: number) {
     this.modifier((paras) => {
-      if (texteDe(paras[i]).trim()) paras[i].retire = true;
+      if (!this.fiche && texteDe(paras[i]).trim()) paras[i].retire = true;
       else paras.splice(i, 1);
     });
     this.curseur = null;
@@ -260,7 +285,7 @@ export class EditionTexte {
     const defilement = this.cartes.closest('.corps-panneau');
     const haut = defilement?.scrollTop ?? 0;
     this.cartes.replaceChildren(
-      ...paras.map((p, i) => this.carte(bloc, paras, p, i)),
+      ...paras.map((p, i) => this.carte(paras, p, i)),
       h(
         'button',
         {
@@ -279,8 +304,8 @@ export class EditionTexte {
     this.majBarre();
   }
 
-  private carte(bloc: Bloc, paras: Paragraphe[], p: Paragraphe, i: number): HTMLElement {
-    const nom = nomParagraphe(bloc, paras, i);
+  private carte(paras: Paragraphe[], p: Paragraphe, i: number): HTMLElement {
+    const nom = this.nom(paras, i);
     if (p.retire)
       return h(
         'section',
@@ -310,6 +335,7 @@ export class EditionTexte {
         h('b', {}, nom),
         h('button', { disabled: i === 0, title: 'Monter', 'aria-label': `Monter : ${nom}`, onclick: () => this.deplacerCarte(i, i - 1) }, '↑'),
         h('button', { disabled: i === paras.length - 1, title: 'Descendre', 'aria-label': `Descendre : ${nom}`, onclick: () => this.deplacerCarte(i, i + 1) }, '↓'),
+        ...(this.fiche?.boutons(paras, i) ?? []),
         h('button', { class: 'danger', 'aria-label': `Supprimer : ${nom}`, onclick: () => this.supprimerCarte(i) }, 'Supprimer'),
       ),
       this.zoneSaisie(p, i, nom),
@@ -408,7 +434,7 @@ export class EditionTexte {
       this.placerCurseur();
     }
     const titre = zone.parentElement!.querySelector('header b')!;
-    titre.textContent = nomParagraphe(this.liens.bloc(), this.paras(), i);
+    titre.textContent = this.nom(this.paras(), i);
     this.majBarre();
   }
 

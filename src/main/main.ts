@@ -1,6 +1,6 @@
 // Processus principal Electron : fenêtre, exports PDF (printToPDF de Chromium) et PNG (rendu hors écran).
 
-import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { BaseAmbon } from './bdd';
@@ -21,6 +21,7 @@ installerMiseAJour({ cheminBase: () => bdd().chemin, sauvegarder: (d) => bdd().s
 
 ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
 ipcMain.handle('bdd:enregistrer', (_e, c: string, fiche: { id: string }) => bdd().enregistrer(c, fiche));
+ipcMain.handle('bdd:enregistrer-lot', (_e, lot: { collection: string; fiche: { id: string } }[]) => bdd().enregistrerLot(lot));
 ipcMain.handle('bdd:supprimer', (_e, c: string, id: string) => bdd().supprimer(c, id));
 ipcMain.handle('bdd:emplacement', () => bdd().chemin);
 ipcMain.handle('bdd:sauvegarder', async () => {
@@ -41,14 +42,11 @@ ipcMain.handle('bdd:sauvegarder', async () => {
   return destination;
 });
 
-// Import AELF : API publique sans clé. La requête part d'ici pour ne pas dépendre des règles CORS du site.
-const ZONES_AELF = new Set(['france', 'belgique', 'canada', 'luxembourg', 'suisse', 'afrique', 'romain']);
-ipcMain.handle('aelf:messes', async (_e, date: string, zone: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ZONES_AELF.has(zone)) throw new Error('Date ou zone invalide.');
-  const base = process.env.AMBON_AELF_URL ?? 'https://api.aelf.org';
-  const r = await net.fetch(`${base}/v1/messes/${date}/${zone}`, { headers: { accept: 'application/json' } });
-  if (!r.ok) throw new Error(`L’AELF a répondu ${r.status}.`);
-  return r.json();
+// « Ouvrir le fichier d'origine » pendant un import : seulement un document Word ou PDF, dans le logiciel habituel.
+ipcMain.handle('import:ouvrir', async (_e, chemin: string) => {
+  if (!path.isAbsolute(chemin) || !/\.(docx|pdf)$/i.test(chemin)) throw new Error('Seuls les fichiers Word et PDF peuvent être ouverts.');
+  const erreur = await shell.openPath(chemin);
+  if (erreur) throw new Error(erreur);
 });
 
 function creerFenetre() {

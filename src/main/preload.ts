@@ -1,6 +1,6 @@
 // Pont minimal et typé entre l'interface et le processus principal.
 
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 contextBridge.exposeInMainWorld('ambon', {
   exporterPdf: (o: { type: 'pdf-impression' | 'pdf-leger'; nom: string }) => ipcRenderer.invoke('exporter-pdf', o),
@@ -10,13 +10,14 @@ contextBridge.exposeInMainWorld('ambon', {
 contextBridge.exposeInMainWorld('ambonBdd', {
   lister: (c: string) => ipcRenderer.invoke('bdd:lister', c),
   enregistrer: (c: string, fiche: unknown) => ipcRenderer.invoke('bdd:enregistrer', c, fiche),
+  enregistrerLot: (lot: { collection: string; fiche: unknown }[]) => ipcRenderer.invoke('bdd:enregistrer-lot', lot),
   supprimer: (c: string, id: string) => ipcRenderer.invoke('bdd:supprimer', c, id),
   sauvegarder: () => ipcRenderer.invoke('bdd:sauvegarder'),
   emplacement: () => ipcRenderer.invoke('bdd:emplacement'),
 });
 
-contextBridge.exposeInMainWorld('ambonAelf', {
-  messes: (date: string, zone: string) => ipcRenderer.invoke('aelf:messes', date, zone),
+contextBridge.exposeInMainWorld('ambonImport', {
+  ouvrirOriginal: (fichier: File) => ipcRenderer.invoke('import:ouvrir', webUtils.getPathForFile(fichier)),
 });
 
 contextBridge.exposeInMainWorld('ambonMaj', {

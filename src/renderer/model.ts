@@ -51,6 +51,8 @@ export interface Paragraphe {
   /** Espaces avant et après, en points à 100 % d'espacement. */
   avant?: number;
   apres?: number;
+  /** Fiche de chant seulement : ce paragraphe est le refrain. Dans un livret, le refrain se reconnaît à sa marque « R/ ». */
+  refrain?: boolean;
   /** Retiré de ce livret, récupérable avec « Remettre ». */
   retire?: boolean;
 }
@@ -69,6 +71,8 @@ export interface Bloc {
   riche?: Paragraphe[];
   /** Texte d'avant la première modification, pour « Rétablir l'original ». Vide si le bloc a été saisi à la main. */
   original?: string;
+  /** Mise en forme d'origine, venue de la bibliothèque : rétablie avec `original`. */
+  richeOriginal?: Paragraphe[];
   colonnes: 1 | 2;
   images: ImageDansBloc[];
   /** Source du texte et statut des droits (cahier des charges : statut sur chaque texte et chant). */

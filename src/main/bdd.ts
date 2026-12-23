@@ -37,6 +37,18 @@ export class BaseAmbon {
       .run(fiche.id, JSON.stringify(fiche));
   }
 
+  /** Plusieurs fiches en une seule transaction : toutes sont enregistrées, ou aucune. */
+  enregistrerLot(lot: { collection: string; fiche: { id: string } }[]): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const { collection, fiche } of lot) this.enregistrer(collection, fiche);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
   supprimer(c: string, id: string): void {
     const t = this.verifier(c);
     this.db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);

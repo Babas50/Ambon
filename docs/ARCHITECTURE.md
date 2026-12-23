@@ -21,6 +21,7 @@ src/main/            Processus principal Electron
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, statut des droits, réglages
   texte/riche.ts     Texte mis en forme : modèle, styles, coupures (sans DOM)
+  texte/fiche.ts     Texte mis en forme des fiches de chants et de textes, passage vers un livret
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
   layout/pagination.ts  Écoulement des blocs dans les pages A5, règles de coupure, mise en page automatique
   layout/optimisation.ts  Pistes mesurées pour gagner de la place (« Chercher de la place »)
@@ -31,9 +32,9 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   library/images.ts  Bibliothèque d'images et métadonnées de droits
   main.ts            Coquille : en-tête, navigation entre les écrans
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
-  donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche,
-                     aelf.ts : conversion des lectures AELF en fiches de textes
-  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, écran de bibliothèque générique
+  donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
+  import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en cartes
+  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -65,20 +66,9 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 ## Prochaines étapes prévues
 
 1. Restauration d'une sauvegarde depuis l'application.
-2. Import Word (mammoth) et PDF avec texte (pdf.js), avec relecture : spécifié, non codé, voir [IMPORT.md](IMPORT.md). JPEG et PDF scannés (Tesseract hors ligne) : seconde étape.
+2. Import des JPEG et PDF scannés (Tesseract hors ligne) : seconde étape, voir [IMPORT.md](IMPORT.md).
 3. Version gros caractères.
 4. Installeur signé.
-
-## Import AELF (activé le 18/12/2026, abandonné le 23/12/2026)
-
-Sébastien a abandonné cet import au profit de sa bibliothèque personnelle. Le code décrit ici est encore présent dans la version 0.4.0 ; son retrait est décrit dans [IMPORT.md](IMPORT.md).
-
-- Source : API publique `https://api.aelf.org/v1/messes/AAAA-MM-JJ/zone`, sans clé ni compte. Vérifiée le 18/12/2026.
-- Dans l'application, la requête part du processus principal (`aelf:messes`, `net.fetch`) : pas de dépendance aux règles CORS du site. Dans un navigateur (développement, tests), `fetch` direct, autorisé par la CSP (`connect-src https://api.aelf.org`).
-- Chaque lecture devient une fiche de la bibliothèque des textes : Première lecture, Psaume (refrain en tête, préfixé R/), Deuxième lecture, Acclamation de l'Évangile, Évangile. Type, référence, année A/B/C, temps liturgique et étiquettes (AELF, nom du jour, date) sont remplis. Le HTML de l'AELF est converti en texte brut : paragraphes séparés par une ligne vide, retours à la ligne conservés.
-- Droits : source « Textes liturgiques © AELF, Paris » sur chaque fiche ; statut des droits choisi à l'import par la paroisse (« En attente » par défaut, mémorisé ensuite). Un statut « En attente » déclenche l'alerte habituelle avant export. La mention est imprimée en dernière page du livret dès qu'un bloc de texte porte une source avec ©.
-- Doublons : une lecture déjà importée pour la même date (même titre, même référence) est ignorée.
-- Interrupteur : `AELF_ACTIVE` dans `ecrans/textes.ts`.
 
 ## Points de vigilance
 

@@ -4,8 +4,11 @@ import type { Livret, StatutDroits } from '../model';
 import { nouvelId } from '../model';
 import { charger, enregistrer, lire } from '../donnees/depot';
 import { MOMENTS, TEMPS, type Chant } from '../donnees/types';
-import { cases, champ, dateLisible, entree, h, liste, zoneTexte } from '../ui';
+import { cases, champ, dateLisible, entree, h, liste } from '../ui';
+import { ecrireChant, parasDuChant } from '../texte/fiche';
 import { base, ecranBibliotheque } from './bibliotheque';
+import { CartesFiche } from './cartes-fiche';
+import { boutonImport } from './import';
 
 export const OPTIONS_DROITS = [
   ['libre', 'Libre'],
@@ -33,6 +36,40 @@ const derniere = (c: Chant) => c.utilisations.at(-1) ?? '';
 function frequence(c: Chant): string {
   const n = c.utilisations.length;
   return n === 0 ? 'jamais' : n < 3 ? 'rare' : n < 10 ? 'regulier' : 'frequent';
+}
+
+/** Champs d'un chant, sans le titre ni les paroles : partagés par la fiche et l'écran d'import. */
+export function champsChant(c: Chant, changer: () => void): HTMLElement[] {
+  const texte = (valeur: string, maj: (v: string) => void) => {
+    const el = entree(valeur);
+    el.addEventListener('input', () => {
+      maj(el.value);
+      changer();
+    });
+    return el;
+  };
+  const droits = liste(OPTIONS_DROITS, c.droits);
+  droits.addEventListener('change', () => {
+    c.droits = droits.value as StatutDroits;
+    changer();
+  });
+  return [
+    h(
+      'div',
+      { class: 'ligne-champs' },
+      champ('Auteurs, compositeur, éditeur (repris automatiquement dans le livret)', texte(c.auteurs, (v) => (c.auteurs = v))),
+      champ('Cote', texte(c.cote, (v) => (c.cote = v))),
+    ),
+    cases('Moment de la messe', MOMENTS, c.moments, (v) => {
+      c.moments = v;
+      changer();
+    }),
+    cases('Temps liturgique', TEMPS, c.temps, (v) => {
+      c.temps = v;
+      changer();
+    }),
+    h('div', { class: 'ligne-champs' }, champ('Source (recueil, site, paroisse)', texte(c.source, (v) => (c.source = v))), champ('Statut des droits', droits)),
+  ];
 }
 
 export function ecranChants(conteneur: HTMLElement) {
@@ -76,82 +113,22 @@ export function ecranChants(conteneur: HTMLElement) {
     tris: ['nom', 'utilisation', 'ajout', 'modification'],
     utilisation: derniere,
     valider: (c) => (c.titre.trim() ? undefined : 'Le titre du chant est obligatoire.'),
+    actionsSupplementaires: ({ quitter, recharger }) => [boutonImport('chants', quitter, recharger)],
     formulaire: (c, changer) => {
-      const texte = (valeur: string, maj: (v: string) => void, multi = false) => {
-        const el = multi ? zoneTexte(valeur) : entree(valeur);
-        el.addEventListener('input', () => {
-          maj(el.value);
-          changer();
-        });
-        return el;
-      };
-      const zoneCouplets = h('div', { class: 'couplets' });
-      const dessinerCouplets = () => {
-        zoneCouplets.replaceChildren(
-          ...c.couplets.map((cp, i) =>
-            h(
-              'div',
-              { class: 'couplet' },
-              champ(
-                `Couplet ${i + 1}`,
-                texte(cp, (v) => (c.couplets[i] = v), true),
-              ),
-              c.couplets.length > 1
-                ? h(
-                    'button',
-                    {
-                      onclick: () => {
-                        c.couplets.splice(i, 1);
-                        changer();
-                        dessinerCouplets();
-                      },
-                    },
-                    'Retirer ce couplet',
-                  )
-                : '',
-            ),
-          ),
-          h(
-            'button',
-            {
-              onclick: () => {
-                c.couplets.push('');
-                changer();
-                dessinerCouplets();
-              },
-            },
-            '+ Ajouter un couplet',
-          ),
-        );
-      };
-      dessinerCouplets();
-      const droits = liste(OPTIONS_DROITS, c.droits);
-      droits.addEventListener('change', () => {
-        c.droits = droits.value as StatutDroits;
+      const titre = entree(c.titre);
+      titre.addEventListener('input', () => {
+        c.titre = titre.value;
+        changer();
+      });
+      const paras = parasDuChant(c);
+      const cartes = new CartesFiche('chants', paras.length ? paras : [{ refrain: true, segments: [] }, { segments: [] }], (p) => {
+        ecrireChant(c, p);
         changer();
       });
       return [
-        champ('Titre', texte(c.titre, (v) => (c.titre = v))),
-        h(
-          'div',
-          { class: 'ligne-champs' },
-          champ('Auteurs, compositeur, éditeur (repris automatiquement dans le livret)', texte(c.auteurs, (v) => (c.auteurs = v))),
-          champ('Cote', texte(c.cote, (v) => (c.cote = v))),
-        ),
-        cases('Moment de la messe', MOMENTS, c.moments, (v) => {
-          c.moments = v;
-          changer();
-        }),
-        cases('Temps liturgique', TEMPS, c.temps, (v) => {
-          c.temps = v;
-          changer();
-        }),
-        champ(
-          'Refrain',
-          texte(c.refrain, (v) => (c.refrain = v), true),
-        ),
-        zoneCouplets,
-        h('div', { class: 'ligne-champs' }, champ('Source (recueil, site, paroisse)', texte(c.source, (v) => (c.source = v))), champ('Statut des droits', droits)),
+        champ('Titre', titre),
+        ...champsChant(c, changer),
+        cartes.element,
         h(
           'p',
           { class: 'vide' },

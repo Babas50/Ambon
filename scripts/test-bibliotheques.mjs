@@ -51,8 +51,8 @@ try {
   await page.getByLabel('Cote', { exact: true }).fill('T 00-01');
   await page.locator('fieldset', { hasText: 'Moment de la messe' }).getByLabel('Entrée').check();
   await page.locator('fieldset', { hasText: 'Temps liturgique' }).getByLabel('Avent').check();
-  await page.getByLabel('Refrain').fill('Ligne de refrain de test');
-  await page.getByLabel('Couplet 1').fill('Ligne un du couplet\nligne deux du couplet');
+  await page.getByRole('textbox', { name: 'Refrain' }).fill('Ligne de refrain de test');
+  await page.getByRole('textbox', { name: 'Couplet 1' }).fill('Ligne un du couplet\nligne deux du couplet');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Ajouter un chant' }).click();
@@ -72,54 +72,27 @@ try {
   verifier((await page.locator('.ligne-fiche').count()) === 3 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 1, 'enregistrement comme variante (l’original reste)');
   await capture('02-chants');
 
-  // Textes : import AELF (réponse de l'API simulée), puis statut des droits.
-  const ficheAelf = await readFile(path.resolve('scripts/fixtures/aelf-messe.json'), 'utf8');
-  const appelsAelf = [];
-  await page.route('https://api.aelf.org/**', (route) => {
-    appelsAelf.push(route.request().url());
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: ficheAelf });
-  });
+  // Textes : une fiche dont la source porte un ©, puis une prière.
   await nav('Textes');
-  verifier(await page.getByRole('button', { name: 'Importer depuis l’AELF' }).isEnabled(), 'import AELF activé');
-  const importerAelf = async () => {
-    await page.getByRole('button', { name: 'Importer depuis l’AELF' }).click();
-    await page.getByLabel('Date de la messe').fill('2026-12-20');
-    await page.getByLabel('Statut des droits des textes importés').selectOption('autorise');
-    await page.getByRole('button', { name: 'Chercher les lectures' }).click();
-    await page.locator('.lectures-aelf label').first().waitFor();
-    const n = await page.locator('.lectures-aelf input:checked').count();
-    await page.getByRole('button', { name: 'Importer dans la bibliothèque' }).click();
-    await page.waitForTimeout(200);
-    const message = await page.locator('.modale p').first().textContent();
-    await page.locator('.modale button.principal').click();
-    return { n, message };
-  };
-  const premier = await importerAelf();
-  verifier(appelsAelf[0]?.endsWith('/v1/messes/2026-12-20/france'), `appel de l’API publique AELF (${appelsAelf[0]})`);
-  verifier(premier.n === 5 && premier.message.startsWith('5 textes ajoutés'), `5 textes AELF importés (${premier.message})`);
-  const textesAelf = await page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.textes')));
-  const psaume = textesAelf.find((t) => t.type === 'Psaume');
-  const lecture1 = textesAelf.find((t) => t.titre === 'Première lecture');
-  verifier(
-    textesAelf.every((t) => t.source === 'Textes liturgiques © AELF, Paris' && t.droits === 'autorise' && t.annee === 'B' && t.temps.includes('Avent') && t.etiquettes.includes('4ème Dimanche de l\'Avent')),
-    'textes AELF : source, statut des droits choisi, année, temps et étiquettes',
-  );
-  verifier(psaume?.contenu.startsWith('R/ Refrain de test,\nfin du refrain !\n\nStrophe de test,') && psaume.reference === '88 (89), 2-3', `psaume : refrain R/ puis strophes (${JSON.stringify(psaume?.contenu)})`);
-  verifier(
-    lecture1?.contenu === 'Lecture de test du livre un\n\nLigne un de test,\nligne deux de test.\n\nSecond paragraphe de test.\n\n– Parole du Seigneur.',
-    `lecture : paragraphes et retours à la ligne conservés (${JSON.stringify(lecture1?.contenu)})`,
-  );
-  verifier(textesAelf.some((t) => t.titre === 'Acclamation de l’Évangile' && t.reference === 'Lc 1, 38'), 'acclamation de l’Évangile importée');
-  const second = await importerAelf();
-  verifier(second.message.startsWith('0 texte ajouté, 5 doublons ignorés'), `second import : doublons ignorés (${second.message})`);
-  await capture('03-textes-aelf');
+  await page.getByRole('button', { name: 'Ajouter un texte' }).click();
+  await page.getByLabel('Titre', { exact: true }).fill('Évangile de test');
+  await page.getByLabel('Référence biblique').fill('Lc 0, 1-2');
+  await page.getByLabel('Source', { exact: true }).fill('Textes de test © Éditeur de test');
+  await page.getByLabel('Statut des droits', { exact: true }).selectOption('autorise');
+  await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Texte de remplissage pour l’essai.');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Ajouter un texte' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Prière de test');
   await page.getByLabel('Type', { exact: true }).selectOption('Prière');
   await page.getByLabel('Statut des droits', { exact: true }).selectOption('libre');
-  await page.getByLabel(/^Texte \(ligne vide/).fill('Paragraphe de test.\n\nSecond paragraphe de test.');
+  await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Paragraphe de test.');
+  await page.getByRole('button', { name: '+ Ajouter un paragraphe' }).click();
+  await page.getByRole('textbox', { name: 'Paragraphe 2' }).fill('Second paragraphe de test.');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
+  const priere = await page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.textes')).find((t) => t.titre === 'Prière de test'));
+  verifier(priere?.contenu === 'Paragraphe de test.\n\nSecond paragraphe de test.' && !priere.riche, 'texte saisi en cartes, enregistré en texte brut');
   await capture('03-textes');
 
   // Paroisse avec logo.
@@ -173,16 +146,16 @@ try {
   verifier(mention.includes('Auteur Test') && mention.includes('T 00-01'), `mention automatique sous le chant (« ${mention} »)`);
   await capture('06-editeur-chant');
 
-  // Texte AELF dans le livret : mention « © AELF » en dernière page.
+  // Texte dont la source porte un © : mention en dernière page.
   await page.getByRole('button', { name: '+ Texte' }).click();
   await page.getByRole('button', { name: 'Choisir un texte dans la bibliothèque' }).click();
-  await page.locator('.modale input[type="search"]').fill('en ce temps-la');
+  await page.locator('.modale input[type="search"]').fill('evangile');
   await page.locator('.ligne-choix').first().click();
   await page.waitForTimeout(400);
-  const blocAelf = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
-  verifier(blocAelf.titre === 'Évangile (Lc 1, 26-38)' && blocAelf.droits === 'autorise', `texte AELF inséré (${blocAelf.titre})`);
+  const blocTexte = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
+  verifier(blocTexte.titre === 'Évangile de test (Lc 0, 1-2)' && blocTexte.droits === 'autorise', `texte inséré (${blocTexte.titre})`);
   const credits = (await page.locator('.planche .credits').allTextContents()).join(' ');
-  verifier(credits.includes('Textes liturgiques © AELF, Paris.'), `mention AELF imprimée en dernière page (« ${credits} »)`);
+  verifier(credits.includes('Textes de test © Éditeur de test.'), `source avec © imprimée en dernière page (« ${credits} »)`);
 
   // Retour à la liste : le livret est enregistré, la recherche par chant utilisé le retrouve.
   await page.getByRole('button', { name: '← Livrets' }).click();

@@ -325,3 +325,42 @@ button.danger:hover { border-color: var(--rouge); }
 .suggestions { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .suggestions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .case-seule { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+
+/* Cartes de texte dans une fiche de bibliothèque */
+.cartes-fiche { display: flex; flex-direction: column; gap: 8px; }
+.cartes-fiche .barre-forme { border-width: 1px; border-radius: 8px; padding-inline: 10px; }
+.cartes-fiche .carte-texte header { flex-wrap: wrap; }
+.historique button { min-height: 28px; padding: 2px 9px; font-size: 13px; }
+
+/* Import Word et PDF : écran de vérification (docs/IMPORT.md) */
+.ecran-import { position: fixed; inset: 0; z-index: 1500; background: var(--fond); display: grid; grid-template-rows: auto auto 1fr; }
+.barre-lot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; padding: 8px 16px; background: #f7f8fa; border-bottom: 1px solid var(--bord); }
+.barre-lot .champ:nth-child(2) { width: 280px; }
+.barre-lot p { flex: 1 1 300px; margin: 0; font-size: 12px; }
+.corps-import { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) 380px; min-height: 0; }
+.colonne-import { overflow: auto; background: #fff; border-right: 1px solid var(--bord); padding: 8px; }
+.colonne-import > p { margin: 4px 6px 8px; }
+.liste-import { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.liste-import li { display: flex; align-items: flex-start; gap: 4px; }
+.liste-import li > input { margin: 10px 0 0 6px; flex: none; }
+.liste-import .ligne-fiche { min-width: 0; overflow-wrap: anywhere; }
+.liste-import li[aria-current='true'] .ligne-fiche { border-color: var(--bleu); background: #eef3fa; }
+.etat.pret { color: var(--vert); }
+.etat.averifier, .etat.doublon { color: #8a5a00; }
+.etat.echec { color: var(--rouge); }
+.autres-formats { margin: 12px 6px; font-size: 13px; color: var(--gris); }
+.autres-formats ul { padding-left: 18px; overflow-wrap: anywhere; }
+.fiche-import { overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.fiche-import > * { flex: none; }
+.fiche-import .alerte { color: var(--rouge); font-weight: 600; }
+.etat-import { border: 1px solid #e2c98a; background: #fdf7e6; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.etat-import[hidden] { display: none; }
+.etat-import p, .etat-import ul { margin: 0; }
+.apercu-import-texte { overflow: auto; border-left: 1px solid var(--bord); padding: 14px 16px; }
+.apercu-import-texte h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); }
+.apercu-import-texte .page-contenu { height: auto; background: #fff; padding: 5mm; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); zoom: 0.67; }
+@media (max-width: 1250px) {
+  .corps-import { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+  .apercu-import-texte { padding-inline: 10px; }
+  .apercu-import-texte .page-contenu { zoom: 0.54; }
+}

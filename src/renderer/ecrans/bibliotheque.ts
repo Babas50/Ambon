@@ -5,7 +5,7 @@ import { charger, enregistrer, maintenant, supprimer } from '../donnees/depot';
 import { correspond, LIBELLES_TRI, normaliser, toutesLesEtiquettes, trier, type CleTri } from '../donnees/recherche';
 import type { FicheCommune, NomCollection } from '../donnees/types';
 import { nouvelId } from '../model';
-import { champ, choisirFichier, confirmer, entree, h, informer, liste, telecharger } from '../ui';
+import { champ, choisirFichier, confirmer, dateLisible, entree, h, informer, liste, telecharger } from '../ui';
 
 export interface FiltreBiblio<T> {
   libelle: string;
@@ -27,8 +27,11 @@ export interface ConfigBiblio<T extends FicheCommune> {
   utilisation?: (f: T) => string;
   /** Construit le formulaire sur une copie de travail ; `changer` signale une modification. */
   formulaire: (f: T, changer: () => void) => (HTMLElement | string)[];
-  /** Éléments ajoutés dans la barre (import spécial, AELF...). `recharger` relit la bibliothèque après un ajout. */
-  actionsSupplementaires?: (outils: { recharger: () => Promise<void>; fiches: () => T[] }) => HTMLElement[];
+  /**
+   * Boutons ajoutés dans la barre (import Word et PDF). `quitter` demande avant d'abandonner une fiche modifiée ;
+   * `recharger` ferme la fiche ouverte et relit la bibliothèque.
+   */
+  actionsSupplementaires?: (outils: { quitter: () => Promise<boolean>; recharger: () => Promise<void> }) => HTMLElement[];
   /** Validation avant enregistrement : message d'erreur ou rien. */
   valider?: (f: T) => string | void;
 }
@@ -63,7 +66,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     visibles = trier(visibles, etat.tri, { nom: cfg.nom, ajout: (f) => f.cree, modification: (f) => f.modifie, utilisation: cfg.utilisation, date: (f) => (f as unknown as { date?: string }).date ?? '' });
     compte.textContent = `${visibles.length} / ${fiches.length}`;
     zoneListe.replaceChildren();
-    if (!visibles.length) zoneListe.append(h('li', { class: 'vide' }, fiches.length ? 'Aucune fiche ne correspond.' : `Bibliothèque vide. Utilisez « ${cfg.libelleAjout} » ou « Importer ».`));
+    if (!visibles.length) zoneListe.append(h('li', { class: 'vide' }, fiches.length ? 'Aucune fiche ne correspond.' : `Bibliothèque vide. Utilisez « ${cfg.libelleAjout} » ou un bouton d’import.`));
     for (const f of visibles)
       zoneListe.append(
         h(
@@ -153,6 +156,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     zoneFiche.append(
       ...cfg.formulaire(f, changer),
       h('div', { class: 'ligne-champs' }, h('label', { class: 'case' }, favori, ' Favori'), champ('Étiquettes', etiquettes)),
+      f.importe ? h('p', { class: 'vide' }, `Fiche importée de « ${f.importe.fichier} » le ${dateLisible(f.importe.date)}.`) : '',
       f.varianteDe ? h('p', { class: 'vide' }, 'Cette fiche est une variante d’une autre fiche.') : '',
       h('div', { class: 'actions-fiche' }, ...boutons),
     );
@@ -233,8 +237,16 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
         { class: 'barre-outils' },
         h('strong', { class: 'titre-ecran' }, cfg.titre),
         h('span', { class: 'espace' }),
-        ...(cfg.actionsSupplementaires?.({ recharger, fiches: () => fiches }) ?? []),
-        h('button', { onclick: () => void importer() }, 'Importer'),
+        ...(cfg.actionsSupplementaires?.({
+          quitter: quitterSiModifiee,
+          recharger: async () => {
+            courante = null;
+            modifiee = false;
+            await recharger();
+            afficherFiche();
+          },
+        }) ?? []),
+        h('button', { onclick: () => void importer(), title: 'Fichier .json produit par le bouton Exporter' }, 'Importer une bibliothèque Ambon'),
         h('button', { onclick: exporter }, 'Exporter'),
         h('button', { class: 'principal', onclick: () => void ouvrir(cfg.nouvelle(), true) }, cfg.libelleAjout),
       ),
