@@ -7,6 +7,8 @@ import type { CollectionsAmbon, NomCollection } from './types';
 export interface PontBdd {
   lister(collection: string): Promise<unknown[]>;
   enregistrer(collection: string, fiche: unknown): Promise<void>;
+  /** Tout le lot, ou rien. */
+  enregistrerLot(lot: { collection: string; fiche: unknown }[]): Promise<void>;
   supprimer(collection: string, id: string): Promise<void>;
   sauvegarder(): Promise<string | null>;
   emplacement(): Promise<string>;
@@ -33,6 +35,15 @@ const pontNavigateur: PontBdd = {
     if (i >= 0) liste[i] = f;
     else liste.push(f);
     localStorage.setItem(`ambon.bdd.${c}`, JSON.stringify(liste));
+  },
+  async enregistrerLot(lot) {
+    const avant = new Map([...new Set(lot.map((x) => `ambon.bdd.${x.collection}`))].map((cle) => [cle, localStorage.getItem(cle)]));
+    try {
+      for (const { collection, fiche } of lot) await this.enregistrer(collection, fiche);
+    } catch (e) {
+      for (const [cle, valeur] of avant) valeur === null ? localStorage.removeItem(cle) : localStorage.setItem(cle, valeur);
+      throw e;
+    }
   },
   async supprimer(c, id) {
     const liste = ((await this.lister(c)) as { id: string }[]).filter((x) => x.id !== id);
@@ -76,6 +87,16 @@ export async function enregistrer<C extends NomCollection>(c: C, fiche: Collecti
   if (c !== 'categories') f.modifie = new Date().toISOString();
   cache.get(c)!.set(f.id, JSON.parse(JSON.stringify(fiche)));
   await pont().enregistrer(c, fiche);
+}
+
+export type FicheDeLot = { collection: 'chants'; fiche: CollectionsAmbon['chants'] } | { collection: 'textes'; fiche: CollectionsAmbon['textes'] };
+
+/** Enregistre plusieurs fiches ensemble. En cas d'échec, aucune n'est ajoutée. */
+export async function enregistrerLot(lot: FicheDeLot[]): Promise<void> {
+  const copies = lot.map(({ collection, fiche }) => ({ collection, fiche: { ...JSON.parse(JSON.stringify(fiche)), modifie: maintenant() } as FicheDeLot['fiche'] }));
+  for (const { collection } of copies) await charger(collection);
+  await pont().enregistrerLot(copies);
+  for (const { collection, fiche } of copies) cache.get(collection)!.set(fiche.id, fiche);
 }
 
 export async function supprimer(c: NomCollection, id: string): Promise<void> {

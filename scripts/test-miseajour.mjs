@@ -13,6 +13,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright');
 const dossier = path.resolve('test-output', 'miseajour');
+const versionActuelle = require('../package.json').version;
 await rm(dossier, { recursive: true, force: true });
 await mkdir(dossier, { recursive: true });
 
@@ -117,7 +118,7 @@ verifier('réglage automatique affiché', (await page.locator('.reglage-maj inpu
 await page.click('text=Rechercher une mise à jour');
 await page.waitForSelector('.modale h2:text("Mise à jour disponible")', { timeout: 10000 });
 const textePropose = await page.locator('.modale').innerText();
-verifier('proposition : versions affichées', textePropose.includes('9.9.9') && textePropose.includes('0.3.0'));
+verifier('proposition : versions affichées', textePropose.includes('9.9.9') && textePropose.includes(versionActuelle));
 verifier('proposition : notes sans script', (await page.locator('.notes-maj script').count()) === 0);
 await page.click('.modale button:text("Télécharger")');
 await page.waitForSelector('.modale h2:text("Mise à jour prête")', { timeout: 20000 });
@@ -126,7 +127,7 @@ await page.click('.modale button:text("Redémarrer maintenant")');
 await page.waitForTimeout(1500);
 const sauvegardes = path.join(dossier, 'base', 'sauvegardes');
 const fichiers = existsSync(sauvegardes) ? readdirSync(sauvegardes) : [];
-verifier('base copiée avant installation', fichiers.includes('avant-maj-0.3.0.sqlite'), fichiers.join(', '));
+verifier('base copiée avant installation', fichiers.includes(`avant-maj-${versionActuelle}.sqlite`), fichiers.join(', '));
 
 await app.close();
 serveur.close();

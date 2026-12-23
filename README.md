@@ -4,13 +4,14 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.5
+## État : version 0.5, et import Word et PDF non encore publié
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
 - Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
 - Chants : paroles (refrain et couplets), auteurs, cote, moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
-- Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ; import des lectures de la messe depuis l'AELF (date au choix, connexion internet nécessaire, sans compte), avec source « Textes liturgiques © AELF, Paris » et statut des droits choisi par la paroisse ;
+- Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
+- Import de chants et de textes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés, droits choisis pour tout le lot ;
 - Images : fonds Ambon et images importées, filtres par thème, usage, orientation, licence ;
 - Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
 - partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, enregistrement en variante ou en remplacement, import et export avec détection des doublons ;
@@ -25,7 +26,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
 - mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
-- statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, mention « © AELF » en dernière page quand un texte AELF est utilisé, alertes avant export ;
+- statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, source des textes portant « © » imprimée en dernière page, alertes avant export ;
 - fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
 - import d'images personnelles (logo de la paroisse, photos) avec source, auteur, licence et statut ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
@@ -33,7 +34,7 @@ Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?dem
 
 **Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, la télécharge après confirmation, contrôle son empreinte, copie la base puis l'installe à la fermeture. Voir [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md).
 
-Décidé le 23/12/2026, pas encore codé : import de textes et de chants depuis Word et PDF, et retrait de l'import AELF. Voir [docs/IMPORT.md](docs/IMPORT.md).
+L'import AELF, abandonné le 23/12/2026, est retiré après la version 0.5.0. Import Word et PDF : voir [docs/IMPORT.md](docs/IMPORT.md).
 
 Pas encore faits : import des scans et photos avec reconnaissance de caractères, version gros caractères, restauration d'une sauvegarde depuis l'application, installeur signé.
 
@@ -56,6 +57,7 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
 npm run test:edition    # Chromium sans écran : mise en forme des textes, cartes de couplets, annulation, coupures
+npm run test:import     # Chromium sans écran : lecture Word et PDF, écran de vérification, doublons, fiches mises en forme
 npm run test:maj        # mise à jour : faux serveur de versions, empreinte, sauvegarde (Linux : xvfb-run -a)
 npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
 ```

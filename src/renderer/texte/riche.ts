@@ -82,7 +82,10 @@ export function paragraphes(bloc: Bloc): Paragraphe[] {
 
 /** Enregistre les paragraphes. Le texte d'avant la première modification est gardé pour « Rétablir l'original ». */
 export function ecrireParagraphes(bloc: Bloc, paras: Paragraphe[]) {
-  bloc.original ??= bloc.texte;
+  if (bloc.original === undefined) {
+    bloc.original = bloc.texte;
+    if (bloc.riche && versTexte(bloc.riche) === bloc.texte) bloc.richeOriginal = bloc.riche;
+  }
   bloc.riche = paras.map((p) => ({ ...p, segments: compacter(p.segments) }));
   bloc.texte = versTexte(bloc.riche);
 }
@@ -90,8 +93,10 @@ export function ecrireParagraphes(bloc: Bloc, paras: Paragraphe[]) {
 export function retablirOriginal(bloc: Bloc) {
   if (!bloc.original) return;
   bloc.texte = bloc.original;
-  delete bloc.riche;
+  if (bloc.richeOriginal) bloc.riche = bloc.richeOriginal;
+  else delete bloc.riche;
   delete bloc.original;
+  delete bloc.richeOriginal;
 }
 
 /** Remplace les caractères [a, b[ par un texte, au style du caractère qui précède (ou suit, en début de paragraphe). */
@@ -137,7 +142,7 @@ export function scinder(p: Paragraphe, i: number): [Paragraphe, Paragraphe] {
   const b = t.length - t.slice(i).replace(/^[ \t\n]+/, '').length;
   return [
     { ...p, segments: extraire(p.segments, 0, a) },
-    { ...p, segments: extraire(p.segments, b, t.length) },
+    { ...p, refrain: undefined, segments: extraire(p.segments, b, t.length) },
   ];
 }
 

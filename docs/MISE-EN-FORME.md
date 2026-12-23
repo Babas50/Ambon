@@ -30,7 +30,8 @@ Retour arrière au début d'une carte la réunit à la précédente. Un texte co
 ## Données
 
 - `Bloc.texte` : texte brut, toujours à jour (couplets retirés exclus). `Bloc.riche` : paragraphes avec segments stylés. `Bloc.original` : texte d'avant la première modification.
-- Le format (`Paragraphe`, `Segment` dans `model.ts`) et ses fonctions (`depuisTexte`, `versTexte`, `compacter`... dans `texte/riche.ts`) ne dépendent pas du bloc de livret : l'import de documents pourra les réutiliser.
+- Le format (`Paragraphe`, `Segment` dans `model.ts`) et ses fonctions (`depuisTexte`, `versTexte`, `compacter`... dans `texte/riche.ts`) ne dépendent pas du bloc de livret : l'import de documents et les fiches de bibliothèque les réutilisent (`texte/fiche.ts`).
+- `Bloc.richeOriginal` : mise en forme venue de la bibliothèque, ramenée par « Rétablir l'original ».
 - Si `riche` ne correspond plus à `texte`, il est ignoré. Les livrets d'avant s'ouvrent donc sans conversion, et une version plus ancienne d'Ambon ouvre les nouveaux livrets sans la mise en forme.
 - Les espaces insécables, fines et larges sont conservées jusqu'à l'impression (elles étaient remplacées par des espaces ordinaires avant cette version). Les espaces ordinaires répétées d'un texte importé sont réduites à une ; celles ajoutées à la main sont gardées.
 

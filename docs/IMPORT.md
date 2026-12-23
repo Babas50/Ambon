@@ -1,8 +1,8 @@
 # Import de textes et de chants depuis Word et PDF
 
-Statut : **spécification, non codée**. Le codage attend un « go » de Sébastien. L'import AELF, abandonné le 23/12/2026, est encore présent dans la version 0.4.0 : voir « Retrait de l'import AELF ».
+Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows ni sur de vrais fichiers de la paroisse. L'import AELF est retiré.
 
-## Décisions et propositions
+## Décisions
 
 Décidé par Sébastien le 23/12/2026 :
 
@@ -11,7 +11,9 @@ Décidé par Sébastien le 23/12/2026 :
 - Sa bibliothèque personnelle est sous Word, avec **un fichier par chant ou par texte**.
 - Première version : Word et PDF avec texte sélectionnable. La lecture des PDF scannés et des photos est reportée à une seconde étape.
 
-Tout le reste de ce document est une proposition. Les exports ne changent pas : PDF et PNG, pas d'export Word.
+- « Go » de codage pour l'ensemble : un fichier égale une fiche, import d'un dossier entier, nom du fichier comme titre, découpage sur les lignes vides avec « Couper ici » en repli, relecture avant enregistrement, doublons et fichiers illisibles signalés, droits choisis pour tout le lot.
+
+Les exports ne changent pas : PDF et PNG, pas d'export Word.
 
 ## Formats
 
@@ -54,18 +56,16 @@ C'est le cas principal. Chaque fichier produit une seule fiche, sans tentative d
 | Police, taille, couleur, alignement | Ignorés : la mise en page est celle d'Ambon | Ignorés |
 | Images, partitions, tableaux, en-têtes, pieds de page, notes | Images signalées et non importées ; tableaux lus ligne par ligne et classés « À vérifier » ; le reste ignoré | Images signalées ; lignes répétées en haut ou en bas de page proposées au retrait |
 
-**Dépendance** : l'import se code après la fusion de la barre de mise en forme de l'éditeur (pull request 11, `docs/MISE-EN-FORME.md`). Son format (`Paragraphe` et `Segment` dans `model.ts`, fonctions dans `texte/riche.ts`) convient à l'import et ne dépend pas du bloc de livret. Elle ne change pas les fiches de bibliothèque, qui restent en texte brut (`contenu`, `refrain`, `couplets`). L'import doit donc ajouter :
+Titres et textes mis en gras ou en italique par un style de paragraphe Word : la mise en forme est perdue. Seuls le gras et l'italique appliqués directement, et les styles « Élevé » et « Accentuation », sont repris.
 
-- dans les fiches, la version mise en forme à côté du texte brut. Le texte brut reste la référence pour la recherche et les doublons ; si les deux ne correspondent plus, la mise en forme est ignorée, comme dans l'éditeur. Les fiches existantes s'ouvrent sans conversion ;
-- dans le formulaire des fiches, l'édition de ce texte mis en forme, sinon toute correction à la main effacerait le gras et l'italique ;
-- dans `chantVersBloc` et `texteVersBloc` (`ecrans/choix.ts`), la reprise de la mise en forme à l'insertion dans un livret, marques « R/ » et numéros compris.
+**Dans les fiches** : la version mise en forme (`riche`) est gardée à côté du texte brut (`refrain`, `couplets`, `contenu`), seulement si elle apporte quelque chose. Le texte brut reste la référence pour la recherche et les doublons ; si les deux ne correspondent plus, la mise en forme est ignorée. Les fiches existantes s'ouvrent sans conversion. Le formulaire des fiches utilise la même barre et les mêmes cartes que l'éditeur de livret, avec « Annuler » et « Rétablir ». L'insertion dans un livret reprend la mise en forme, et « Rétablir l'original » la ramène.
 
 ## Découpage en cartes
 
 Même présentation que dans l'éditeur : une carte par couplet ou par paragraphe.
 
 1. **Le document contient des lignes vides** : chaque ligne vide sépare deux cartes. Plusieurs lignes vides de suite comptent pour une. C'est le cas le plus fiable.
-2. **Chant sans ligne vide** : une ligne qui commence par un numéro (« 1. », « 2) », « 3 - ») ou par une marque de refrain (« R/ », « R. », « Ref. », « Refrain ») ouvre une nouvelle carte.
+2. **Chant sans ligne vide** : une ligne qui commence par un numéro (« 1. », « 2) », « 3 - ») ou par une marque de refrain (« R/ », « R. », « Ref. », « Refrain ») ouvre une nouvelle carte. Ces repères servent aussi à l'intérieur d'un groupe de lignes sans ligne vide ; la fiche passe alors « À vérifier ». Sans repère, si des paragraphes Word contiennent des retours simples (Maj+Entrée), chaque paragraphe devient une carte.
 3. **Texte Word sans ligne vide** : chaque paragraphe Word devient une carte.
 4. **Aucun repère** : une seule carte, classée « À vérifier ».
 
@@ -74,11 +74,11 @@ Corrections à la main, toutes annulables : **« Couper ici »** à l'endroit du
 **Chants** :
 
 - La carte marquée comme refrain devient le refrain. Sans marque, Ambon n'en choisit pas : bouton « C'est le refrain » sur chaque carte.
-- Un refrain répété à l'identique après chaque couplet n'est gardé qu'une fois. Un refrain différent reste une carte et la fiche passe « À vérifier ».
-- Les marques « R/ » et les numéros sont retirés des cartes : Ambon les réécrit à l'insertion dans un livret.
+- Un refrain répété à l'identique après chaque couplet n'est gardé qu'une fois. Un refrain différent reste une carte, avec sa marque « R/ » et sans numéro, et la fiche passe « À vérifier ».
+- Les marques « R/ » et les numéros sont retirés des cartes : Ambon les réécrit à l'insertion dans un livret. Un numéro qui ne correspond pas à la place du couplet est gardé, et la fiche passe « À vérifier ».
 - **Limite actuelle** : une fiche de chant a un seul refrain, toujours placé en tête. Un chant qui commence par un couplet, ou qui a un pont ou une coda, perd son ordre d'origine. Ces parties sont importées comme des couplets et la fiche passe « À vérifier ».
 
-**PDF** : une fin de ligne n'y est pas forcément voulue par l'auteur. Pour un chant, les lignes sont gardées. Pour un texte, les lignes d'un même paragraphe sont recollées et les mots coupés par un tiret en fin de ligne sont proposés recollés. Une case « Garder les retours à la ligne » inverse ce choix par fiche. Deux colonnes sont lues l'une après l'autre et la fiche passe « À vérifier ».
+**PDF** : une fin de ligne n'y est pas forcément voulue par l'auteur. Pour un chant, les lignes sont gardées. Pour un texte, les lignes d'un même paragraphe sont recollées et les mots coupés par un tiret en fin de ligne sont recollés ; la fiche passe « À vérifier » et liste ces mots. Une case « Garder les retours à la ligne » inverse ce choix par fiche. Un changement de page sépare deux cartes d'un chant, avec « À vérifier » si rien ne le confirme. Deux colonnes sont lues l'une après l'autre et la fiche passe « À vérifier ».
 
 ## Écran de vérification
 
@@ -91,7 +91,7 @@ Corrections à la main, toutes annulables : **« Couper ici »** à l'endroit du
 | Doublon | Une fiche semblable existe déjà | Non |
 | Échec | Fichier illisible ; la raison est affichée | Impossible à cocher |
 
-**Fiche à relire** : titre, cartes modifiables, aperçu avec la mise en forme d'Ambon, et champs de la fiche (auteurs, cote, moment, temps liturgique pour un chant ; type, référence biblique, année, temps liturgique pour un texte). Seul le titre est obligatoire. Bouton « Ouvrir le fichier d'origine » pour comparer dans Word ou dans le lecteur PDF.
+**Fiche à relire** : titre, cartes modifiables, aperçu avec la mise en forme d'Ambon, et champs de la fiche (auteurs, cote, moment, temps liturgique pour un chant ; type, référence biblique, année, temps liturgique pour un texte). Seul le titre est obligatoire. Bouton « Ouvrir le fichier d'origine » pour comparer dans Word ou dans le lecteur PDF (dans l'application seulement).
 
 Fermer l'écran avant la validation demande confirmation : les corrections non validées sont perdues.
 
@@ -104,7 +104,7 @@ Fermer l'écran avant la validation demande confirmation : les corrections non v
 
 ## Doublons
 
-Comparaison avec la bibliothèque et à l'intérieur du lot : même titre, sans tenir compte des accents ni des majuscules, ou même contenu. Pour chaque doublon : **Ignorer** (par défaut), **Enregistrer comme variante**, **Remplacer la fiche**. Un remplacement garde les favoris, les étiquettes et l'historique d'utilisation du chant.
+Comparaison avec la bibliothèque et à l'intérieur du lot : même titre, sans tenir compte des accents ni des majuscules, ou même contenu. Pour chaque doublon : **Ignorer** (par défaut), **Enregistrer comme variante**, **Remplacer la fiche**. Un remplacement garde les favoris, les étiquettes et l'historique d'utilisation du chant, ainsi que les champs laissés vides à l'import (auteurs, cote, moment...). Le statut des droits devient celui choisi à l'import. Un doublon à l'intérieur du lot peut être ignoré ou enregistré comme variante.
 
 ## Erreurs
 
@@ -144,32 +144,25 @@ Lancer cette seconde étape demande d'abord un essai sur quelques scans réels :
   - les numéros automatiques de Word arrivent sous forme de liste, sans leur numéro : Ambon doit le réécrire ;
   - `pdf.js` ne donne le nom de la police (« ...-Bold », « ...-Italic ») qu'avec `fontExtraProperties: true`, et ne signale pas le souligné.
 - **Sécurité** : `mammoth` ne nettoie pas le contenu des documents. Son résultat n'est jamais affiché tel quel : il est converti vers le format d'Ambon, qui n'accepte que texte, gras, italique, souligné et retours à la ligne. Liens et macros sont écartés.
-- L'enregistrement du lot se fait en une seule transaction, à ajouter à `bdd.ts`.
+- `mammoth` est lu par sa structure interne (`transformDocument`), sans passer par son HTML : aucun code du document ne peut arriver à l'écran.
+- `pdf.js` travaille dans un fil séparé (`worker`), sans accès au réseau : la CSP n'autorise plus aucun site.
+- L'enregistrement du lot se fait en une seule transaction (`enregistrerLot`, `bdd.ts`).
+- Les deux bibliothèques sont intégrées à l'interface à la compilation (`devDependencies`) : l'installeur n'embarque pas leurs dossiers complets.
+- Code : `src/renderer/import/` (lecture et découpage), `ecrans/import.ts` (choix des fichiers et écran de vérification), `ecrans/cartes-fiche.ts`, `texte/fiche.ts`.
 - **OCR** (seconde étape) : `tesseract.js` fonctionne hors ligne avec un fichier de langue français, mais ne lit pas les PDF. Il faut d'abord convertir chaque page en image avec `pdf.js`.
 
 ## Retrait de l'import AELF
 
-L'import AELF n'est pas désactivé : il est **actif dans la version 0.4.0** depuis le 18/12/2026. Son retrait est une modification du code, à faire au moment du « go ».
+Fait le 23/12/2026 : bouton, écran, conversion, accès réseau, autorisation `https://api.aelf.org`, tests et fiche d'essai sont retirés. La version 0.5.0 le contient encore.
 
-À retirer : le bouton « Importer depuis l'AELF » et `AELF_ACTIVE` (`ecrans/textes.ts`), `ecrans/aelf.ts`, `donnees/aelf.ts`, l'accès réseau dans `main.ts` et `preload.ts`, l'autorisation `https://api.aelf.org` dans `index.html`, les tests et la fiche d'essai AELF, les mentions du README.
+Gardé : les fiches déjà importées, et l'impression en dernière page des sources qui contiennent « © ». Des textes de la bibliothèque personnelle peuvent aussi porter une mention AELF.
 
-À garder : les fiches déjà importées, et l'impression en dernière page des sources qui contiennent « © ». Des textes de la bibliothèque personnelle peuvent aussi porter une mention AELF.
+## Tests
 
-## Tests prévus
+`npm run test:import` (captures dans `test-output/import/`), et l'import dans la vraie application avec `npm run test:electron`. Fichiers d'essai fabriqués par `scripts/generer_fixtures_import.py`, sans texte liturgique réel : lignes vides, retours simples, numérotation automatique, styles, insécables, image, tableau, colonnes, scan, PDF protégé, fichiers abîmés, dossier avec sous-dossiers, document contenant du code, échec d'écriture.
 
-Fichiers d'essai fabriqués, sans texte liturgique réel :
+**Reste à faire** : essai sous Windows, sur une dizaine de vrais fichiers de Sébastien. Ils restent hors du dépôt, car celui-ci est public. Non essayés : document Word protégé par un mot de passe, PDF à police incohérente, fichier OneDrive non téléchargé.
 
-- Word : lignes vides, retours simples, numérotation automatique, gras, italique, souligné, espaces insécables, image, tableau ;
-- PDF : une colonne, deux colonnes, scanné, protégé, abîmé ;
-- lot : dossier avec sous-dossiers, doublons, un fichier en échec au milieu, abandon avant validation, échec d'écriture ;
-- document piégé contenant un lien ou du code : rien n'est exécuté ni affiché.
+## Suite
 
-Avant de livrer : essai sur une dizaine de vrais fichiers de Sébastien, qui restent hors du dépôt, car celui-ci est public.
-
-## Ordre de réalisation
-
-1. Fusion de la barre de mise en forme (pull request 11), puis même format dans les fiches de bibliothèque et à l'insertion dans un livret.
-2. Import Word, un fichier puis un dossier, avec l'écran de vérification.
-3. Import des PDF avec texte.
-4. Retrait de l'import AELF, possible à tout moment.
-5. Scans et photos : seconde étape, après essai sur des exemples réels.
+Scans et photos : seconde étape, après essai sur des exemples réels.

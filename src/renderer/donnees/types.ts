@@ -1,6 +1,6 @@
 // Fiches des bibliothèques d'Ambon.
 
-import type { Livret, StatutDroits } from '../model';
+import type { Livret, Paragraphe, StatutDroits } from '../model';
 
 export interface FicheCommune {
   id: string;
@@ -11,6 +11,8 @@ export interface FicheCommune {
   modifie: string;
   /** Fiche dont celle-ci est une variante (« Enregistrer comme variante »). */
   varianteDe?: string;
+  /** Fiche venue d'un document Word ou PDF : nom du fichier et date ISO. Le document n'est pas copié. */
+  importe?: { fichier: string; date: string };
 }
 
 export const MOMENTS = [
@@ -37,6 +39,8 @@ export interface Chant extends FicheCommune {
   titre: string;
   refrain: string;
   couplets: string[];
+  /** Refrain et couplets mis en forme. Ignoré s'il ne correspond plus au texte brut (voir texte/fiche.ts). */
+  riche?: Paragraphe[];
   auteurs: string;
   cote: string;
   moments: string[];
@@ -53,6 +57,8 @@ export interface Texte extends FicheCommune {
   titre: string;
   type: string;
   contenu: string;
+  /** Contenu mis en forme. Ignoré s'il ne correspond plus à `contenu` (voir texte/fiche.ts). */
+  riche?: Paragraphe[];
   reference: string;
   /** Année liturgique A, B, C, ou vide si toutes. */
   annee: '' | 'A' | 'B' | 'C';
