@@ -4,14 +4,14 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.5, et import Word et PDF non encore publié
+## État : version 0.5, import Word et PDF et éditeur simplifié non encore publiés
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
 - Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
 - Chants : paroles (refrain et couplets), auteurs, cote, moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
 - Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
-- Import de chants et de textes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés, droits choisis pour tout le lot ;
+- Import de chants et de textes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
 - Images : fonds Ambon et images importées, filtres par thème, usage, orientation, licence ;
 - Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
 - partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, enregistrement en variante ou en remplacement, import et export avec détection des doublons ;
@@ -26,9 +26,10 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
 - mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
-- statut des droits sur chaque texte et chant, mention automatique des auteurs et de la cote, source des textes portant « © » imprimée en dernière page, alertes avant export ;
+- mention automatique des auteurs et de la cote sous les chants, alertes avant export ;
+- « Commencer sur la page suivante » pour un texte ou un chant, fenêtre flottante pour éditer le texte en grand ;
 - fonds de 23 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
-- import d'images personnelles (logo de la paroisse, photos) avec source, auteur, licence et statut ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
+- import d'images personnelles (logo de la paroisse, photos) avec source, auteur et licence ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 

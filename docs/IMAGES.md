@@ -13,9 +13,8 @@
 - **Source** : création originale du projet Ambon. Chaque image est dessinée par le script `scripts/generer_images.py` (formes géométriques et courbes écrites à la main), sans copie d'une œuvre existante.
 - **Auteur** : projet Ambon, dessin généré par programme avec l'aide de Claude (IA d'Anthropic).
 - **Licence proposée** : CC0 1.0 (domaine public). Aucun crédit n'est obligatoire dans le livret. La paroisse peut choisir une autre licence : il suffit de modifier les constantes en tête du script et de le relancer.
-- **Statut des droits** dans Ambon : libre.
 
-Chaque entrée du manifeste porte : identifiant, titre, fichier, thèmes, usage, proportions, auteur, source, licence, lien de la licence, crédit obligatoire, statut des droits, date d'ajout.
+Chaque entrée du manifeste porte : identifiant, titre, fichier, thèmes, usage, proportions, auteur, source, licence, lien de la licence, crédit obligatoire, date d'ajout.
 
 ## Régénérer
 

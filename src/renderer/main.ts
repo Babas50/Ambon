@@ -11,7 +11,7 @@ import './styles/app.css';
 import type { Livret } from './model';
 import type { ImageBibliotheque } from './library/images';
 import { chargerBibliotheque } from './library/images';
-import { emplacementBase, enregistrer, maintenant, sauvegarderTout } from './donnees/depot';
+import { copieMigration, emplacementBase, enregistrer, maintenant, sauvegarderTout } from './donnees/depot';
 import type { FicheLivret } from './donnees/types';
 import { $, h, informer, modale, SVG_PUPITRE } from './ui';
 import { fermerEditeur, ouvrirEditeur } from './ecrans/editeur';
@@ -184,6 +184,8 @@ async function demarrer() {
     await aller('editeur');
   } else await aller('livrets');
   document.body.dataset.pret = '1';
+  const copie = await copieMigration();
+  if (copie) informer('Bibliothèques mises à jour', `Le statut des droits et la source des textes ont été retirés d’Ambon. Tout ce qui était noté est conservé dans une copie faite juste avant : ${copie}`);
   void verifierAuDemarrage(avantRedemarrage);
 }
 

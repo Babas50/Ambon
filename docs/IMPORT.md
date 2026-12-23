@@ -11,7 +11,8 @@ Décidé par Sébastien le 23/12/2026 :
 - Sa bibliothèque personnelle est sous Word, avec **un fichier par chant ou par texte**.
 - Première version : Word et PDF avec texte sélectionnable. La lecture des PDF scannés et des photos est reportée à une seconde étape.
 
-- « Go » de codage pour l'ensemble : un fichier égale une fiche, import d'un dossier entier, nom du fichier comme titre, découpage sur les lignes vides avec « Couper ici » en repli, relecture avant enregistrement, doublons et fichiers illisibles signalés, droits choisis pour tout le lot.
+- « Go » de codage pour l'ensemble : un fichier égale une fiche, import d'un dossier entier, nom du fichier comme titre, découpage sur les lignes vides avec coupe à la main en repli, relecture avant enregistrement, doublons et fichiers illisibles signalés.
+- Décision suivante, le même jour : statut des droits et source supprimés partout, donc aussi à l'import ; « Couper ici » n'a plus de bouton, Ctrl+Entrée fait la même chose. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
 
 Les exports ne changent pas : PDF et PNG, pas d'export Word.
 
@@ -69,7 +70,7 @@ Même présentation que dans l'éditeur : une carte par couplet ou par paragraph
 3. **Texte Word sans ligne vide** : chaque paragraphe Word devient une carte.
 4. **Aucun repère** : une seule carte, classée « À vérifier ».
 
-Corrections à la main, toutes annulables : **« Couper ici »** à l'endroit du curseur, **« Fusionner avec la carte précédente »**, monter, descendre, supprimer.
+Corrections à la main, toutes annulables : **Ctrl+Entrée** pour couper à l'endroit du curseur, **« Fusionner avec la carte précédente »**, monter, descendre, supprimer.
 
 **Chants** :
 
@@ -95,16 +96,13 @@ Corrections à la main, toutes annulables : **« Couper ici »** à l'endroit du
 
 Fermer l'écran avant la validation demande confirmation : les corrections non validées sont perdues.
 
-## Droits
+## Auteurs et cote
 
-- Statut des droits et source se choisissent une fois pour tout le lot, puis se corrigent fiche par fiche.
-- Statut par défaut : **« En attente »**, comme pour toute nouvelle fiche. L'alerte habituelle avant export s'applique.
-- Pour un chant sans auteurs ni cote, l'alerte existante s'applique également. L'import ne bloque pas.
-- Une source qui contient « © » reste imprimée en dernière page du livret, comme aujourd'hui.
+Pour un chant sans auteurs ni cote, l'alerte avant export s'applique. L'import ne bloque pas.
 
 ## Doublons
 
-Comparaison avec la bibliothèque et à l'intérieur du lot : même titre, sans tenir compte des accents ni des majuscules, ou même contenu. Pour chaque doublon : **Ignorer** (par défaut), **Enregistrer comme variante**, **Remplacer la fiche**. Un remplacement garde les favoris, les étiquettes et l'historique d'utilisation du chant, ainsi que les champs laissés vides à l'import (auteurs, cote, moment...). Le statut des droits devient celui choisi à l'import. Un doublon à l'intérieur du lot peut être ignoré ou enregistré comme variante.
+Comparaison avec la bibliothèque et à l'intérieur du lot : même titre, sans tenir compte des accents ni des majuscules, ou même contenu. Pour chaque doublon : **Ignorer** (par défaut), **Enregistrer comme variante**, **Remplacer la fiche**. Un remplacement garde les favoris, les étiquettes et l'historique d'utilisation du chant, ainsi que les champs laissés vides à l'import (auteurs, cote, moment...). Un doublon à l'intérieur du lot peut être ignoré ou enregistré comme variante.
 
 ## Erreurs
 
@@ -155,7 +153,7 @@ Lancer cette seconde étape demande d'abord un essai sur quelques scans réels :
 
 Fait le 23/12/2026 : bouton, écran, conversion, accès réseau, autorisation `https://api.aelf.org`, tests et fiche d'essai sont retirés. La version 0.5.0 le contient encore.
 
-Gardé : les fiches déjà importées, et l'impression en dernière page des sources qui contiennent « © ». Des textes de la bibliothèque personnelle peuvent aussi porter une mention AELF.
+Gardé : les fiches déjà importées.
 
 ## Tests
 

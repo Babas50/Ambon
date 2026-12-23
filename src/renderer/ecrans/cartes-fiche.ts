@@ -4,7 +4,7 @@
 import { nouveauBloc, type Bloc, type Paragraphe } from '../model';
 import type { Nature } from '../import/decoupage';
 import { ecrireParagraphes, paragraphesEdition, texteDe } from '../texte/riche';
-import { h } from '../ui';
+import { h, icone, ICONES } from '../ui';
 import { EditionTexte } from './edition-texte';
 
 export class CartesFiche {
@@ -14,8 +14,8 @@ export class CartesFiche {
   private futur: Bloc[] = [];
   private fusion: string | undefined;
   private readonly edition: EditionTexte;
-  private readonly boutonAnnuler = h('button', { title: 'Annuler (Ctrl+Z)', onclick: () => this.voyager(this.passe, this.futur) }, 'Annuler');
-  private readonly boutonRetablir = h('button', { title: 'Rétablir (Ctrl+Y)', onclick: () => this.voyager(this.futur, this.passe) }, 'Rétablir');
+  private readonly boutonAnnuler = h('button', { class: 'avec-icone', title: 'Annuler (Ctrl+Z)', onclick: () => this.voyager(this.passe, this.futur) }, icone(ICONES.annuler), 'Annuler');
+  private readonly boutonRetablir = h('button', { class: 'avec-icone', title: 'Rétablir (Ctrl+Y)', onclick: () => this.voyager(this.futur, this.passe) }, icone(ICONES.retablir), 'Rétablir');
 
   constructor(
     private readonly nature: Nature,

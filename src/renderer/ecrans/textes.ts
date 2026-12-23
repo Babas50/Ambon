@@ -1,22 +1,16 @@
 // Bibliothèque des textes liturgiques (lectures, psaumes, prières).
 
-import type { StatutDroits } from '../model';
 import { nouvelId } from '../model';
 import { TEMPS, TYPES_TEXTE, type Texte } from '../donnees/types';
 import { cases, champ, entree, h, liste } from '../ui';
 import { ecrireTexte, parasDuTexte } from '../texte/fiche';
 import { base, ecranBibliotheque } from './bibliotheque';
 import { CartesFiche } from './cartes-fiche';
-import { OPTIONS_DROITS } from './chants';
 import { boutonImport } from './import';
 
-export const RAPPEL_DROITS = 'Posséder un fichier ne donne pas le droit de l’imprimer : un texte « en attente » déclenche une alerte avant l’export.';
-
 export function nouveauTexte(): Texte {
-  return { ...base(), id: nouvelId('texte'), titre: '', type: 'Lecture', contenu: '', reference: '', annee: '', temps: [], source: '', droits: 'attente' };
+  return { ...base(), id: nouvelId('texte'), titre: '', type: 'Lecture', contenu: '', reference: '', annee: '', temps: [] };
 }
-
-const LIBELLES_DROITS: Record<StatutDroits, string> = { libre: 'Libre', autorise: 'Autorisé', attente: 'En attente' };
 
 /** Champs d'un texte, sans le titre ni le contenu : partagés par la fiche et l'écran d'import. */
 export function champsTexte(t: Texte, changer: () => void): HTMLElement[] {
@@ -54,12 +48,6 @@ export function champsTexte(t: Texte, changer: () => void): HTMLElement[] {
       t.temps = v;
       changer();
     }),
-    h(
-      'div',
-      { class: 'ligne-champs' },
-      champ('Source', texte(t.source, (v) => (t.source = v))),
-      champ('Statut des droits', select(OPTIONS_DROITS, t.droits, (v) => (t.droits = v as StatutDroits))),
-    ),
   ];
 }
 
@@ -71,8 +59,8 @@ export function ecranTextes(conteneur: HTMLElement) {
     rechercheIndice: 'Rechercher : titre, contenu, référence biblique',
     nouvelle: nouveauTexte,
     nom: (t) => t.titre,
-    detail: (t) => [LIBELLES_DROITS[t.droits], t.type, t.reference, t.annee ? `année ${t.annee}` : '', t.temps.join(', ')].filter(Boolean).join(' · '),
-    champsRecherche: (t) => [t.titre, t.contenu, t.reference, t.source],
+    detail: (t) => [t.type, t.reference, t.annee ? `année ${t.annee}` : '', t.temps.join(', ')].filter(Boolean).join(' · '),
+    champsRecherche: (t) => [t.titre, t.contenu, t.reference],
     filtres: [
       { libelle: 'Type', options: TYPES_TEXTE.map((x) => [x, x] as const), test: (t, v) => t.type === v },
       {
@@ -85,7 +73,6 @@ export function ecranTextes(conteneur: HTMLElement) {
         test: (t, v) => !t.annee || t.annee === v,
       },
       { libelle: 'Temps', options: TEMPS.map((x) => [x, x] as const), test: (t, v) => t.temps.includes(v) || t.temps.includes('Tous temps') },
-      { libelle: 'Droits', options: OPTIONS_DROITS, test: (t, v) => t.droits === v },
     ],
     tris: ['nom', 'ajout', 'modification'],
     valider: (t) => (t.titre.trim() ? undefined : 'Le titre du texte est obligatoire.'),
@@ -100,7 +87,7 @@ export function ecranTextes(conteneur: HTMLElement) {
         ecrireTexte(t, p);
         changer();
       });
-      return [champ('Titre', titre), ...champsTexte(t, changer), h('p', { class: 'vide' }, RAPPEL_DROITS), cartes.element];
+      return [champ('Titre', titre), ...champsTexte(t, changer), cartes.element];
     },
   });
 }

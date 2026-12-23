@@ -102,7 +102,7 @@ try {
   c = await cartes();
   verifier(c.length === 2 && c[1][1] === 'Vers numéroté par Word, deux\nsuite du vers' && (await etat('Couplets numérotés')) === 'Prêt', 'numéros automatiques de Word', [c, await etat('Couplets numérotés')]);
 
-  // Sans repère : une carte, « Couper ici », annulation, fusion, refrain.
+  // Sans repère : une carte, Ctrl+Entrée, annulation, fusion, refrain.
   await ouvrir('Sans repère');
   verifier((await etat('Sans repère')).startsWith('À vérifier') && !(await ligne('Sans repère').locator('input').isChecked()) && (await cartes()).length === 1, 'aucun repère : une carte, à vérifier, non cochée');
   const placer = (i, position) =>
@@ -117,9 +117,9 @@ try {
     );
   await placer(0, 12);
   await page.waitForTimeout(50);
-  await page.getByRole('button', { name: /^Séparer le couplet/ }).click();
+  await page.keyboard.press('Control+Enter');
   c = await cartes();
-  verifier(c.length === 2 && c[0][1] === 'Ligne alpha' && c[1][1] === 'ligne bêta\nligne gamma', '« Couper ici »', c);
+  verifier(c.length === 2 && c[0][1] === 'Ligne alpha' && c[1][1] === 'ligne bêta\nligne gamma', 'Ctrl+Entrée : carte coupée au curseur', c);
   await page.keyboard.press('Control+z');
   verifier((await cartes()).length === 1, 'Ctrl+Z annule la coupure');
   await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
@@ -172,11 +172,7 @@ try {
   await page.getByLabel('Garder les retours à la ligne du PDF').uncheck();
   await capture('03-texte-pdf');
 
-  // Droits du lot, puis fiche par fiche.
-  await page.getByLabel('Statut des droits', { exact: true }).selectOption('libre');
-  await page.getByLabel('Statut des droits pour tout le lot').selectOption('autorise');
-  await page.getByLabel('Source pour tout le lot').fill('Recueil d’essai');
-  verifier((await page.getByLabel('Statut des droits', { exact: true }).inputValue()) === 'libre', 'statut choisi pour une fiche : gardé');
+  verifier((await page.getByLabel(/^Source|droits/i).count()) === 0, 'import : ni source ni statut des droits');
 
   // Séparer une fiche en deux, puis la rejoindre.
   await ouvrir('Chant en PDF');
@@ -210,7 +206,7 @@ try {
   const textes = await fiches('textes');
   verifier(bilan.startsWith('6 fiches ajoutées, 0 remplacée') && bilan.includes('5 en échec') && chants.length === 5 && textes.length === 1, `bilan : ${bilan}`, [chants.map((x) => x.titre), textes.map((x) => x.titre)]);
   const chant = chants.find((x) => x.titre === 'Chant d essai à lignes vides');
-  verifier(chant?.droits === 'autorise' && chant.source === 'Recueil d’essai' && chant.importe.fichier === 'Chant d_essai à lignes vides.docx' && chant.refrain.startsWith('Refrain pour') && chant.couplets.length === 2, 'fiche : droits et source du lot, fichier d’origine, texte brut', chant);
+  verifier(chant && !('droits' in chant) && !('source' in chant) && chant.importe.fichier === 'Chant d_essai à lignes vides.docx' && chant.refrain.startsWith('Refrain pour') && chant.couplets.length === 2, 'fiche : fichier d’origine, texte brut', chant);
   await capture('04-bibliotheque');
 
   // ---------- La fiche garde la mise en forme après une correction à la main ----------

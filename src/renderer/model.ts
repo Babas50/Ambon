@@ -1,8 +1,6 @@
 // Modèle de données d'un livret Ambon.
 // Le livret est une suite de blocs qui s'écoulent dans des pages A5.
 
-export type StatutDroits = 'libre' | 'autorise' | 'attente';
-
 export type PositionImage = 'gauche' | 'droite' | 'centre' | 'dessus' | 'dessous' | 'filigrane';
 
 export const LIBELLES_POSITION: Record<PositionImage, string> = {
@@ -75,9 +73,6 @@ export interface Bloc {
   richeOriginal?: Paragraphe[];
   colonnes: 1 | 2;
   images: ImageDansBloc[];
-  /** Source du texte et statut des droits (cahier des charges : statut sur chaque texte et chant). */
-  source: string;
-  droits: StatutDroits;
   /** Chant : auteurs et cote, imprimés automatiquement sous le chant. */
   auteurs?: string;
   cote?: string;
@@ -85,6 +80,8 @@ export interface Bloc {
   origine?: { collection: 'chants' | 'textes'; id: string };
   /** Bloc dont la place dans le livret peut changer : seuls ces blocs sont proposés à l'échange (choix E). */
   ordreLibre?: boolean;
+  /** Le bloc commence en haut d'une page : ce qui précède laisse sa page finir en blanc. */
+  pageSuivante?: boolean;
 }
 
 export interface ReglagesMiseEnPage {
@@ -144,23 +141,19 @@ export function nouveauBloc(type: TypeBloc): Bloc {
     texte: '',
     colonnes: 1,
     images: [],
-    source: '',
-    droits: 'attente',
     auteurs: type === 'chant' ? '' : undefined,
     cote: type === 'chant' ? '' : undefined,
   };
 }
 
 export function nouveauLivret(): Livret {
-  const titre = nouveauBloc('titre');
-  titre.droits = 'libre';
   return {
     version: 1,
     id: nouvelId('livret'),
     titre: 'Nouveau livret',
     pages: 4,
     encart: false,
-    blocs: [titre],
+    blocs: [nouveauBloc('titre')],
     reglages: { ...REGLAGES_PAR_DEFAUT },
   };
 }

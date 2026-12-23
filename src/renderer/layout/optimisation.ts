@@ -16,10 +16,10 @@ export interface Suggestion {
   appliquer: (l: Livret) => void;
 }
 
-/** Page (autre que la dernière page de contenu) dont plus de 25 % de la hauteur reste vide. */
+/** Page (autre que la dernière page de contenu) dont plus de 25 % de la hauteur reste vide sans que ce soit voulu. */
 export function videImportant(res: ResultatPagination): boolean {
   const derniere = res.pages.reduce((d, p, i) => (p.fragments.length ? i : d), -1);
-  return res.pages.some((p, i) => i < derniere && p.hauteurUtilisee < CONTENU.hauteur * 0.75);
+  return res.pages.some((p, i) => i < derniere && !p.blancVoulu && p.hauteurUtilisee < CONTENU.hauteur * 0.75);
 }
 
 const GAIN_MIN_MM = 2;

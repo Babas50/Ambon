@@ -72,20 +72,18 @@ try {
   verifier((await page.locator('.ligne-fiche').count()) === 3 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 1, 'enregistrement comme variante (l’original reste)');
   await capture('02-chants');
 
-  // Textes : une fiche dont la source porte un ©, puis une prière.
+  // Textes : une lecture, puis une prière.
   await nav('Textes');
   await page.getByRole('button', { name: 'Ajouter un texte' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Évangile de test');
   await page.getByLabel('Référence biblique').fill('Lc 0, 1-2');
-  await page.getByLabel('Source', { exact: true }).fill('Textes de test © Éditeur de test');
-  await page.getByLabel('Statut des droits', { exact: true }).selectOption('autorise');
+  verifier((await page.getByLabel(/^Source|Statut des droits|Droits/).count()) === 0, 'fiche de texte : ni source ni statut des droits');
   await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Texte de remplissage pour l’essai.');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Ajouter un texte' }).click();
   await page.getByLabel('Titre', { exact: true }).fill('Prière de test');
   await page.getByLabel('Type', { exact: true }).selectOption('Prière');
-  await page.getByLabel('Statut des droits', { exact: true }).selectOption('libre');
   await page.getByRole('textbox', { name: 'Paragraphe 1' }).fill('Paragraphe de test.');
   await page.getByRole('button', { name: '+ Ajouter un paragraphe' }).click();
   await page.getByRole('textbox', { name: 'Paragraphe 2' }).fill('Second paragraphe de test.');
@@ -146,17 +144,14 @@ try {
   verifier(mention.includes('Auteur Test') && mention.includes('T 00-01'), `mention automatique sous le chant (« ${mention} »)`);
   await capture('06-editeur-chant');
 
-  // Texte dont la source porte un © : mention en dernière page.
+  // Choisir un texte de la bibliothèque.
   await page.getByRole('button', { name: '+ Texte' }).click();
   await page.getByRole('button', { name: 'Choisir un texte dans la bibliothèque' }).click();
   await page.locator('.modale input[type="search"]').fill('evangile');
   await page.locator('.ligne-choix').first().click();
   await page.waitForTimeout(400);
   const blocTexte = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
-  verifier(blocTexte.titre === 'Évangile de test (Lc 0, 1-2)' && blocTexte.droits === 'autorise', `texte inséré (${blocTexte.titre})`);
-  const credits = (await page.locator('.planche .credits').allTextContents()).join(' ');
-  verifier(credits.includes('Textes de test © Éditeur de test.'), `source avec © imprimée en dernière page (« ${credits} »)`);
-
+  verifier(blocTexte.titre === 'Évangile de test (Lc 0, 1-2)' && !('droits' in blocTexte) && !('source' in blocTexte), `texte inséré (${blocTexte.titre})`);
   // Retour à la liste : le livret est enregistré, la recherche par chant utilisé le retrouve.
   await page.getByRole('button', { name: '← Livrets' }).click();
   await page.waitForTimeout(500);

@@ -1,6 +1,6 @@
 // Fiches des bibliothèques d'Ambon.
 
-import type { Livret, Paragraphe, StatutDroits } from '../model';
+import type { Livret, Paragraphe } from '../model';
 
 export interface FicheCommune {
   id: string;
@@ -45,8 +45,6 @@ export interface Chant extends FicheCommune {
   cote: string;
   moments: string[];
   temps: string[];
-  source: string;
-  droits: StatutDroits;
   /** Historique d'utilisation : dates ISO des livrets exportés qui contenaient ce chant. */
   utilisations: string[];
 }
@@ -63,8 +61,6 @@ export interface Texte extends FicheCommune {
   /** Année liturgique A, B, C, ou vide si toutes. */
   annee: '' | 'A' | 'B' | 'C';
   temps: string[];
-  source: string;
-  droits: StatutDroits;
 }
 
 export interface Paroisse extends FicheCommune {

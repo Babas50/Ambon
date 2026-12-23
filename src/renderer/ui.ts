@@ -19,6 +19,19 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
 
 export const SVG_PUPITRE = `<svg width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 4v14M27 9h10"/><path d="M8 24c8-4 16-3 24 2 8-5 16-6 24-2v12c-8-4-16-3-24 2-8-5-16-6-24-2z"/><path d="M32 26v12"/><path d="M32 40v18M22 60h20"/></svg>`;
 
+/** Icône au trait, 16 × 16, purement décorative : le bouton garde son libellé. */
+export function icone(d: string) {
+  const s = h('span', { class: 'icone', 'aria-hidden': 'true' });
+  s.innerHTML = `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
+  return s;
+}
+export const ICONES = {
+  annuler: 'M5.500 3L2.500 6L5.500 9M2.500 6H10A3.500 3.500 0 0 1 10 13H6',
+  retablir: 'M10.500 3L13.500 6L10.500 9M13.500 6H6A3.500 3.500 0 0 0 6 13H10',
+  fenetre: 'M6.500 2.500H2.500V13.500H13.500V9.500M9.500 2.500H13.500V6.500M13.500 2.500L7.500 8.500',
+  pageSuivante: 'M8 2H2.500V14H8M6 8H14M11 5L14 8L11 11',
+};
+
 let compteur = 0;
 export function champ(libelle: string, controle: HTMLElement) {
   const id = `champ_${++compteur}`;

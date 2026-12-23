@@ -19,7 +19,7 @@ src/main/            Processus principal Electron
   preload.ts         Pont minimal exposé à l'interface (window.ambon, ambonBdd, ambonMaj)
   miseajour.ts       Mise à jour depuis les versions GitHub (electron-updater), sauvegarde avant installation
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
-  model.ts           Livret, blocs, images, statut des droits, réglages
+  model.ts           Livret, blocs, images, réglages
   texte/riche.ts     Texte mis en forme : modèle, styles, coupures (sans DOM)
   texte/fiche.ts     Texte mis en forme des fiches de chants et de textes, passage vers un livret
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
@@ -29,12 +29,12 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   export/imposition.ts  Ordre des pages sur les feuilles A4 (piqûre à cheval)
   export/sortie.ts   Préparation des sorties, contrôles avant export, allègement des images
   editor/glisser.ts  Glisser-déposer avec zones aimantées
-  library/images.ts  Bibliothèque d'images et métadonnées de droits
+  library/images.ts  Bibliothèque d'images et métadonnées (source, auteur, licence)
   main.ts            Coquille : en-tête, navigation entre les écrans
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
   import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en cartes
-  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
+  ecrans/            Livrets, éditeur, barre de mise en forme et cartes de texte (edition-texte.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -61,6 +61,7 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 - Fichier `ambon.sqlite` dans le profil Windows de l'utilisateur (`%APPDATA%\Ambon`). Une table par bibliothèque ; chaque fiche est un document JSON. Les images importées sont dans la base : un seul fichier à sauvegarder.
 - Module `node:sqlite` fourni par Electron : aucune dépendance native à recompiler.
 - Recherche : en mémoire, sans accents ni majuscules. Les bibliothèques d'une paroisse (quelques milliers de fiches) tiennent largement en mémoire. Si elles grossissent beaucoup, la base permet de passer à l'index plein texte FTS5 (`remove_diacritics`, testé).
+- Schéma 2 (23/12/2026) : au premier démarrage, `BaseAmbon.migrer` retire le statut des droits et la source des chants, des textes et des blocs de livrets, et le statut des droits des images. Avant toute modification, la base est copiée dans `sauvegardes/avant-retrait-droits-<date>.sqlite`, à côté d'elle, et la copie est comparée fiche par fiche. Copie impossible : rien n'est modifié, nouvel essai au démarrage suivant. L'emplacement de la copie est affiché une fois ; elle n'est jamais supprimée par Ambon. Une fiche importée d'une version précédente est nettoyée à l'enregistrement.
 - Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
 
 ## Prochaines étapes prévues

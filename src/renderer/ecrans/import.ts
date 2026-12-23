@@ -7,14 +7,14 @@ import { cleTexte, decouper, type Nature } from '../import/decoupage';
 import { ErreurLecture, MESSAGES, RAISON_REPETEES, type DocumentLu } from '../import/document';
 import { choisirFichiers, extension, lireDocument, pris, sousDossiers, temporaire } from '../import/lecture';
 import { DEBUT, rendreFragment } from '../layout/rendu';
-import { nouveauBloc, nouvelId, REGLAGES_PAR_DEFAUT, type Paragraphe, type StatutDroits } from '../model';
+import { nouveauBloc, nouvelId, REGLAGES_PAR_DEFAUT, type Paragraphe } from '../model';
 import { ecrireChant, ecrireTexte, parasDuChant, parasDuTexte } from '../texte/fiche';
 import { extraire, paragraphes, texteDe } from '../texte/riche';
 import { champ, confirmer, entree, h, informer, liste, modale } from '../ui';
 import { CartesFiche } from './cartes-fiche';
-import { champsChant, nouveauChant, OPTIONS_DROITS } from './chants';
+import { champsChant, nouveauChant } from './chants';
 import { chantVersBloc, texteVersBloc } from './choix';
-import { champsTexte, nouveauTexte, RAPPEL_DROITS } from './textes';
+import { champsTexte, nouveauTexte } from './textes';
 
 declare global {
   interface Window {
@@ -151,9 +151,6 @@ const cleContenu = (nature: Nature, f: Chant | Texte) => cleTexte(nature === 'ch
 
 class EcranImport {
   private choisie: Entree | null = null;
-  private readonly droits = liste(OPTIONS_DROITS, 'attente');
-  private readonly source = entree('', { placeholder: 'Recueil, site, paroisse' });
-  private lot = { droits: 'attente' as StatutDroits, source: '' };
   private bibliotheque: Record<Nature, { id: string; titre: string; cleTitre: string; cleContenu: string }[]> = { chants: [], textes: [] };
   private readonly listeFichiers = h('ul', { class: 'liste-import', 'aria-label': 'Fichiers' });
   private readonly bilan = h('p', { class: 'vide', 'aria-live': 'polite' });
@@ -170,8 +167,6 @@ class EcranImport {
     private readonly autres: File[],
     private readonly recharger: () => Promise<void>,
   ) {
-    this.droits.addEventListener('change', () => this.changerLot('droits', this.droits.value as StatutDroits));
-    this.source.addEventListener('input', () => this.changerLot('source', this.source.value));
     this.racine = h(
       'div',
       { class: 'ecran-import', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Vérifier avant d’importer' },
@@ -182,13 +177,6 @@ class EcranImport {
         h('span', { class: 'espace' }),
         h('button', { onclick: () => void this.abandonner() }, 'Fermer sans importer'),
         this.boutonImporter,
-      ),
-      h(
-        'div',
-        { class: 'barre-lot' },
-        champ('Statut des droits pour tout le lot', this.droits),
-        champ('Source pour tout le lot', this.source),
-        h('p', { class: 'vide' }, `Modifiables ensuite fiche par fiche. ${RAPPEL_DROITS}`),
       ),
       h(
         'div',
@@ -229,16 +217,6 @@ class EcranImport {
       anciens ? h('p', {}, `Word ancien, .rtf ou .odt : ${MESSAGES.ancienWord.replace(/^O/, 'o')}`) : '',
       h('ul', {}, ...this.autres.map((f) => h('li', {}, f.webkitRelativePath.split('/').slice(1).join('/') || f.name))),
     );
-  }
-
-  private changerLot<C extends 'droits' | 'source'>(cle: C, valeur: (typeof this.lot)[C]) {
-    // Une fiche corrigée à part garde sa valeur.
-    for (const e of this.entrees) {
-      const f: typeof this.lot = e.fiche;
-      if (f[cle] === this.lot[cle]) f[cle] = valeur;
-    }
-    this.lot[cle] = valeur;
-    if (this.choisie) this.choisir(this.choisie);
   }
 
   // ---------- États ----------
@@ -455,7 +433,7 @@ class EcranImport {
     const ancienne = e.fiche;
     const paras = e.cartes!.paras();
     e.nature = nature;
-    e.fiche = { ...nouvelleFiche(nature), titre: ancienne.titre, temps: ancienne.temps, source: ancienne.source, droits: ancienne.droits, etiquettes: ancienne.etiquettes, importe: ancienne.importe } as Chant | Texte;
+    e.fiche = { ...nouvelleFiche(nature), titre: ancienne.titre, temps: ancienne.temps, etiquettes: ancienne.etiquettes, importe: ancienne.importe } as Chant | Texte;
     if (e.corrigee || e.separee) ecrire(e, paras.map((p) => ({ ...p, refrain: undefined })));
     else redecouper(e);
     this.choisir(e);
@@ -526,12 +504,7 @@ class EcranImport {
     const echecs = this.entrees.filter((e) => e.erreur).length;
     const ignorees = this.entrees.length - retenues.length - echecs;
     const ajoutees = retenues.length - remplacees.size;
-    const attente = retenues.filter((e) => e.fiche.droits === 'attente').length;
-    informer(
-      'Import terminé',
-      `${[pluriel(ajoutees, 'fiche', 'ajoutée'), pluriel(remplacees.size, 'remplacée'), pluriel(ignorees, 'ignorée'), `${echecs} en échec`].join(', ')}.` +
-        (attente ? ` Droits « En attente » sur ${pluriel(attente, 'fiche')} : une alerte s’affichera avant l’export.` : ''),
-    );
+    informer('Import terminé', `${[pluriel(ajoutees, 'fiche', 'ajoutée'), pluriel(remplacees.size, 'remplacée'), pluriel(ignorees, 'ignorée'), `${echecs} en échec`].join(', ')}.`);
   }
 
   private async preparer(e: Entree): Promise<FicheDeLot> {

@@ -6,7 +6,6 @@ import type { Bloc, Paragraphe, Segment, StyleTexte } from '../model';
 
 export const INSECABLE = '\u00a0';
 export const ESPACE_LARGE = '\u2003';
-export const MARQUE_COUPE = '[…]';
 export const TAILLES = { min: 70, max: 150, pas: 10 };
 
 const CLES: (keyof StyleTexte)[] = ['gras', 'italique', 'souligne', 'barre', 'rouge', 'taille'];
@@ -135,7 +134,7 @@ export function motAutour(p: Paragraphe, i: number): [number, number] | null {
   return [a, b];
 }
 
-/** « Couper ici » : sépare le paragraphe en deux ; les blancs autour du point de coupe disparaissent. */
+/** Ctrl+Entrée : sépare le paragraphe en deux ; les blancs autour du point de coupe disparaissent. */
 export function scinder(p: Paragraphe, i: number): [Paragraphe, Paragraphe] {
   const t = texteDe(p);
   const a = t.slice(0, i).replace(/[ \t\n]+$/, '').length;
@@ -144,17 +143,6 @@ export function scinder(p: Paragraphe, i: number): [Paragraphe, Paragraphe] {
     { ...p, segments: extraire(p.segments, 0, a) },
     { ...p, refrain: undefined, segments: extraire(p.segments, b, t.length) },
   ];
-}
-
-/** « Couper avec marque » : la partie [a, b[ devient […], entouré d'espaces. Retourne la position après la marque. */
-export function couperAvecMarque(p: Paragraphe, a: number, b: number): number {
-  const t = texteDe(p);
-  while (a < b && /\s/.test(t[a])) a++;
-  while (b > a && /\s/.test(t[b - 1])) b--;
-  const avant = a > 0 && !/\s/.test(t[a - 1]) ? ' ' : '';
-  const apres = b < t.length && !/[\s.,)]/.test(t[b]) ? ' ' : '';
-  remplacer(p, a, b, avant + MARQUE_COUPE + apres);
-  return a + avant.length + MARQUE_COUPE.length;
 }
 
 export function nomParagraphe(bloc: Bloc, paras: Paragraphe[], i: number): string {

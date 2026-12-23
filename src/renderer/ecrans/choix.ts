@@ -8,12 +8,12 @@ import { chantPourLivret, richeDuTexte } from '../texte/fiche';
 import { dateLisible, h, modale } from '../ui';
 
 export function chantVersBloc(c: Chant): Partial<Bloc> {
-  return { titre: c.titre, ...chantPourLivret(c), original: undefined, richeOriginal: undefined, auteurs: c.auteurs, cote: c.cote, source: c.source, droits: c.droits, origine: { collection: 'chants', id: c.id } };
+  return { titre: c.titre, ...chantPourLivret(c), original: undefined, richeOriginal: undefined, auteurs: c.auteurs, cote: c.cote, origine: { collection: 'chants', id: c.id } };
 }
 
 export function texteVersBloc(t: Texte): Partial<Bloc> {
   const titre = t.reference ? `${t.titre} (${t.reference})` : t.titre;
-  return { titre, texte: t.contenu, riche: richeDuTexte(t), original: undefined, richeOriginal: undefined, source: t.source, droits: t.droits, origine: { collection: 'textes', id: t.id } };
+  return { titre, texte: t.contenu, riche: richeDuTexte(t), original: undefined, richeOriginal: undefined, origine: { collection: 'textes', id: t.id } };
 }
 
 export async function choisirDansBibliotheque(collection: 'chants' | 'textes', surChoix: (valeurs: Partial<Bloc>) => void) {

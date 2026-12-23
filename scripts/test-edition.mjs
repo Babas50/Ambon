@@ -142,13 +142,13 @@ try {
   b = await bloc('b_chant');
   verifier(b.texte === chant.texte && !b.riche && (await page.getByRole('button', { name: /Revenir au texte/ }).isDisabled()), 'Rétablir l’original');
 
-  // Couper ici, sur un chant sans lignes vides ; retour arrière pour recoller.
+  // Ctrl+Entrée, sur un chant sans lignes vides ; retour arrière pour recoller.
   await ouvrir('b_chant', { ...chant, texte: '1. Couplet un\nligne deux\n2. Couplet deux\nligne deux' });
   verifier((await noms()).length === 1, 'chant sans ligne vide : une seule carte');
   await selectionner(0, '1. Couplet un\nligne deux', true);
-  await bouton('Séparer le couplet').click();
+  await page.keyboard.press('Control+Enter');
   await attendre();
-  verifier((await noms()).join() === 'Couplet 1,Couplet 2' && (await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n\n2. Couplet deux\nligne deux', 'Couper ici : deux couplets');
+  verifier((await noms()).join() === 'Couplet 1,Couplet 2' && (await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n\n2. Couplet deux\nligne deux', 'Ctrl+Entrée : deux couplets');
   await page.keyboard.press('Backspace');
   await attendre();
   verifier((await bloc('b_chant')).texte === '1. Couplet un\nligne deux\n2. Couplet deux\nligne deux', 'retour arrière en début de carte : couplets réunis');
@@ -170,32 +170,39 @@ try {
   verifier(colonnes.flat().join() === '2,4,4,4' && colonnes.every((c) => c.length), `couplets entiers sur deux colonnes (${JSON.stringify(colonnes)})`);
   await capture('03-deux-colonnes');
 
-  // Lecture : espaces insécables et larges, coupe avec marque, paragraphe, marques d'édition.
+  // Lecture : espaces insécables, réglages de paragraphe, marques d'édition.
   await ouvrir('b_lecture', { texte: 'Il dit\u00a0: un deux trois quatre cinq.\n\nSecond paragraphe  de test.', images: [] });
   const paraPage = (i) => page.locator('.planche .bloc[data-bloc-id="b_lecture"] .corps p').nth(i);
   verifier((await paraPage(0).textContent()) === 'Il dit\u00a0: un deux trois quatre cinq.', 'espace insécable conservé dans la page');
   verifier((await paraPage(1).textContent()) === 'Second paragraphe de test.', 'espaces répétées d’un texte importé réduites');
-  await selectionner(0, 'deux trois');
-  await bouton('Couper avec marque').click();
-  await attendre();
-  verifier((await bloc('b_lecture')).texte.startsWith('Il dit\u00a0: un […] quatre cinq.'), 'Couper avec marque […]');
   await selectionner(1, 'Second', true);
-  await bouton('Espace insécable').click();
-  await bouton('Espace large').click();
-  await bouton('Ligne vide').click();
+  await page.keyboard.press('Control+Shift+Space');
+  await bouton('Saut de ligne').click();
   await attendre();
-  verifier((await paraPage(1).textContent()).startsWith('Second\u00a0\u2003\n\n paragraphe'), 'insertions : insécable, espace large, ligne vide');
+  verifier((await paraPage(1).textContent()).startsWith('Second\u00a0\n paragraphe'), 'insécable au clavier, saut de ligne');
+  const libelles = (await page.locator('.barre-forme button').allTextContents()).join('|');
+  verifier(!/Ligne vide|Insécable|Espace large|Tout le bloc|Supprimer|Couper/.test(libelles) && (await page.locator('.barre-forme select').count()) === 1, `barre allégée (${libelles})`);
+  verifier((await page.locator('.barre-outils button.avec-icone svg').count()) === 2, 'icônes sur Annuler et Rétablir');
   const hauteur = () => paraPage(0).evaluate((p) => p.offsetHeight);
   const avant = await hauteur();
   await selectionner(0, 'Il dit');
-  await page.getByLabel('Interligne', { exact: true }).last().selectOption('2');
-  await page.getByLabel('Espace après', { exact: true }).last().selectOption('12');
+  await page.locator('.barre-forme select').selectOption('2');
   await bouton('Centrer').click();
   await bouton('Augmenter le retrait').click();
   await attendre();
   b = await bloc('b_lecture');
-  verifier(Math.abs((await hauteur()) / avant - 2) < 0.1 && b.riche[0].alignement === 'centre' && b.riche[0].retrait === 1 && b.riche[0].apres === 12, 'interligne double, espace après, centré, retrait');
-  await page.getByLabel('Interligne', { exact: true }).last().selectOption('libre');
+  verifier(Math.abs((await hauteur()) / avant - 2) < 0.1 && b.riche[0].alignement === 'centre' && b.riche[0].retrait === 1, 'interligne double, centré, retrait');
+  // Espace réglé dans une version précédente : toujours imprimé, et retirable.
+  verifier(!(await bouton('Ce passage garde un espace').isVisible()), 'pas de bouton « Retirer l’espace ajouté » sans espace réglé');
+  await page.evaluate(() => window.__ambon.modifier((l) => Object.assign(l.blocs.find((x) => x.id === 'b_lecture').riche[0], { avant: 18, apres: 12 })));
+  await attendre();
+  const espace = () => paraPage(0).evaluate((p) => parseFloat(getComputedStyle(p).paddingTop));
+  const garde = await espace();
+  await bouton('Ce passage garde un espace').click();
+  await attendre();
+  b = await bloc('b_lecture');
+  verifier(Math.abs(garde - 24) < 0.5 && (await espace()) === 0 && b.riche[0].avant === undefined && b.riche[0].apres === undefined, `ancien espace gardé à l’impression puis retiré (${garde} px)`);
+  await page.locator('.barre-forme select').selectOption('libre');
   await page.locator('.modale input').fill('1,3');
   await page.locator('.modale button.principal').click();
   await attendre();
@@ -208,17 +215,15 @@ try {
   b = await bloc('b_lecture');
   verifier(b.texte.includes('quatre mot ajouté cinq.') && !(await paraPage(0).innerHTML()).includes('marque'), 'marques affichées : frappe normale, rien dans la page');
   await bouton('Afficher les espaces').click();
-  await bouton('Les réglages de la barre').click();
-  await bouton('Italique').click();
-  await attendre();
-  verifier((await bloc('b_lecture')).riche.every((p) => p.segments.every((s) => s.italique)), 'Tout le bloc : italique partout');
-
   // Coupure entre deux pages : rien ne se perd, la mise en forme suit.
   const long = Array.from({ length: 260 }, (_, i) => `mot${i}`).join(' ');
   await ouvrir('b_lecture', { texte: `${long}\n\n${long}`, images: [] });
-  await bouton('Les réglages de la barre').click();
-  await bouton('Gras').click();
-  await bouton('Plus petit').click();
+  for (const i of [0, 1]) {
+    await saisie(i).click();
+    await page.keyboard.press('Control+a');
+    await bouton('Gras').click();
+    await bouton('Plus petit').click();
+  }
   await attendre();
   const morceaux = await page.evaluate(() => Array.from(document.querySelectorAll('.planche .bloc[data-bloc-id="b_lecture"]')).map((x) => Array.from(x.querySelectorAll('.corps p')).map((p) => [p.textContent, p.children.length === 1 && p.textContent === p.firstElementChild.textContent])));
   verifier(
@@ -226,6 +231,76 @@ try {
     `texte mis en forme coupé sur ${morceaux.length} pages sans perte`,
   );
   verifier((await page.locator('.bandeau').textContent()).includes('Texte réduit sous 10 pt'), 'alerte de lisibilité pour un texte réduit à la main');
+
+  // Commencer sur la page suivante.
+  await ouvrir('b_psaume');
+  const pageDe = (id) => page.evaluate((i) => window.__ambon.pagination().pages.findIndex((p) => p.fragments.some((f) => f.bloc.id === i)), id);
+  const dessus = () => page.evaluate(() => window.__ambon.pagination().pages.find((p) => p.fragments.some((f) => f.bloc.id === 'b_psaume')).fragments[0].bloc.id);
+  await page.evaluate(() => window.__ambon.modifier((l) => (l.blocs = l.blocs.filter((x) => ['b_titre', 'b_psaume'].includes(x.id)))));
+  await attendre();
+  const boutonPage = page.getByRole('button', { name: 'Commencer sur la page suivante' });
+  verifier((await pageDe('b_psaume')) === 0, 'psaume sous le titre, page 1');
+  await boutonPage.click();
+  await attendre();
+  verifier((await pageDe('b_psaume')) === 1 && (await dessus()) === 'b_psaume' && (await boutonPage.getAttribute('aria-pressed')) === 'true', 'page suivante : le psaume ouvre la page 2');
+  verifier((await page.locator('.bandeau').textContent()).includes('Aucun débordement') && !(await page.getByRole('button', { name: 'Chercher de la place' }).count()), 'le blanc voulu n’est pas signalé');
+  const exportees = await page.evaluate(async () => {
+    await window.__ambon.preparerImpression('pdf-leger');
+    const n = [...document.querySelectorAll('#impression .page')].findIndex((p) => p.querySelector('[data-bloc-id="b_psaume"]'));
+    document.body.classList.remove('mode-impression');
+    return n;
+  });
+  verifier(exportees === 1, 'export : même page');
+  await capture('06-page-suivante');
+  await page.locator('#btn-annuler').click();
+  await attendre();
+  verifier((await pageDe('b_psaume')) === 0, 'Annuler : retour en page 1');
+  await boutonPage.click();
+  await attendre();
+  await boutonPage.click();
+  await attendre();
+  verifier((await pageDe('b_psaume')) === 0 && (await bloc('b_psaume')).pageSuivante === undefined, 'second clic : le bloc suit de nouveau le précédent');
+
+  // Fenêtre flottante.
+  await ouvrir('b_lecture', { texte: 'Premier mot ici.\n\nSecond paragraphe.', images: [] });
+  const fenetre = page.locator('.fenetre-texte');
+  await page.getByRole('button', { name: 'Agrandir le texte' }).click();
+  verifier((await fenetre.locator('.saisie').count()) === 2 && (await page.locator('.panneau .saisie, .panneau .barre-forme').count()) === 0, 'fenêtre flottante : barre et cartes déplacées, pas dupliquées');
+  await selectionner(0, 'Premier', true);
+  await page.keyboard.type(' beau');
+  await selectionner(0, 'beau');
+  await bouton('Gras').click();
+  await attendre();
+  verifier((await paraPage(0).textContent()) === 'Premier beau mot ici.' && (await bloc('b_lecture')).riche[0].segments.some((s) => s.gras && s.texte === 'beau'), 'frappe et gras dans la fenêtre : la page suit');
+  await page.keyboard.press('Control+z');
+  await attendre();
+  verifier((await fenetre.locator('.saisie').count()) === 2 && !(await bloc('b_lecture')).riche?.[0].segments.some((s) => s.gras), 'Ctrl+Z dans la fenêtre, qui reste ouverte');
+  await capture('07-fenetre');
+  const avantGlisse = await fenetre.boundingBox();
+  await page.mouse.move(avantGlisse.x + 60, avantGlisse.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(avantGlisse.x + 180, avantGlisse.y + 75, { steps: 4 });
+  await page.mouse.up();
+  const apresGlisse = await fenetre.boundingBox();
+  verifier(Math.abs(apresGlisse.x - avantGlisse.x - 120) < 2 && Math.abs(apresGlisse.y - avantGlisse.y - 60) < 2, 'fenêtre déplacée par son titre');
+  await page.mouse.move(apresGlisse.x + apresGlisse.width - 4, apresGlisse.y + apresGlisse.height - 4);
+  await page.mouse.down();
+  await page.mouse.move(apresGlisse.x + apresGlisse.width - 104, apresGlisse.y + apresGlisse.height - 84, { steps: 4 });
+  await page.mouse.up();
+  const reduite = await fenetre.boundingBox();
+  verifier(Math.abs(apresGlisse.width - reduite.width - 100) < 3 && Math.abs(apresGlisse.height - reduite.height - 80) < 3, 'fenêtre redimensionnée par son coin');
+  await page.locator('.liste-blocs .nom', { hasText: 'Psaume' }).click();
+  await attendre();
+  verifier((await fenetre.locator('> header').textContent()).includes('Psaume (test)'), 'la fenêtre suit le bloc choisi');
+  await page.locator('.liste-blocs .nom').first().click();
+  await attendre();
+  verifier(!(await fenetre.isVisible()), 'bloc titre : fenêtre masquée');
+  await page.locator('.liste-blocs .nom', { hasText: 'Première lecture' }).click();
+  await attendre();
+  await saisie(0).click();
+  await page.keyboard.press('Escape');
+  await attendre();
+  verifier(!(await fenetre.isVisible()) && (await page.locator('.panneau .saisie').count()) === 2, 'Échap : le texte revient dans le panneau');
 
   await ouvrir('b_lecture', { texte: 'Il dit\u00a0: un deux.', images: [] });
   await selectionner(0, 'un');

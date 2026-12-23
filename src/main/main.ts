@@ -11,9 +11,18 @@ const A5_PX = { largeur: Math.round((148 / 25.4) * 96), hauteur: Math.round((210
 
 let fenetre: BrowserWindow | null = null;
 let base: BaseAmbon | null = null;
+let copieAvantMigration: string | null = null;
 
 function bdd(): BaseAmbon {
-  if (!base) base = new BaseAmbon(process.env.AMBON_BASE ?? path.join(app.getPath('userData'), 'ambon.sqlite'));
+  if (!base) {
+    base = new BaseAmbon(process.env.AMBON_BASE ?? path.join(app.getPath('userData'), 'ambon.sqlite'));
+    try {
+      copieAvantMigration = base.migrer(path.join(path.dirname(base.chemin), 'sauvegardes'));
+    } catch (e) {
+      // Base inchangée : les anciens champs sont ignorés par l'interface, nouvel essai au prochain démarrage.
+      console.error('Retrait des anciens champs reporté', e);
+    }
+  }
   return base;
 }
 
@@ -23,6 +32,7 @@ ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
 ipcMain.handle('bdd:enregistrer', (_e, c: string, fiche: { id: string }) => bdd().enregistrer(c, fiche));
 ipcMain.handle('bdd:enregistrer-lot', (_e, lot: { collection: string; fiche: { id: string } }[]) => bdd().enregistrerLot(lot));
 ipcMain.handle('bdd:supprimer', (_e, c: string, id: string) => bdd().supprimer(c, id));
+ipcMain.handle('bdd:copie-migration', () => (bdd(), copieAvantMigration));
 ipcMain.handle('bdd:emplacement', () => bdd().chemin);
 ipcMain.handle('bdd:sauvegarder', async () => {
   const date = new Date().toISOString().slice(0, 10);
