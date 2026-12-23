@@ -54,7 +54,11 @@ C'est le cas principal. Chaque fichier produit une seule fiche, sans tentative d
 | Police, taille, couleur, alignement | Ignorés : la mise en page est celle d'Ambon | Ignorés |
 | Images, partitions, tableaux, en-têtes, pieds de page, notes | Images signalées et non importées ; tableaux lus ligne par ligne et classés « À vérifier » ; le reste ignoré | Images signalées ; lignes répétées en haut ou en bas de page proposées au retrait |
 
-**Dépendance** : aujourd'hui, une fiche de bibliothèque ne contient que du texte brut (`contenu`, `refrain`, `couplets`). Conserver le gras, l'italique et le souligné suppose de réutiliser dans les fiches le format de la barre de mise en forme de l'éditeur, en cours de codage. L'import se code donc **après** cette barre. Les fiches existantes en texte brut restent lisibles sans conversion.
+**Dépendance** : l'import se code après la fusion de la barre de mise en forme de l'éditeur (pull request 11, `docs/MISE-EN-FORME.md`). Son format (`Paragraphe` et `Segment` dans `model.ts`, fonctions dans `texte/riche.ts`) convient à l'import et ne dépend pas du bloc de livret. Elle ne change pas les fiches de bibliothèque, qui restent en texte brut (`contenu`, `refrain`, `couplets`). L'import doit donc ajouter :
+
+- dans les fiches, la version mise en forme à côté du texte brut. Le texte brut reste la référence pour la recherche et les doublons ; si les deux ne correspondent plus, la mise en forme est ignorée, comme dans l'éditeur. Les fiches existantes s'ouvrent sans conversion ;
+- dans le formulaire des fiches, l'édition de ce texte mis en forme, sinon toute correction à la main effacerait le gras et l'italique ;
+- dans `chantVersBloc` et `texteVersBloc` (`ecrans/choix.ts`), la reprise de la mise en forme à l'insertion dans un livret, marques « R/ » et numéros compris.
 
 ## Découpage en cartes
 
@@ -164,7 +168,7 @@ Avant de livrer : essai sur une dizaine de vrais fichiers de Sébastien, qui res
 
 ## Ordre de réalisation
 
-1. Barre de mise en forme de l'éditeur (en cours), puis même format dans les fiches de bibliothèque.
+1. Fusion de la barre de mise en forme (pull request 11), puis même format dans les fiches de bibliothèque et à l'insertion dans un livret.
 2. Import Word, un fichier puis un dossier, avec l'écran de vérification.
 3. Import des PDF avec texte.
 4. Retrait de l'import AELF, possible à tout moment.
