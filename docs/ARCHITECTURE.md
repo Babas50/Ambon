@@ -63,7 +63,7 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 ## Prochaines étapes prévues
 
 1. Restauration d'une sauvegarde depuis l'application.
-2. Import Word (mammoth) et PDF avec texte (pdf.js), avec relecture : spécifié, non codé, voir [IMPORT.md](IMPORT.md). JPEG et PDF scannés (Tesseract hors ligne) : seconde étape proposée.
+2. Import Word (mammoth) et PDF avec texte (pdf.js), avec relecture : spécifié, non codé, voir [IMPORT.md](IMPORT.md). JPEG et PDF scannés (Tesseract hors ligne) : seconde étape.
 3. Version gros caractères.
 4. Installeur signé.
 

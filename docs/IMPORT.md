@@ -9,6 +9,7 @@ Décidé par Sébastien le 23/12/2026 :
 - L'import AELF est abandonné.
 - Les textes et chants s'importent depuis des fichiers Word et PDF.
 - Sa bibliothèque personnelle est sous Word, avec **un fichier par chant ou par texte**.
+- Première version : Word et PDF avec texte sélectionnable. La lecture des PDF scannés et des photos est reportée à une seconde étape.
 
 Tout le reste de ce document est une proposition. Les exports ne changent pas : PDF et PNG, pas d'export Word.
 
@@ -18,7 +19,7 @@ Tout le reste de ce document est une proposition. Les exports ne changent pas : 
 |---|---|---|
 | Word `.docx` | Oui, format principal | Texte, gras, italique, souligné, retours à la ligne |
 | PDF avec texte sélectionnable | Oui | Texte, retours à la ligne ; gras et italique si possible ; pas de souligné |
-| PDF scanné | Non, proposé en seconde étape | Détecté et refusé avec un message |
+| PDF scanné | Non, seconde étape | Détecté et refusé avec un message |
 | Photo ou scan JPEG | Non, même étape que les PDF scannés | Refusé avec un message ; l'import d'image reste disponible dans la bibliothèque d'images |
 | Word ancien `.doc` | Non | « Ouvrez ce fichier dans Word, puis Enregistrer sous, format .docx » |
 | `.docm`, `.rtf`, `.odt` | Non | Même message que `.doc` |
@@ -122,14 +123,14 @@ Les fichiers d'origine ne sont jamais modifiés, déplacés ni supprimés. Ambon
 
 ## PDF scannés et photos : seconde étape
 
-Recommandation : ne pas les traiter dans la première version. Ce choix est soumis à Sébastien. Le cahier des charges prévoit la reconnaissance de caractères (OCR) avec relecture ; elle est reportée, pas supprimée.
+Décision de Sébastien le 23/12/2026 : ils ne sont pas traités dans la première version. Le cahier des charges prévoit la reconnaissance de caractères (OCR) avec relecture ; elle est reportée, pas supprimée.
 
-| | Reporter (recommandé) | Dès la première version |
+| | Reporter (retenu) | Dès la première version |
 |---|---|---|
 | Pour | Première version plus simple ; la bibliothèque est sous Word | Les scans et photos sont utilisables tout de suite |
 | Contre | Les scans restent à retaper ou à convertir ailleurs | Relecture complète de chaque texte ; accents, numéros et retours à la ligne peu sûrs ; gras et italique perdus ; installeur plus lourd |
 
-La décision finale demande quelques scans réels : leur qualité détermine le résultat.
+Lancer cette seconde étape demande d'abord un essai sur quelques scans réels : leur qualité détermine le résultat.
 
 ## Technique
 
@@ -167,4 +168,4 @@ Avant de livrer : essai sur une dizaine de vrais fichiers de Sébastien, qui res
 2. Import Word, un fichier puis un dossier, avec l'écran de vérification.
 3. Import des PDF avec texte.
 4. Retrait de l'import AELF, possible à tout moment.
-5. Scans et photos, si Sébastien le confirme.
+5. Scans et photos : seconde étape, après essai sur des exemples réels.
