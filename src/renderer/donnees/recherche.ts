@@ -37,6 +37,12 @@ export function trier<T>(liste: T[], cle: CleTri, acces: { nom: (x: T) => string
   return copie.sort((a, b) => (f(b) || '').localeCompare(f(a) || ''));
 }
 
+/** Choix neutre d'un filtre, toujours en tête de liste : « Moment : tous », « Étiquette : toutes ». */
+export const choixTous = (libelle: string, feminin = false) => ['', `${libelle} : ${feminin ? 'toutes' : 'tous'}`] as const;
+
+/** Choix du filtre par étiquette, présent même quand aucune étiquette n'existe encore. */
+export const choixEtiquettes = (etiquettes: string[]) => [choixTous('Étiquette', true), ...etiquettes.map((e) => [e, e] as const)];
+
 export function toutesLesEtiquettes(fiches: { etiquettes: string[] }[]): string[] {
   const c = new Intl.Collator('fr', { sensitivity: 'base' });
   return [...new Set(fiches.flatMap((f) => f.etiquettes))].sort(c.compare);

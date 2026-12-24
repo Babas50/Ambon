@@ -65,6 +65,7 @@ export function ecranTextes(conteneur: HTMLElement) {
       { libelle: 'Type', options: TYPES_TEXTE.map((x) => [x, x] as const), test: (t, v) => t.type === v },
       {
         libelle: 'Année',
+        feminin: true,
         options: [
           ['A', 'Année A'],
           ['B', 'Année B'],

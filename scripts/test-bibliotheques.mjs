@@ -125,11 +125,23 @@ try {
   verifier(priere?.contenu === 'Paragraphe de test.\n\nSecond paragraphe de test.' && !priere.riche, 'texte saisi avec une ligne vide, enregistré en texte brut');
   await capture('03-textes');
 
-  // Paroisse avec logo.
-  await nav('Paroisses');
-  await page.getByRole('button', { name: 'Ajouter une paroisse' }).click();
+  // Filtres : le choix neutre est en tête, avec le même libellé partout.
+  const neutres = () => page.locator('.barre-filtres select[aria-label^="Filtrer"]').evaluateAll((l) => l.map((s) => s.options[0].textContent));
+  verifier((await neutres()).join(' | ') === 'Type : tous | Année : toutes | Temps : tous | Étiquette : toutes', `filtres des textes (${(await neutres()).join(' | ')})`);
+  await nav('Chants');
+  verifier((await neutres()).join(' | ') === 'Moment : tous | Temps : tous | Fréquence : toutes | Utilisation : toutes | Étiquette : toutes', `filtres des chants (${(await neutres()).join(' | ')})`);
+  await nav('Livrets');
+  verifier((await neutres()).join(' | ') === 'Statut : tous | Étiquette : toutes', `filtres des livrets (${(await neutres()).join(' | ')})`);
+
+  // Paroisse unique, communes et logo.
+  await nav('Paroisse');
   await page.getByLabel('Nom', { exact: true }).fill('Paroisse Test');
-  await page.getByLabel('Commune').fill('Villetest');
+  await page.getByRole('button', { name: '+ Ajouter une commune' }).click();
+  await page.keyboard.type('Villetest');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Bourg-Essai');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('villetest');
   const choix = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Ajouter le logo' }).click();
   await (await choix).setFiles(path.resolve('scripts/fixtures/logo-test.png'));
@@ -137,7 +149,9 @@ try {
   await page.waitForTimeout(150);
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.waitForTimeout(150);
-  await capture('04-paroisses');
+  const paroisse = async () => page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.paroisses') ?? '[]'));
+  verifier((await paroisse()).length === 1 && (await paroisse())[0].communes.join() === 'Villetest,Bourg-Essai', 'paroisse enregistrée, commune en double écartée');
+  await capture('04-paroisse');
 
   // Images : filtre « Mes images ».
   await nav('Images');
@@ -171,6 +185,7 @@ try {
   await page.getByLabel('Titre', { exact: true }).fill('Messe de test');
   await page.getByLabel('Date de la célébration').fill('2026-12-20');
   await page.getByLabel('Paroisse', { exact: true }).selectOption({ label: 'Paroisse Test' });
+  await page.getByLabel('Commune', { exact: true }).selectOption('Villetest');
   await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
   await page.waitForSelector('body[data-ecran="editeur"]');
   await page.waitForTimeout(300);
@@ -227,6 +242,79 @@ try {
   await page.locator('.entete nav a', { hasText: 'Éditeur' }).click({ force: true });
   await page.waitForTimeout(200);
   verifier((await page.locator('.ligne-livret').count()) === 1 && (await page.evaluate(() => document.body.dataset.ecran)) === 'livrets', 'livret supprimé depuis la liste, sans retour possible par l’éditeur');
+
+  // La paroisse change, puis disparaît : le livret déjà fait ne bouge pas.
+  const livret = () => page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.livrets')).find((f) => f.titre === 'Messe de test'));
+  const contenu = JSON.stringify((await livret()).livret);
+  await nav('Paroisse');
+  await page.getByLabel('Nom', { exact: true }).fill('Paroisse Nouvelle');
+  await page.getByRole('button', { name: 'Supprimer la commune Villetest' }).click();
+  await page.getByRole('button', { name: 'Supprimer le logo' }).click();
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await page.waitForTimeout(150);
+  verifier((await paroisse())[0].communes.join() === 'Bourg-Essai' && !(await paroisse())[0].logo, 'paroisse modifiée : nom, commune et logo');
+  await nav('Livrets');
+  verifier((await page.locator('.ligne-livret').first().textContent()).includes('Paroisse Test, Villetest'), 'la liste garde l’ancien nom et la commune du livret');
+  await page.getByRole('button', { name: /^Propriétés/ }).click();
+  verifier((await page.getByLabel('Paroisse', { exact: true }).evaluate((s) => [...s.options].map((o) => o.textContent).join('|'))) === 'Aucune|Paroisse Test (celle du livret)|Paroisse Nouvelle (paroisse actuelle)', 'propriétés : ancienne paroisse gardée par défaut');
+  await page.locator('.modale').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.waitForTimeout(150);
+  verifier(JSON.stringify((await livret()).livret) === contenu, 'livret inchangé après la paroisse et ses propriétés enregistrées');
+  // Une copie du livret prend la paroisse actuelle, qui n'a plus de logo.
+  await page.getByRole('button', { name: 'Dupliquer' }).click();
+  await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
+  await page.waitForSelector('body[data-ecran="editeur"]');
+  await page.waitForTimeout(300);
+  const copieNeuve = await page.evaluate(() => window.__ambon.livret().blocs[0]);
+  verifier(copieNeuve.sousTitre.startsWith('Paroisse Nouvelle') && copieNeuve.images.length === 0, `copie d’un livret : paroisse actuelle (${copieNeuve.sousTitre})`);
+  await page.getByRole('button', { name: '← Livrets' }).click();
+  await page.waitForTimeout(300);
+  await page.locator('.ligne-livret', { hasText: '(copie)' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  // Ancien logo supprimé de la bibliothèque d'images : le livret l'affiche toujours.
+  await nav('Images');
+  await page.getByLabel('Filtrer : Origine').selectOption('perso');
+  await page.locator('.grille-biblio .vignette').first().click();
+  await page.locator('.fiche').getByRole('button', { name: 'Supprimer' }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  await nav('Paroisse');
+  await page.getByRole('button', { name: 'Supprimer la paroisse' }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  verifier((await paroisse()).length === 0, 'paroisse supprimée');
+  await page.reload();
+  await page.waitForSelector('body[data-pret="1"]');
+  await page.locator('.ligne-livret').getByRole('button', { name: 'Ouvrir' }).click();
+  await page.waitForSelector('body[data-ecran="editeur"]');
+  await page.waitForTimeout(400);
+  const garde = await page.evaluate(() => ({ sousTitre: window.__ambon.livret().blocs[0].sousTitre, logo: document.querySelector('.apercu img.image-bloc')?.naturalWidth ?? 0 }));
+  verifier(garde.sousTitre === 'Paroisse Test, Villetest' && garde.logo > 0, `livret intact sans la paroisse ni l’image d’origine (${JSON.stringify(garde)})`);
+  await page.getByRole('button', { name: '← Livrets' }).click();
+  await page.waitForTimeout(300);
+
+  // Données d'avant la paroisse unique : deux fiches, commune en un seul champ, livret sans copie figée.
+  await page.evaluate(() => {
+    const commun = { favori: false, etiquettes: [], cree: '', modifie: '', logo: '' };
+    localStorage.setItem('ambon.bdd.paroisses', JSON.stringify([{ ...commun, id: 'a', nom: 'Ancienne A', commune: 'Un, Deux' }, { ...commun, id: 'b', nom: 'Ancienne B', commune: 'Trois' }]));
+    const l = JSON.parse(localStorage.getItem('ambon.bdd.livrets'));
+    delete l[0].paroisseNom;
+    delete l[0].paroisseLogo;
+    delete l[0].commune;
+    Object.assign(l[0], { paroisse: 'b', modifie: '2020-01-01' });
+    localStorage.setItem('ambon.bdd.livrets', JSON.stringify(l));
+  });
+  await page.reload();
+  await page.waitForSelector('body[data-pret="1"]');
+  await nav('Paroisse');
+  await page.getByRole('button', { name: 'Garder Ancienne A' }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Garder', exact: true }).click();
+  await page.waitForTimeout(200);
+  verifier((await page.getByLabel('Commune 2').inputValue()) === 'Deux' && (await paroisse()).length === 1, 'deux anciennes paroisses : une seule gardée, ses communes séparées');
+  const fige = await livret();
+  verifier(fige.paroisseNom === 'Ancienne B' && fige.modifie === '2020-01-01', 'ancien livret : nom figé avant la suppression, date de modification gardée');
+  await nav('Livrets');
 
   // Persistance : rechargement de la page.
   await page.reload();

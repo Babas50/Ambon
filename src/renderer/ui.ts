@@ -54,8 +54,12 @@ export function zoneTexte(valeur: string, attrs: Record<string, unknown> = {}) {
 
 export function liste(options: readonly (readonly [string, string])[], valeur: string, attrs: Record<string, unknown> = {}) {
   const s = h('select', attrs) as HTMLSelectElement;
-  options.forEach(([v, t]) => s.appendChild(h('option', { value: v, selected: v === valeur }, t)));
+  remplirListe(s, options, valeur);
   return s;
+}
+
+export function remplirListe(s: HTMLSelectElement, options: readonly (readonly [string, string])[], valeur: string) {
+  s.replaceChildren(...options.map(([v, t]) => h('option', { value: v, selected: v === valeur }, t)));
 }
 
 /** Cases à cocher pour une liste de valeurs (moments, temps liturgiques...). */
@@ -85,13 +89,17 @@ export interface BoutonModale {
   action: () => void | boolean | Promise<void | boolean>;
 }
 
-export function modale(titre: string, contenu: (Node | string)[], boutons: BoutonModale[], large = false) {
+export function modale(titre: string, contenu: (Node | string)[], boutons: BoutonModale[], large = false, surEchap?: () => void) {
   const fond = h('div', { class: 'modale-fond' });
   const fermer = () => {
     fond.remove();
     document.removeEventListener('keydown', echap);
   };
-  const echap = (e: KeyboardEvent) => e.key === 'Escape' && fermer();
+  const echap = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    fermer();
+    surEchap?.();
+  };
   document.addEventListener('keydown', echap);
   const boite = h(
     'div',

@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.6
+## État : version 0.7, et ajouts du 24/12/2026 non publiés
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -13,7 +13,8 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
 - Import de chants et de textes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
 - Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation, licence ;
-- Paroisses : nom, commune, logo, repris automatiquement dans le titre des livrets ;
+- Archives : anciens livrets Word convertis en PDF allégés par Word ou LibreOffice, ou PDF ajoutés directement, classés par date, voir [docs/ARCHIVES.md](docs/ARCHIVES.md) ;
+- Paroisse : une seule, avec ses communes et son logo, repris dans les nouveaux livrets ; les livrets déjà faits gardent l'ancien nom et l'ancien logo ;
 - partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, modifier et supprimer sur chaque ligne, enregistrement en variante ou en remplacement, « Sauvegarder la bibliothèque » et « Importer une sauvegarde » avec détection des doublons ;
 - « Sauvegarder tout » : copie de toutes les bibliothèques en un clic.
 
@@ -59,6 +60,8 @@ npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, dé
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
 npm run test:edition    # Chromium sans écran : mise en forme des textes, texte d'un seul tenant, fenêtre flottante, annulation, coupures
 npm run test:import     # Chromium sans écran : lecture Word et PDF, écran de vérification, doublons, fiches mises en forme
+npm run test:conversion # conversion des archives par LibreOffice (à installer), pilotage de Word sous Windows
+npm run test:archives   # archives dans la vraie application (Linux : xvfb-run -a ; LibreOffice à installer)
 npm run test:maj        # mise à jour : faux serveur de versions, empreinte, sauvegarde (Linux : xvfb-run -a)
 npm run test:electron   # vraie application Electron : base SQLite, sauvegarde, PDF impression, PDF mail, PNG (Linux : xvfb-run -a)
 ```
@@ -78,4 +81,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md), [docs/MISE-EN-FORME.md](docs/MISE-EN-FORME.md) et [docs/IMPORT.md](docs/IMPORT.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md), [docs/MISE-EN-FORME.md](docs/MISE-EN-FORME.md), [docs/ARCHIVES.md](docs/ARCHIVES.md) et [docs/IMPORT.md](docs/IMPORT.md).

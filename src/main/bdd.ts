@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export const COLLECTIONS = ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories'] as const;
+export const COLLECTIONS = ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories', 'archives'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 
 const SCHEMA = 3;
@@ -43,6 +43,8 @@ export class BaseAmbon {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     for (const c of COLLECTIONS)
       this.db.exec(`CREATE TABLE IF NOT EXISTS ${c} (id TEXT PRIMARY KEY, json TEXT NOT NULL, modifie TEXT NOT NULL DEFAULT (datetime('now')))`);
+    // PDF des archives, à part de leurs fiches : la liste s'affiche sans les charger.
+    this.db.exec(`CREATE TABLE IF NOT EXISTS archives_pdf (id TEXT PRIMARY KEY, pdf BLOB NOT NULL)`);
     this.db.exec(`CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT)`);
     this.db.prepare(`INSERT OR IGNORE INTO meta (cle, valeur) VALUES ('version_schema', '1')`).run();
   }
@@ -81,7 +83,26 @@ export class BaseAmbon {
 
   supprimer(c: string, id: string): void {
     const t = this.verifier(c);
+    if (t === 'archives') this.db.prepare(`DELETE FROM archives_pdf WHERE id = ?`).run(id);
     this.db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
+  }
+
+  /** La fiche et son PDF ensemble, ou rien. */
+  ajouterArchive(fiche: { id: string }, pdf: Uint8Array): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.enregistrer('archives', fiche);
+      this.db.prepare(`INSERT INTO archives_pdf (id, pdf) VALUES (?, ?)`).run(fiche.id, pdf);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  lireArchive(id: string): { fiche: { titre: string }; pdf: Uint8Array } | null {
+    const r = this.db.prepare(`SELECT json, pdf FROM archives JOIN archives_pdf USING (id) WHERE id = ?`).get(id) as { json: string; pdf: Uint8Array } | undefined;
+    return r ? { fiche: JSON.parse(r.json), pdf: r.pdf } : null;
   }
 
   /** Copie complète et cohérente de la base dans un nouveau fichier. */

@@ -10,7 +10,7 @@
 
 32 images ajoutées le 23/12/2026 à la demande de Sébastien, dans le même style (trait noir ; filigranes éclaircis à l'usage).
 
-Dans la bibliothèque, le titre, les thèmes et l'usage d'une image du fonds se modifient. « Supprimer » la retire de la liste sans l'effacer : les livrets qui l'utilisent la gardent, et « Remettre les images supprimées du fonds » la ramène.
+Dans la bibliothèque, le titre, les thèmes et l'usage d'une image du fonds se modifient. « Supprimer » la retire de la liste sans l'effacer : les livrets qui l'utilisent la gardent, et « Remettre les images supprimées » la ramène. Depuis le 24/12/2026, il en va de même d'une image importée utilisée par un livret ; une image importée que rien n'utilise est effacée.
 
 ## Droits
 

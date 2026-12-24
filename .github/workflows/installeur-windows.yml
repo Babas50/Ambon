@@ -20,6 +20,23 @@ permissions:
   contents: write
 
 jobs:
+  # Conversion des archives sous Windows : vrai LibreOffice, Word simulé (il n'existe pas sur ces machines).
+  conversion:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: choco install libreoffice-fresh -y --no-progress
+      - run: npm run test:conversion
+
   installeur:
     runs-on: windows-latest
     steps:

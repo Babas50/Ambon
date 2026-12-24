@@ -30,13 +30,13 @@ export async function lireDocument(f: File): Promise<DocumentLu> {
   return ext === 'pdf' ? lirePdf(contenu) : lireWord(contenu);
 }
 
-export function choisirFichiers(dossier: boolean): Promise<File[]> {
+export function choisirFichiers(dossier: boolean, accept = '.docx,.pdf'): Promise<File[]> {
   return new Promise((ok) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
     if (dossier) input.webkitdirectory = true;
-    else input.accept = '.docx,.pdf';
+    else input.accept = accept;
     input.addEventListener('change', () => ok([...(input.files ?? [])]));
     input.addEventListener('cancel', () => ok([]));
     input.click();

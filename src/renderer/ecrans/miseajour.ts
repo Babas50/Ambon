@@ -115,7 +115,7 @@ function proposerSauvegarde(pont: PontMaj, version: string) {
   modale(
     'Sauvegarder avant la mise à jour ?',
     [
-      h('p', {}, 'La sauvegarde copie tous vos livrets, chants, textes, images et paroisses dans un seul fichier, à l’endroit de votre choix.'),
+      h('p', {}, 'La sauvegarde copie tous vos livrets, chants, textes, images, archives et la fiche de la paroisse dans un seul fichier, à l’endroit de votre choix.'),
       h('p', { class: 'aide' }, 'Recommandé. La mise à jour ne commence que si la sauvegarde a réussi.'),
     ],
     [

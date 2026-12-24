@@ -61,6 +61,7 @@ export function ecranChants(conteneur: HTMLElement) {
       { libelle: 'Temps', options: TEMPS.map((t) => [t, t] as const), test: (c, v) => c.temps.includes(v) || c.temps.includes('Tous temps') },
       {
         libelle: 'Fréquence',
+        feminin: true,
         options: [
           ['jamais', 'Jamais utilisé'],
           ['rare', '1 ou 2 fois'],
@@ -70,7 +71,8 @@ export function ecranChants(conteneur: HTMLElement) {
         test: (c, v) => frequence(c) === v,
       },
       {
-        libelle: 'Dernière utilisation',
+        libelle: 'Utilisation',
+        feminin: true,
         options: [
           ['3', 'Pas depuis 3 mois'],
           ['6', 'Pas depuis 6 mois'],
