@@ -1,4 +1,4 @@
-// Conversion de documents Word en PDF allégés, par Word ou LibreOffice installé sur le poste (voir docs/ARCHIVES.md).
+// Conversion de documents Word en PDF allégés, par Word ou LibreOffice, installé sur le poste ou mis en place par Ambon (voir docs/ARCHIVES.md et docs/CONVERTISSEUR.md).
 // Sans dépendance à Electron, pour être essayé seul (scripts/test-conversion.mjs).
 // Le logiciel ne reçoit que des copies, dans un dossier temporaire : les fichiers d'origine ne sont que lus.
 
@@ -24,10 +24,10 @@ const cleRegistre = (cle: string, ...options: string[]) =>
     () => '',
   );
 
-/** Convertisseurs présents, le préféré d'abord : Word rend ses propres documents plus fidèlement. */
-export async function trouverMoteurs(): Promise<Moteur[]> {
+/** Convertisseurs présents, le préféré d'abord : Word rend ses propres documents plus fidèlement. `moteurAmbon` : dossier du moteur d'Ambon, préféré à un LibreOffice installé. */
+export async function trouverMoteurs(moteurAmbon?: string): Promise<Moteur[]> {
   const moteurs: Moteur[] = [];
-  const candidats: string[] = [];
+  const candidats: string[] = moteurAmbon ? [moteurAmbon] : [];
   if (windows) {
     if (await cleRegistre('HKCR\\Word.Application\\CLSID')) moteurs.push({ nom: 'Word' });
     for (const cle of ['HKLM\\SOFTWARE\\LibreOffice\\UNO\\InstallPath', 'HKLM\\SOFTWARE\\WOW6432Node\\LibreOffice\\UNO\\InstallPath']) {
@@ -73,7 +73,7 @@ try {
     try {
       $source = Join-Path $env:AMBON_TRAVAIL $nom
       $doc = $word.Documents.Open($source, $false, $true, $false, 'ambon', $rien, $false, $rien, $rien, 0, $rien, $false, $rien, $rien, $true)
-      $doc.ExportAsFixedFormat(($source + '.pdf'), 17, $false, 1, 0, 1, 1, 0, $true, $true, 0, $true, $true, $false)
+      $doc.ExportAsFixedFormat(($source + '.pdf'), 17, $false, [int]$env:AMBON_OPTIMISER, 0, 1, 1, 0, $true, $true, 0, $true, $true, $false)
       $etat = 'OK '
     } catch { $etat = 'KO ' }
     if ($doc -ne $null) { try { $doc.Close([ref]0) } catch { } }
@@ -88,12 +88,13 @@ try {
 }
 `;
 
-const OPTIONS_PDF = JSON.stringify({
-  UseLosslessCompression: { type: 'boolean', value: 'false' },
-  Quality: { type: 'long', value: '75' },
-  ReduceImageResolution: { type: 'boolean', value: 'true' },
-  MaxImageResolution: { type: 'long', value: '150' },
-});
+const optionsPdf = (ppp: number) =>
+  JSON.stringify({
+    UseLosslessCompression: { type: 'boolean', value: 'false' },
+    Quality: { type: 'long', value: ppp > 150 ? '88' : '75' },
+    ReduceImageResolution: { type: 'boolean', value: 'true' },
+    MaxImageResolution: { type: 'long', value: String(ppp) },
+  });
 
 /** Programme lancé par Ambon, avec ce qu'il écrit. */
 class Processus {
@@ -176,6 +177,8 @@ export class Convertisseur {
     private moteurs: Moteur[],
     private scriptWord = SCRIPT_WORD,
     private delai = DELAI_FICHIER,
+    /** Finesse maximale des images, en points par pouce. */
+    private ppp = 150,
   ) {}
 
   /** Convertit un document ; renvoie le PDF et le logiciel utilisé, ou null si aucun n'y arrive. */
@@ -203,7 +206,7 @@ export class Convertisseur {
   private async avecWord(nom: string) {
     if (!this.word || this.word.p.fini) {
       const ordres = await fs.mkdtemp(path.join(this.dossier, 'ordres-'));
-      const p = new Processus('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', this.scriptWord], { AMBON_TRAVAIL: this.dossier, AMBON_ORDRES: ordres });
+      const p = new Processus('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', this.scriptWord], { AMBON_TRAVAIL: this.dossier, AMBON_ORDRES: ordres, AMBON_OPTIMISER: this.ppp > 150 ? '0' : '1' });
       this.word = { p, ordres, n: 0 };
     }
     const w = this.word;
@@ -221,7 +224,7 @@ export class Convertisseur {
   private async avecLibreOffice(programme: string, copie: string, sortie: string) {
     // Profil à part : la conversion marche même si LibreOffice est déjà ouvert.
     const profil = pathToFileURL(path.join(this.dossier, 'profil')).href;
-    const p = new Processus(programme, [`-env:UserInstallation=${profil}`, '--headless', '--norestore', '--convert-to', `pdf:writer_pdf_Export:${OPTIONS_PDF}`, '--outdir', this.dossier, copie]);
+    const p = new Processus(programme, [`-env:UserInstallation=${profil}`, '--headless', '--norestore', '--convert-to', `pdf:writer_pdf_Export:${optionsPdf(this.ppp)}`, '--outdir', this.dossier, copie]);
     this.enCours = p;
     await p.attendreFin(this.delai);
     this.enCours = null;

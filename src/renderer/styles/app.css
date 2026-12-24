@@ -407,3 +407,15 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .zone-archives.depot { outline: 3px dashed var(--bleu); outline-offset: -8px; }
 .a-verifier { color: #8a5a00; }
 .liste-bilan { max-height: 40vh; overflow: auto; overflow-wrap: anywhere; }
+
+/* Convertir Word en PDF (docs/CONVERTISSEUR.md) */
+.zone-conversion { flex: 1; }
+.zone-conversion .bilan-conversion { font-weight: 600; overflow-wrap: anywhere; }
+.zone-conversion .bilan-conversion:empty, .zone-conversion > p:has(> button[hidden]) { display: none; }
+.cadre-conversion { margin: 12px 16px; overflow: auto; min-height: 0; }
+.table-conversion { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--bord); }
+.table-conversion[hidden] { display: none; }
+.table-conversion th, .table-conversion td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bord); overflow-wrap: anywhere; }
+.table-conversion th { position: sticky; top: 0; background: #f7f8fa; }
+.table-conversion :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { text-align: right; white-space: nowrap; }
+.table-conversion .echec td:last-child { color: var(--rouge); }

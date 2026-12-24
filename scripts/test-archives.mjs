@@ -75,7 +75,7 @@ const lignes = (page) => page.locator('.liste-archives .infos').allInnerTexts();
   await deposer(page, 'Ajouter un dossier', livrets);
   const m = page.locator('.modale');
   await m.waitFor();
-  verifier((await m.innerText()).includes('ni Word ni LibreOffice'), 'aucun convertisseur : message clair');
+  verifier((await m.innerText()).includes('Convertir Word en PDF'), 'aucun convertisseur : message clair');
   await page.screenshot({ path: path.join(sortie, 'sans-convertisseur.png') });
   await m.getByRole('button', { name: 'Ajouter seulement le PDF' }).click();
   await page.locator('.modale h2', { hasText: 'Ajout terminé' }).waitFor();

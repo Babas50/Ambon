@@ -20,12 +20,13 @@ import { ecranChants } from './ecrans/chants';
 import { ecranTextes } from './ecrans/textes';
 import { ecranNotes } from './ecrans/notes';
 import { ecranArchives } from './ecrans/archives';
+import { ecranConvertisseur } from './ecrans/convertisseur';
 import { ecranImages } from './ecrans/images';
 import { ecranParoisse } from './ecrans/paroisse';
 import { livretDemo } from './demo';
 import { rechercherMaintenant, reglageAuto, verifierAuDemarrage, versionAmbon } from './ecrans/miseajour';
 
-type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'notes' | 'images' | 'paroisse' | 'archives';
+type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'notes' | 'images' | 'paroisse' | 'archives' | 'convertisseur';
 
 let biblio: Map<string, ImageBibliotheque>;
 let ecranCourant: Ecran = 'livrets';
@@ -50,19 +51,22 @@ async function aller(ecran: Ecran) {
   const dejaOuvert = ecranCourant === 'editeur';
   ecranCourant = ecran;
   document.querySelectorAll<HTMLAnchorElement>('.entete nav a').forEach((a) => {
-    if (a.dataset.ecran === (ecran === 'archives' ? 'livrets' : ecran)) a.setAttribute('aria-current', 'page');
+    if (a.dataset.ecran === (ecran === 'archives' || ecran === 'convertisseur' ? 'livrets' : ecran)) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
     if (a.dataset.ecran === 'editeur') a.setAttribute('aria-disabled', String(!livretOuvert));
   });
   const zone = $('#contenu');
   switch (ecran) {
     case 'livrets':
-      await ecranLivrets(zone, biblio, ouvrirLivret, () => void aller('archives'), (id) => {
+      await ecranLivrets(zone, biblio, ouvrirLivret, () => void aller('archives'), () => void aller('convertisseur'), (id) => {
         // Sans cela, l'onglet Éditeur rouvrirait le livret supprimé et l'enregistrerait de nouveau.
         if (livretOuvert?.id !== id) return;
         livretOuvert = null;
         $('.entete nav a[data-ecran="editeur"]').setAttribute('aria-disabled', 'true');
       });
+      break;
+    case 'convertisseur':
+      await ecranConvertisseur(zone, () => void aller('livrets'));
       break;
     case 'archives':
       await ecranArchives(zone, () => void aller('livrets'));

@@ -148,6 +148,9 @@ export function dateLisible(iso: string): string {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+export const nombre = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+export const poids = (octets: number) => (octets < 1e6 ? `${Math.max(1, Math.round(octets / 1000))} Ko` : `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`);
+
 export function telecharger(nom: string, contenu: string, type = 'application/json') {
   const a = h('a', { href: URL.createObjectURL(new Blob([contenu], { type })), download: nom });
   a.click();
