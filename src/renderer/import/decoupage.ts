@@ -7,12 +7,12 @@ import { nettoyer } from '../texte/fiche';
 import { compacter, extraire, styleDe, texteDe } from '../texte/riche';
 import { ligneVide, RAISON_NUMEROS, RAISON_REPETEES, type DocumentLu, type LigneLue } from './document';
 
-export type Nature = 'chants' | 'textes';
+export type Nature = 'chants' | 'textes' | 'notes';
 
 export interface OptionsDecoupage {
   nature: Nature;
   titre: string;
-  /** PDF, textes : ne pas recoller les lignes d'un même paragraphe. */
+  /** PDF, textes et notes : ne pas recoller les lignes d'un même paragraphe. */
   garderLignes: boolean;
   /** PDF : retirer les lignes répétées en haut ou en bas des pages. */
   sansRepetees: boolean;

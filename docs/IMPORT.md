@@ -1,4 +1,4 @@
-# Import de textes et de chants depuis Word et PDF
+# Import de textes, de chants et de notes depuis Word et PDF
 
 Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows ni sur de vrais fichiers de la paroisse. L'import AELF est retiré.
 
@@ -12,7 +12,8 @@ Décidé par Sébastien le 23/12/2026 :
 - Première version : Word et PDF avec texte sélectionnable. La lecture des PDF scannés et des photos est reportée à une seconde étape.
 
 - « Go » de codage pour l'ensemble : un fichier égale une fiche, import d'un dossier entier, nom du fichier comme titre, découpage sur les lignes vides avec coupe à la main en repli, relecture avant enregistrement, doublons et fichiers illisibles signalés.
-- Décision suivante, le même jour : statut des droits et source supprimés partout, donc aussi à l'import ; « Couper ici » n'a plus de bouton, Ctrl+Entrée fait la même chose. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
+- Notes, le 24/12/2026 : même import que les textes, depuis la bibliothèque des notes. Type « Note personnelle » par défaut, à changer sur l'écran de vérification.
+- Décision suivante, le même jour que l'import : statut des droits et source supprimés partout, donc aussi à l'import ; « Couper ici » n'a plus de bouton, Ctrl+Entrée fait la même chose. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
 
 Les exports ne changent pas : PDF et PNG, pas d'export Word.
 
@@ -31,8 +32,8 @@ Un PDF mêlant pages de texte et pages scannées est importé pour ses pages de 
 
 ## Parcours
 
-1. Dans la bibliothèque des chants ou des textes, bouton **« Importer Word ou PDF »**, avec deux choix : **Fichiers** (un ou plusieurs) ou **Dossier entier**. Le bouton « Importer » actuel (fichier `.json` d'Ambon) s'appelle « Importer une sauvegarde ».
-2. La bibliothèque de départ fixe la nature des fiches : des chants dans l'une, des textes dans l'autre. Ambon ne devine pas. Pour un dossier mélangé, chaque ligne de la liste permet de passer de « Chant » à « Texte ».
+1. Dans la bibliothèque des chants, des textes ou des notes, bouton **« Importer Word ou PDF »**, avec deux choix : **Fichiers** (un ou plusieurs) ou **Dossier entier**. Le bouton « Importer » actuel (fichier `.json` d'Ambon) s'appelle « Importer une sauvegarde ».
+2. La bibliothèque de départ fixe la nature des fiches : des chants, des textes ou des notes. Ambon ne devine pas. Pour un dossier mélangé, chaque fiche peut passer de « Chant » à « Texte » ou « Note ».
 3. Dossier entier : sous-dossiers compris (case cochée par défaut), fichiers temporaires de Word (`~$...`) ignorés, autres formats comptés et listés. Le nom du sous-dossier peut devenir une étiquette (case décochée par défaut).
 4. **Écran de vérification** : liste des fichiers à gauche, fiche à relire à droite. Rien n'est écrit dans la bibliothèque avant la validation.
 5. « Importer les fiches cochées » enregistre les fiches, puis affiche un bilan : ajoutées, remplacées, ignorées, en échec.

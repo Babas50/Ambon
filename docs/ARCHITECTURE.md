@@ -23,7 +23,7 @@ src/main/            Processus principal Electron
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, réglages
   texte/riche.ts     Texte mis en forme : modèle, styles, coupures (sans DOM)
-  texte/fiche.ts     Texte mis en forme des fiches de chants et de textes, passage vers un livret
+  texte/fiche.ts     Texte mis en forme des fiches de chants, de textes et de notes, passage vers un livret
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
   layout/pagination.ts  Écoulement des blocs dans les pages A5, règles de coupure, mise en page automatique
   layout/optimisation.ts  Pistes mesurées pour gagner de la place (« Chercher de la place »)
@@ -36,7 +36,7 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
   import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en couplets et paragraphes
-  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisse, archives, import Word et PDF (import.ts), écran de bibliothèque générique
+  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, notes, images, paroisse, archives, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -69,6 +69,7 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 - Archives (24/12/2026) : les fiches sont dans la table `archives`, les PDF dans `archives_pdf`, pour lister sans les charger. Voir [ARCHIVES.md](ARCHIVES.md).
 - Paroisse (24/12/2026) : une seule fiche, avec `communes` (liste de noms) et `logo`. L'ancien champ `commune` est lu et découpé sur les virgules ; s'il existe plusieurs anciennes fiches, l'écran demande laquelle garder.
 - Copie figée : chaque livret porte `paroisseNom`, `paroisseLogo` et `commune`, écrits à la création. Les livrets plus anciens les reçoivent juste avant la première modification de la paroisse, sans changer leur date de modification. L'image du logo n'est pas dupliquée : une image utilisée par un livret n'est jamais effacée, « Supprimer » la retire seulement de la liste. « Propriétés » d'un livret garde l'ancienne paroisse, sauf choix explicite de l'actuelle ; une copie de livret prend l'actuelle.
+- Notes (24/12/2026) : bibliothèque des notes personnelles et des extraits, à insérer dans un livret comme compléments (méditation, mot du célébrant). Table `notes`, créée au démarrage, sans conversion des données existantes. Pas de troisième modèle : une fiche `Texte` est une `Note` plus les champs liturgiques (référence, année, temps), et tout ce qui touche au texte est commun (éditeur, import, mise en forme). Fiche : titre, type (« Note personnelle » ou « Extrait »), contenu, étiquettes, date de création non modifiable. Ni auteur, ni source, ni droits, ni cote. Dans un livret, une note devient un bloc `texte` ordinaire dont `origine.collection` vaut `notes` : son titre s'imprime, sauf s'il est effacé dans le bloc.
 - Filtres (24/12/2026) : chaque filtre commence par son choix neutre, « Moment : tous », « Étiquette : toutes » (`choixTous`, `recherche.ts`). Le filtre par étiquette reste visible même sans étiquette.
 - Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
 

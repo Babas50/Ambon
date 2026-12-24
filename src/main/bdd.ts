@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export const COLLECTIONS = ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories', 'archives'] as const;
+export const COLLECTIONS = ['chants', 'textes', 'notes', 'images', 'paroisses', 'livrets', 'categories', 'archives'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 
 const SCHEMA = 3;

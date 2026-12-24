@@ -1,9 +1,9 @@
-// Texte mis en forme des fiches de bibliothèque (chants et textes). Aucune dépendance au DOM.
+// Texte mis en forme des fiches de bibliothèque (chants, textes et notes). Aucune dépendance au DOM.
 // Le texte brut (`refrain`, `couplets`, `contenu`) reste la référence pour la recherche et les doublons ;
 // `riche` n'est gardé que s'il apporte quelque chose, et ignoré s'il ne correspond plus au texte brut.
 
 import type { Paragraphe } from '../model';
-import type { Chant, Texte } from '../donnees/types';
+import type { Chant, Note } from '../donnees/types';
 import { compacter, depuisTexte, extraire, styleDe, texteDe, versTexte } from './riche';
 
 /** Sans paragraphes vides ni blancs autour de chaque paragraphe. */
@@ -29,15 +29,15 @@ function utile(paras: Paragraphe[]): Paragraphe[] | undefined {
 
 const lisible = (riche: unknown): riche is Paragraphe[] => Array.isArray(riche) && riche.every((p) => Array.isArray(p?.segments));
 
-// ---------- Textes ----------
+// ---------- Textes et notes ----------
 
-export function richeDuTexte(t: Texte): Paragraphe[] | undefined {
+export function richeDuTexte(t: Note): Paragraphe[] | undefined {
   return lisible(t.riche) && versTexte(t.riche) === t.contenu ? copier(t.riche) : undefined;
 }
 
-export const parasDuTexte = (t: Texte): Paragraphe[] => richeDuTexte(t) ?? depuisTexte(t.contenu);
+export const parasDuTexte = (t: Note): Paragraphe[] => richeDuTexte(t) ?? depuisTexte(t.contenu);
 
-export function ecrireTexte(t: Texte, paras: Paragraphe[]) {
+export function ecrireTexte(t: Note, paras: Paragraphe[]) {
   const propres = nettoyer(paras);
   t.contenu = versTexte(propres);
   t.riche = utile(propres);
