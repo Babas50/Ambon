@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { BaseAmbon } from './bdd';
-import { Convertisseur, estPdf, estProtege, trouverMoteurs } from './conversion';
+import { Convertisseur, estPdf, estProtege } from './conversion';
+import { moteursPresents } from './convertisseur';
 
 const TAILLE_MAX = 200 * 1024 * 1024;
 
@@ -71,8 +72,7 @@ export function installerArchives(base: () => BaseAmbon) {
   /** Ouvre un lot et indique les convertisseurs présents. */
   ipcMain.handle('archives:commencer', async () => {
     await lot?.terminer();
-    // Tests automatisés : ordinateur sans Word ni LibreOffice.
-    const moteurs = process.env.AMBON_SANS_CONVERTISSEUR ? [] : await trouverMoteurs();
+    const moteurs = await moteursPresents();
     lot = new Convertisseur(moteurs);
     return moteurs.map((m) => m.nom);
   });

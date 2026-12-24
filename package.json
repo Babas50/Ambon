@@ -18,13 +18,15 @@
     "test:edition": "vite build && node scripts/test-edition.mjs",
     "test:conversion": "tsc -p tsconfig.electron.json && node scripts/test-conversion.mjs",
     "test:archives": "npm run build && node scripts/test-archives.mjs",
-    "test:maj": "npm run build && node scripts/test-miseajour.mjs"
+    "test:maj": "npm run build && node scripts/test-miseajour.mjs",
+    "test:convertisseur": "npm run build && node scripts/test-convertisseur.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {
     "@types/node": "^26.6.12",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
     "typescript": "^7.0.2",

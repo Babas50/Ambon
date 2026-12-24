@@ -36,14 +36,14 @@ Dans la liste : recherche, filtre « Année : toutes », tri ; « Ouvrir », « 
 | Année du filtre | Celle de la date, sinon une année écrite dans le titre ou le nom du dossier |
 | Doublon | Même contenu exact (SHA-256 du fichier d'origine). Deux livrets de même nom et de contenus différents sont gardés tous les deux |
 | Même livret en Word et en PDF, même dossier et même nom | Seul le PDF est ajouté |
-| Aucun convertisseur | Message avec les deux solutions, et ajout des PDF seuls possible |
+| Aucun convertisseur | Message qui renvoie au moteur d'Ambon (docs/CONVERTISSEUR.md), et ajout des PDF seuls possible |
 | Limite | 200 Mo par fichier |
 
 ## Conversion
 
 Code : `src/main/conversion.ts` (sans dépendance à Electron), `src/main/archives.ts` (base, ouverture), `src/renderer/ecrans/archives.ts` (interface), `src/renderer/donnees/dates.ts`.
 
-- **Word d'abord**, s'il est installé : il rend ses propres documents plus fidèlement. Sinon, ou s'il échoue sur un fichier, **LibreOffice**.
+- **Word d'abord**, s'il est installé : il rend ses propres documents plus fidèlement. Sinon, ou s'il échoue sur un fichier, **LibreOffice** : le moteur mis en place par Ambon (docs/CONVERTISSEUR.md), ou celui du poste.
 - **Word** est piloté par PowerShell, sans fenêtre, alertes et macros désactivées, un seul Word pour tout le lot. PDF « taille minimale » (`wdExportOptimizeForOnScreen`), sans les marques de révision.
 - **LibreOffice** : `soffice --headless`, avec un profil à part pour marcher même s'il est déjà ouvert. Images à 150 points par pouce, JPEG 75.
 - Le logiciel ne reçoit qu'une **copie temporaire**, effacée ensuite. Un fichier qui ne répond pas en 3 minutes est abandonné.

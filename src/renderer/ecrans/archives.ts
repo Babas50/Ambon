@@ -4,9 +4,9 @@ import { charger, enregistrer, maintenant, oublierCache, supprimer } from '../do
 import { anneeDe, trouverDate } from '../donnees/dates';
 import { choixTous, correspond, LIBELLES_TRI, trier, type CleTri } from '../donnees/recherche';
 import type { Archive } from '../donnees/types';
-import { choisirFichiers, extension, lireDocument, temporaire } from '../import/lecture';
+import { choisirSources, extension, lireDocument, sourcesDeposees, temporaire, type Source } from '../import/lecture';
 import { nouvelId } from '../model';
-import { champ, confirmer, dateLisible, entree, h, informer, liste, modale, remplirListe } from '../ui';
+import { champ, confirmer, dateLisible, entree, h, informer, liste, modale, nombre, poids, remplirListe } from '../ui';
 
 interface PontArchives {
   /** Ouvre un lot ; renvoie les convertisseurs installés (« Word », « LibreOffice »), le préféré d'abord. */
@@ -21,18 +21,10 @@ declare global {
   }
 }
 
-/** Fichier choisi et son dossier d'origine, depuis celui qui a été choisi ou déposé. */
-interface Source {
-  fichier: File;
-  dossier: string;
-}
-
 const pris = (s: Source) => ['doc', 'docx', 'pdf'].includes(extension(s.fichier.name));
 const estPdf = (s: Source) => extension(s.fichier.name) === 'pdf';
 const nomSeul = (s: Source) => s.fichier.name.replace(/\.[^.]+$/, '');
 const chemin = (s: Source) => [s.dossier, s.fichier.name].filter(Boolean).join('/');
-const nombre = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const poids = (octets: number) => (octets < 1e6 ? `${Math.max(1, Math.round(octets / 1000))} Ko` : `${(octets / 1e6).toFixed(1).replace('.', ',')} Mo`);
 
 let enCours = false;
 
@@ -111,8 +103,7 @@ export async function ecranArchives(conteneur: HTMLElement, retour: () => void) 
   // ---------- Ajout ----------
 
   const choisir = async (dossier: boolean) => {
-    const fichiers = await choisirFichiers(dossier, '.docx,.doc,.pdf');
-    await preparer(fichiers.map((fichier) => ({ fichier, dossier: fichier.webkitRelativePath.split('/').slice(0, -1).join('/') })));
+    await preparer(await choisirSources(dossier, '.docx,.doc,.pdf'));
   };
 
   const preparer = async (choisis: Source[]) => {
@@ -141,10 +132,10 @@ export async function ecranArchives(conteneur: HTMLElement, retour: () => void) 
     };
     if (word.length && !moteurs.length) {
       modale(
-        'Word ou LibreOffice est nécessaire',
+        'Moteur de conversion nécessaire',
         [
           h('p', {}, `Ambon n’a trouvé ni Word ni LibreOffice sur cet ordinateur : ${word.length > 1 ? `les ${word.length} documents Word ne peuvent pas être convertis` : 'le document Word ne peut pas être converti'} en PDF.`),
-          h('ul', {}, h('li', {}, 'Installez LibreOffice, gratuit (', h('a', { href: 'https://fr.libreoffice.org/', target: '_blank' }, 'fr.libreoffice.org'), '), puis recommencez.'), h('li', {}, 'Ou convertissez vos livrets sur un ordinateur qui a Word (Enregistrer sous, PDF), puis ajoutez ici ces PDF.')),
+          h('ul', {}, h('li', {}, 'Dans « Livrets », ouvrez « Convertir Word en PDF » et préparez le moteur de conversion (une seule fois), puis recommencez.'), h('li', {}, 'Ou convertissez vos livrets sur un ordinateur qui a Word (Enregistrer sous, PDF), puis ajoutez ici ces PDF.')),
         ],
         pdf.length
           ? [
@@ -291,10 +282,8 @@ export async function ecranArchives(conteneur: HTMLElement, retour: () => void) 
   zone.addEventListener('drop', (e) => {
     e.preventDefault();
     zone.classList.remove('depot');
-    // Les entrées ne sont lisibles que pendant l'événement : elles sont prises avant toute attente.
-    const entrees = [...(e.dataTransfer?.items ?? [])].map((i) => i.webkitGetAsEntry()).filter((x) => x !== null);
-    void Promise.all(entrees.map(parcourir)).then(
-      (l) => preparer(l.flat()),
+    void sourcesDeposees(e).then(
+      (l) => preparer(l),
       () => informer('Dossier illisible', 'Ce dossier n’a pas pu être lu. Essayez le bouton « Ajouter un dossier ».'),
     );
   });
@@ -317,18 +306,4 @@ export async function ecranArchives(conteneur: HTMLElement, retour: () => void) 
     ),
   );
   afficher();
-}
-
-/** Fichiers d'un élément déposé, sous-dossiers compris. */
-async function parcourir(e: FileSystemEntry): Promise<Source[]> {
-  if (e.isFile) return [{ fichier: await new Promise<File>((ok, ko) => (e as FileSystemFileEntry).file(ok, ko)), dossier: e.fullPath.split('/').slice(1, -1).join('/') }];
-  const lecteur = (e as FileSystemDirectoryEntry).createReader();
-  const enfants: FileSystemEntry[] = [];
-  // readEntries rend au plus 100 éléments à la fois.
-  for (;;) {
-    const lus = await new Promise<FileSystemEntry[]>((ok, ko) => lecteur.readEntries(ok, ko));
-    if (!lus.length) break;
-    enfants.push(...lus);
-  }
-  return (await Promise.all(enfants.map(parcourir))).flat();
 }

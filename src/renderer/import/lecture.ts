@@ -42,3 +42,34 @@ export function choisirFichiers(dossier: boolean, accept = '.docx,.pdf'): Promis
     input.click();
   });
 }
+
+/** Fichier choisi et son dossier d'origine, depuis celui qui a été choisi ou déposé. */
+export interface Source {
+  fichier: File;
+  dossier: string;
+}
+
+export async function choisirSources(dossier: boolean, accept: string): Promise<Source[]> {
+  return (await choisirFichiers(dossier, accept)).map((fichier) => ({ fichier, dossier: fichier.webkitRelativePath.split('/').slice(0, -1).join('/') }));
+}
+
+/** Fichiers et dossiers déposés à la souris. */
+export async function sourcesDeposees(e: DragEvent): Promise<Source[]> {
+  // Les entrées ne sont lisibles que pendant l'événement : elles sont prises avant toute attente.
+  const entrees = [...(e.dataTransfer?.items ?? [])].map((i) => i.webkitGetAsEntry()).filter((x) => x !== null);
+  return (await Promise.all(entrees.map(parcourir))).flat();
+}
+
+/** Fichiers d'un élément déposé, sous-dossiers compris. */
+async function parcourir(e: FileSystemEntry): Promise<Source[]> {
+  if (e.isFile) return [{ fichier: await new Promise<File>((ok, ko) => (e as FileSystemFileEntry).file(ok, ko)), dossier: e.fullPath.split('/').slice(1, -1).join('/') }];
+  const lecteur = (e as FileSystemDirectoryEntry).createReader();
+  const enfants: FileSystemEntry[] = [];
+  // readEntries rend au plus 100 éléments à la fois.
+  for (;;) {
+    const lus = await new Promise<FileSystemEntry[]>((ok, ko) => lecteur.readEntries(ok, ko));
+    if (!lus.length) break;
+    enfants.push(...lus);
+  }
+  return (await Promise.all(enfants.map(parcourir))).flat();
+}
