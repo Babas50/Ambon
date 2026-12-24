@@ -1,8 +1,8 @@
-// Import de chants et de textes depuis Word et PDF : choix des fichiers, lecture, écran de vérification (docs/IMPORT.md).
+// Import de chants, de textes et de notes depuis Word et PDF : choix des fichiers, lecture, écran de vérification (docs/IMPORT.md).
 // Rien n'est écrit dans la bibliothèque avant « Importer les fiches cochées ».
 
 import { charger, enregistrerLot, maintenant, type FicheDeLot } from '../donnees/depot';
-import type { Chant, Texte } from '../donnees/types';
+import type { Chant, Note, Texte } from '../donnees/types';
 import { cleTexte, decouper, type Nature } from '../import/decoupage';
 import { ErreurLecture, MESSAGES, RAISON_REPETEES, type DocumentLu } from '../import/document';
 import { choisirFichiers, extension, lireDocument, pris, sousDossiers, temporaire } from '../import/lecture';
@@ -13,7 +13,8 @@ import { extraire, paragraphes, texteDe } from '../texte/riche';
 import { champ, confirmer, entree, h, informer, liste, modale } from '../ui';
 import { TexteFiche } from './texte-fiche';
 import { champsChant, nouveauChant } from './chants';
-import { chantVersBloc, texteVersBloc } from './choix';
+import { chantVersBloc, noteVersBloc, texteVersBloc } from './choix';
+import { champsNote, nouvelleNote } from './notes';
 import { champsTexte, nouveauTexte } from './textes';
 
 declare global {
@@ -21,6 +22,15 @@ declare global {
     ambonImport?: { ouvrirOriginal(fichier: File): Promise<void> };
   }
 }
+
+type Fiche = Chant | Texte | Note;
+
+/** Ce qui change d'une bibliothèque à l'autre. */
+const NATURES: Record<Nature, { nom: string; titre: string; prefixe: string; nouvelle: () => Fiche }> = {
+  chants: { nom: 'Chant', titre: 'Importer des chants depuis Word ou PDF', prefixe: 'chant', nouvelle: nouveauChant },
+  textes: { nom: 'Texte', titre: 'Importer des textes depuis Word ou PDF', prefixe: 'texte', nouvelle: nouveauTexte },
+  notes: { nom: 'Note', titre: 'Importer des notes depuis Word ou PDF', prefixe: 'note', nouvelle: nouvelleNote },
+};
 
 type Decision = 'ignorer' | 'variante' | 'remplacer';
 
@@ -34,7 +44,7 @@ interface Doublon {
 interface Entree {
   fichier: File;
   nature: Nature;
-  fiche: Chant | Texte;
+  fiche: Fiche;
   document?: DocumentLu;
   erreur?: string;
   raisons: string[];
@@ -77,7 +87,7 @@ function demander(nature: Nature, recharger: () => Promise<void>) {
     if (lus) await new EcranImport(nature, lus, autres, recharger).ouvrir();
   };
   modale(
-    nature === 'chants' ? 'Importer des chants depuis Word ou PDF' : 'Importer des textes depuis Word ou PDF',
+    NATURES[nature].titre,
     [
       h('p', {}, 'Un fichier donne une fiche ; le nom du fichier devient son titre. Vous relisez tout avant l’enregistrement.'),
       h('p', { class: 'aide' }, 'Formats : Word (.docx) et PDF dont le texte peut être sélectionné. Les scans et les photos ne sont pas encore lus. Vos fichiers ne sont jamais modifiés.'),
@@ -109,7 +119,7 @@ async function lireTout(fichiers: File[], nature: Nature, etiqueter: boolean): P
   for (const fichier of [...fichiers].sort((a, b) => tri.compare(chemin(a), chemin(b)))) {
     if (arret) return null;
     suivi.textContent = `${entrees.length + 1} sur ${fichiers.length} : ${fichier.name}`;
-    const e: Entree = { fichier, nature, fiche: nouvelleFiche(nature), raisons: [], corrigee: false, separee: false, garderLignes: false, sansRepetees: false, decision: 'ignorer' };
+    const e: Entree = { fichier, nature, fiche: NATURES[nature].nouvelle(), raisons: [], corrigee: false, separee: false, garderLignes: false, sansRepetees: false, decision: 'ignorer' };
     e.fiche.titre = fichier.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
     e.fiche.importe = { fichier: fichier.name, date: maintenant() };
     const dossier = sousDossiers(fichier).at(-1);
@@ -128,14 +138,12 @@ async function lireTout(fichiers: File[], nature: Nature, etiqueter: boolean): P
   return arret ? null : entrees;
 }
 
-const nouvelleFiche = (nature: Nature): Chant | Texte => (nature === 'chants' ? nouveauChant() : nouveauTexte());
-
 function ecrire(e: Entree, paras: Paragraphe[]) {
   if (e.nature === 'chants') ecrireChant(e.fiche as Chant, paras);
-  else ecrireTexte(e.fiche as Texte, paras);
+  else ecrireTexte(e.fiche as Note, paras);
 }
 
-const lireParas = (e: Entree): Paragraphe[] => (e.nature === 'chants' ? parasDuChant(e.fiche as Chant) : parasDuTexte(e.fiche as Texte));
+const lireParas = (e: Entree): Paragraphe[] => (e.nature === 'chants' ? parasDuChant(e.fiche as Chant) : parasDuTexte(e.fiche as Note));
 
 /** Découpe le document en cartes, selon la nature et les options de la fiche. */
 function redecouper(e: Entree): Paragraphe[] {
@@ -145,13 +153,13 @@ function redecouper(e: Entree): Paragraphe[] {
   return paras;
 }
 
-const cleContenu = (nature: Nature, f: Chant | Texte) => cleTexte(nature === 'chants' ? [(f as Chant).refrain, ...((f as Chant).couplets ?? [])].join(' ') : ((f as Texte).contenu ?? ''));
+const cleContenu = (nature: Nature, f: Fiche) => cleTexte(nature === 'chants' ? [(f as Chant).refrain, ...((f as Chant).couplets ?? [])].join(' ') : ((f as Note).contenu ?? ''));
 
 // ---------- Écran de vérification ----------
 
 class EcranImport {
   private choisie: Entree | null = null;
-  private bibliotheque: Record<Nature, { id: string; titre: string; cleTitre: string; cleContenu: string }[]> = { chants: [], textes: [] };
+  private bibliotheque: Record<Nature, { id: string; titre: string; cleTitre: string; cleContenu: string }[]> = { chants: [], textes: [], notes: [] };
   private readonly listeFichiers = h('ul', { class: 'liste-import', 'aria-label': 'Fichiers' });
   private readonly bilan = h('p', { class: 'vide', 'aria-live': 'polite' });
   private readonly zoneFiche = h('section', { class: 'fiche-import', 'aria-label': 'Fiche à relire' });
@@ -189,8 +197,8 @@ class EcranImport {
   }
 
   async ouvrir() {
-    for (const nature of ['chants', 'textes'] as const)
-      this.bibliotheque[nature] = ((await charger(nature)) as (Chant | Texte)[]).map((f) => ({ id: f.id, titre: f.titre, cleTitre: cleTexte(f.titre ?? ''), cleContenu: cleContenu(nature, f) }));
+    for (const nature of ['chants', 'textes', 'notes'] as const)
+      this.bibliotheque[nature] = ((await charger(nature)) as Fiche[]).map((f) => ({ id: f.id, titre: f.titre, cleTitre: cleTexte(f.titre ?? ''), cleContenu: cleContenu(nature, f) }));
     document.querySelector('.appli')?.setAttribute('inert', '');
     document.body.append(this.racine);
     this.chercherDoublons();
@@ -222,7 +230,7 @@ class EcranImport {
   // ---------- États ----------
 
   private chercherDoublons() {
-    const vus: Record<Nature, { titre: string; cleTitre: string; cleContenu: string }[]> = { chants: [], textes: [] };
+    const vus: Record<Nature, { titre: string; cleTitre: string; cleContenu: string }[]> = { chants: [], textes: [], notes: [] };
     for (const e of this.entrees) {
       if (e.erreur) continue;
       const cleTitre = cleTexte(e.fiche.titre);
@@ -294,7 +302,7 @@ class EcranImport {
         'button',
         { class: 'ligne-fiche', onclick: () => this.choisir(e) },
         h('span', { class: 'nom' }, nom),
-        h('small', {}, h('b', { class: `etat ${classe}` }, libelle), e.nature !== this.nature ? ` · ${e.nature === 'chants' ? 'chant' : 'texte'}` : '', e.erreur ? ` · ${e.erreur}` : e.doublon || !e.raisons.length ? '' : ` · ${e.raisons.join(' · ')}`),
+        h('small', {}, h('b', { class: `etat ${classe}` }, libelle), e.nature !== this.nature ? ` · ${NATURES[e.nature].nom.toLowerCase()}` : '', e.erreur ? ` · ${e.erreur}` : e.doublon || !e.raisons.length ? '' : ` · ${e.raisons.join(' · ')}`),
       ),
     );
     if (focus) e.ligne!.querySelector<HTMLElement>(focus)?.focus();
@@ -332,10 +340,7 @@ class EcranImport {
       this.majEtats();
     });
     const nature = liste(
-      [
-        ['chants', 'Chant'],
-        ['textes', 'Texte'],
-      ],
+      (Object.keys(NATURES) as Nature[]).map((n) => [n, NATURES[n].nom] as const),
       e.nature,
     );
     nature.addEventListener('change', () => this.changerNature(e, nature.value as Nature));
@@ -363,7 +368,7 @@ class EcranImport {
       ),
       ...this.optionsPdf(e),
       e.cartes.element,
-      ...(e.nature === 'chants' ? champsChant(e.fiche as Chant, changer) : champsTexte(e.fiche as Texte, changer)),
+      ...(e.nature === 'chants' ? champsChant(e.fiche as Chant, changer) : e.nature === 'textes' ? champsTexte(e.fiche as Texte, changer) : champsNote(e.fiche as Note, changer)),
     );
     this.majEtats();
   }
@@ -381,7 +386,7 @@ class EcranImport {
       return h('label', { class: 'case-seule' }, c, libelle);
     };
     return [
-      ...(e.nature === 'textes' ? [option('garderLignes', 'Garder les retours à la ligne du PDF')] : []),
+      ...(e.nature !== 'chants' ? [option('garderLignes', 'Garder les retours à la ligne du PDF')] : []),
       ...(e.document.lignes.some((l) => l.repetee) ? [option('sansRepetees', `${RAISON_REPETEES} : les retirer`)] : []),
     ];
   }
@@ -422,7 +427,7 @@ class EcranImport {
   private majApercu() {
     const e = this.choisie;
     if (!e || e.erreur) return this.apercu.replaceChildren();
-    const bloc = { ...nouveauBloc(e.nature === 'chants' ? 'chant' : 'texte'), ...(e.nature === 'chants' ? chantVersBloc(e.fiche as Chant) : texteVersBloc(e.fiche as Texte)) };
+    const bloc = { ...nouveauBloc(e.nature === 'chants' ? 'chant' : 'texte'), ...(e.nature === 'chants' ? chantVersBloc(e.fiche as Chant) : e.nature === 'textes' ? texteVersBloc(e.fiche as Texte) : noteVersBloc(e.fiche as Note)) };
     const fin = { para: paragraphes(bloc).length, mot: 0 };
     this.apercu.replaceChildren(rendreFragment({ bloc, debut: DEBUT, fin, premier: true, dernier: true }, { biblio: new Map(), reglages: REGLAGES_PAR_DEFAUT }));
   }
@@ -433,7 +438,8 @@ class EcranImport {
     const ancienne = e.fiche;
     const paras = e.cartes!.paras();
     e.nature = nature;
-    e.fiche = { ...nouvelleFiche(nature), titre: ancienne.titre, temps: ancienne.temps, etiquettes: ancienne.etiquettes, importe: ancienne.importe } as Chant | Texte;
+    const temps = nature !== 'notes' && 'temps' in ancienne ? { temps: ancienne.temps } : {};
+    e.fiche = { ...NATURES[nature].nouvelle(), ...temps, titre: ancienne.titre, etiquettes: ancienne.etiquettes, importe: ancienne.importe };
     if (e.corrigee || e.separee) ecrire(e, paras.map((p) => ({ ...p, refrain: undefined })));
     else redecouper(e);
     this.choisir(e);
@@ -452,7 +458,7 @@ class EcranImport {
 
   private separer(e: Entree, i: number) {
     const paras = e.cartes!.paras();
-    const fiche: Chant | Texte = { ...JSON.parse(JSON.stringify(e.fiche)), id: nouvelId(e.nature === 'chants' ? 'chant' : 'texte'), titre: `${e.fiche.titre} (suite)` };
+    const fiche: Fiche = { ...JSON.parse(JSON.stringify(e.fiche)), id: nouvelId(NATURES[e.nature].prefixe), titre: `${e.fiche.titre} (suite)` };
     const nouvelle: Entree = { ...e, fiche, cartes: undefined, ligne: undefined, raisons: ['Fiche séparée : titre à vérifier'], corrigee: true, separee: true, coche: undefined, decision: 'ignorer' };
     ecrire(e, paras.slice(0, i));
     ecrire(nouvelle, paras.slice(i));
@@ -508,7 +514,7 @@ class EcranImport {
   }
 
   private async preparer(e: Entree): Promise<FicheDeLot> {
-    const fiche = JSON.parse(JSON.stringify(e.fiche)) as Chant | Texte;
+    const fiche = JSON.parse(JSON.stringify(e.fiche)) as Fiche;
     fiche.titre = fiche.titre.trim();
     const id = e.doublon?.id;
     if (e.doublon && e.decision === 'variante') {
@@ -516,7 +522,7 @@ class EcranImport {
       if (cleTexte(e.doublon.titre) === cleTexte(fiche.titre)) fiche.titre += ' (variante)';
     }
     if (id && e.decision === 'remplacer') {
-      const ancienne = ((await charger(e.nature)) as (Chant | Texte)[]).find((f) => f.id === id);
+      const ancienne = ((await charger(e.nature)) as Fiche[]).find((f) => f.id === id);
       if (ancienne) {
         // Un champ laissé vide à l'import n'efface pas celui de la fiche remplacée.
         const vide = (v: unknown) => v === '' || v === undefined || (Array.isArray(v) && !v.length);

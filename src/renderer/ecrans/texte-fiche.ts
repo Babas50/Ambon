@@ -95,7 +95,7 @@ export class TexteFiche {
   }
 
   private nommer(paras: Paragraphe[], i: number): string {
-    if (this.nature === 'textes') return `Paragraphe ${i + 1}`;
+    if (this.nature !== 'chants') return `Paragraphe ${i + 1}`;
     const autreRefrain = (p: Paragraphe) => /^R\s*\//.test(texteDe(p));
     if (paras[i].refrain) return 'Refrain';
     if (autreRefrain(paras[i])) return 'Autre refrain';

@@ -177,6 +177,11 @@ try {
 
   verifier((await page.getByLabel(/^Source|droits/i).count()) === 0, 'import : ni source ni statut des droits');
 
+  // Nature : note, puis retour au texte.
+  await page.getByLabel('Bibliothèque', { exact: true }).selectOption('notes');
+  verifier((await page.getByLabel('Type', { exact: true }).inputValue()) === 'Note personnelle' && (await page.getByLabel('Référence biblique').count()) === 0 && (await cartes()).length === 3, 'texte importé comme note : champs de la note, découpage gardé');
+  await page.getByLabel('Bibliothèque', { exact: true }).selectOption('textes');
+
   // Séparer une fiche en deux, puis la rejoindre.
   await ouvrir('Chant en PDF');
   await page.locator('.fiche-import .para').nth(2).click();
@@ -245,6 +250,16 @@ try {
   const remplace = apres.find((x) => x.id === chant.id);
   verifier(apres.length === 6 && remplace.favori && remplace.moments.join() === 'Envoi' && !remplace.couplets[1].endsWith('corrigé'), 'remplacement : favori et moment gardés, texte remplacé', remplace);
   verifier(apres.some((x) => x.titre === 'Chant en PDF (variante)' && x.varianteDe), 'variante : titre et lien vers l’original');
+
+  // ---------- Import depuis la bibliothèque des notes ----------
+  await nav('Notes');
+  await importer('Fichiers', [path.join(fixtures, 'Paragraphes.docx')]);
+  await page.getByLabel('Type', { exact: true }).selectOption('Extrait');
+  await capture('06b-note');
+  if (!(await ligne('Paragraphes').locator('input').isChecked())) await ligne('Paragraphes').locator('input').check();
+  verifier((await valider()).startsWith('1 fiche ajoutée'), 'import d’une note depuis Word');
+  const [note] = await fiches('notes');
+  verifier(note?.type === 'Extrait' && note.contenu.includes('\n\n') && note.importe.fichier === 'Paragraphes.docx' && !('temps' in note) && !('reference' in note), 'note importée : type, contenu, fichier d’origine, sans champ liturgique', note);
 
   // ---------- Insertion dans un livret ----------
   await nav('Livrets');

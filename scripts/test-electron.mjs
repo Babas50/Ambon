@@ -1,7 +1,7 @@
 // Test de fumée de l'application Electron : démarrage, export PDF d'impression, PDF léger et PNG par le vrai processus principal.
 // Usage (Linux sans écran) : xvfb-run -a node scripts/test-electron.mjs
 import { createRequire } from 'node:module';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -17,6 +17,14 @@ const app = await electron.launch({
 });
 const page = await app.firstWindow();
 await page.waitForSelector('body[data-pret="1"]', { timeout: 30000 });
+// Une note enregistrée dans la base, insérée dans le livret : elle doit sortir dans les exports et dans la sauvegarde.
+const texteNote = 'Complément imprimable venu des notes.';
+await page.evaluate((contenu) => window.ambonBdd.enregistrer('notes', { id: 'note_test', titre: 'Note de test', type: 'Extrait', contenu, favori: false, etiquettes: ['essai'], cree: '2026-12-24T10:00:00.000Z', modifie: '' }), texteNote);
+await page.getByRole('button', { name: '+ Texte' }).click();
+await page.waitForTimeout(200);
+await page.getByRole('button', { name: 'Choisir une note' }).click();
+await page.locator('.ligne-choix', { hasText: 'Note de test' }).click();
+await page.waitForTimeout(400);
 for (const type of ['pdf-impression', 'pdf-leger', 'png']) {
   await page.evaluate(async (t) => {
     await window.__ambon.preparerImpression(t);
@@ -34,6 +42,20 @@ const bdd = await page.evaluate(async () => {
   const sauvegarde = await window.ambonBdd.sauvegarder();
   return { chants: chants.length, livrets: livrets.length, sauvegarde, emplacement: await window.ambonBdd.emplacement() };
 });
+const { DatabaseSync } = await import('node:sqlite');
+const copieComplete = new DatabaseSync(bdd.sauvegarde, { readOnly: true });
+const noteSauvee = JSON.parse(copieComplete.prepare(`SELECT json FROM notes WHERE id = 'note_test'`).get()?.json ?? '{}');
+copieComplete.close();
+const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+const pdfAvecNote = [];
+for (const f of (await readdir(dossier)).filter((x) => x.endsWith('.pdf'))) {
+  const doc = await getDocument({ data: new Uint8Array(await readFile(path.join(dossier, f))), verbosity: 0 }).promise;
+  let texte = '';
+  for (let i = 1; i <= doc.numPages; i++) texte += (await (await doc.getPage(i)).getTextContent()).items.map((x) => x.str).join('');
+  if (texte.replace(/\s+/g, '').includes(texteNote.replace(/\s+/g, ''))) pdfAvecNote.push(f);
+}
+console.log('Note : sauvegardée', noteSauvee.contenu === texteNote, '; présente dans', JSON.stringify(pdfAvecNote));
+if (noteSauvee.contenu !== texteNote || pdfAvecNote.length !== 2) process.exitCode = 1;
 console.log('Base SQLite :', JSON.stringify(bdd));
 if (bdd.chants !== 1 || bdd.livrets < 1 || !bdd.sauvegarde) process.exitCode = 1;
 // Lot de fiches : une fiche refusée annule tout le lot.
@@ -73,7 +95,6 @@ if (importes.length !== 2 || !importes.every((x) => x.endsWith('(2 couplets)')) 
 await app.close();
 
 // Base d'une version précédente : copie intacte, puis retrait des champs abandonnés (droits, source, auteurs, cote), une seule fois.
-const { DatabaseSync } = await import('node:sqlite');
 const ancienne = path.join(dossier, 'ancienne', 'ambon.sqlite');
 await mkdir(path.dirname(ancienne));
 const avant = {

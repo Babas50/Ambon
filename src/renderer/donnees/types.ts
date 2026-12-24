@@ -49,12 +49,18 @@ export interface Chant extends FicheCommune {
 
 export const TYPES_TEXTE = ['Lecture', 'Psaume', 'Évangile', 'Prière', 'Prière universelle', 'Autre'] as const;
 
-export interface Texte extends FicheCommune {
+export const TYPES_NOTE = ['Note personnelle', 'Extrait'] as const;
+
+/** Note personnelle ou extrait : un texte sans les champs liturgiques, pour partager l'éditeur, l'import et l'insertion. */
+export interface Note extends FicheCommune {
   titre: string;
   type: string;
   contenu: string;
   /** Contenu mis en forme. Ignoré s'il ne correspond plus à `contenu` (voir texte/fiche.ts). */
   riche?: Paragraphe[];
+}
+
+export interface Texte extends Note {
   reference: string;
   /** Année liturgique A, B, C, ou vide si toutes. */
   annee: '' | 'A' | 'B' | 'C';
@@ -118,6 +124,7 @@ export interface CollectionsAmbon {
   archives: Archive;
   chants: Chant;
   textes: Texte;
+  notes: Note;
   paroisses: Paroisse;
   livrets: FicheLivret;
   categories: Categorie;

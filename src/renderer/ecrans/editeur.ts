@@ -550,21 +550,22 @@ function rendrePanneau() {
       ),
     ),
   );
-  const collection = b.type === 'chant' ? 'chants' : 'textes';
-  const choisir = h(
-    'button',
-    {
-      class: 'principal',
-      onclick: () =>
-        choisirDansBibliotheque(collection, (valeurs) => {
-          edition = null;
-          modifier((l) => {
-            Object.assign(l.blocs.find((x) => x.id === b.id)!, valeurs);
-          });
-        }),
-    },
-    b.type === 'chant' ? 'Choisir un chant dans la bibliothèque' : 'Choisir un texte dans la bibliothèque',
-  );
+  const choisir = (collection: 'chants' | 'textes' | 'notes', libelle: string) =>
+    h(
+      'button',
+      {
+        class: collection === 'notes' ? '' : 'principal',
+        onclick: () =>
+          choisirDansBibliotheque(collection, (valeurs) => {
+            edition = null;
+            modifier((l) => {
+              Object.assign(l.blocs.find((x) => x.id === b.id)!, valeurs);
+            });
+          }),
+      },
+      libelle,
+    );
+  const choix = b.type === 'chant' ? [choisir('chants', 'Choisir un chant dans la bibliothèque')] : [choisir('textes', 'Choisir un texte dans la bibliothèque'), choisir('notes', 'Choisir une note dans la bibliothèque')];
   const libre = h('input', { type: 'checkbox', checked: !!b.ordreLibre }) as HTMLInputElement;
   libre.addEventListener('change', () => maj((x) => (x.ordreLibre = libre.checked || undefined)));
   const zoneTexte = new EditionTexte(
@@ -583,7 +584,7 @@ function rendrePanneau() {
     'div',
     { class: 'corps-panneau' },
     fenetre.ouverte ? h('p', { class: 'vide' }, 'Le texte est ouvert dans la fenêtre flottante.') : h('div', { class: 'cadre-texte' }, zoneTexte.texte, agrandir, zoneTexte.pied),
-    choisir,
+    ...choix,
     h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
     ...images,
   );

@@ -130,6 +130,7 @@ button[aria-pressed='true'] { background: var(--bleu); color: #fff; border-color
   padding: 6px 8px;
   background: #fff;
 }
+.champ input[readonly] { background: transparent; border-color: transparent; padding-left: 0; }
 .champ textarea { min-height: 180px; resize: vertical; font-family: 'EB Garamond', Georgia, serif; font-size: 15px; line-height: 1.35; }
 .groupe-boutons { display: flex; gap: 4px; flex-wrap: wrap; }
 .carte-image { border: 1px solid var(--bord); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }

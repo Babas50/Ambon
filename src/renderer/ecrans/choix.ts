@@ -1,9 +1,9 @@
-// Choix d'un chant ou d'un texte de la bibliothèque pour remplir un bloc du livret.
+// Choix d'un chant, d'un texte ou d'une note de la bibliothèque pour remplir un bloc du livret.
 
 import type { Bloc } from '../model';
 import { charger } from '../donnees/depot';
 import { correspond, trier } from '../donnees/recherche';
-import type { Chant, Texte } from '../donnees/types';
+import type { Chant, Note, Texte } from '../donnees/types';
 import { chantPourLivret, richeDuTexte } from '../texte/fiche';
 import { dateLisible, h, modale } from '../ui';
 
@@ -16,28 +16,58 @@ export function texteVersBloc(t: Texte): Partial<Bloc> {
   return { titre, texte: t.contenu, riche: richeDuTexte(t), original: undefined, richeOriginal: undefined, origine: { collection: 'textes', id: t.id } };
 }
 
-export async function choisirDansBibliotheque(collection: 'chants' | 'textes', surChoix: (valeurs: Partial<Bloc>) => void) {
-  const fiches = collection === 'chants' ? await charger('chants') : await charger('textes');
-  const recherche = h('input', { type: 'search', placeholder: collection === 'chants' ? 'Titre, paroles' : 'Titre, contenu, référence', 'aria-label': 'Rechercher' }) as HTMLInputElement;
+/** Une note devient un bloc de texte ordinaire : même mise en forme, mêmes exports. */
+export function noteVersBloc(n: Note): Partial<Bloc> {
+  return { titre: n.titre, texte: n.contenu, riche: richeDuTexte(n), original: undefined, richeOriginal: undefined, origine: { collection: 'notes', id: n.id } };
+}
+
+interface Choix<T> {
+  titre: string;
+  indice: string;
+  champs: (f: T) => (string | string[])[];
+  detail: (f: T) => string;
+  versBloc: (f: T) => Partial<Bloc>;
+}
+
+const CHOIX: { chants: Choix<Chant>; textes: Choix<Texte>; notes: Choix<Note> } = {
+  chants: {
+    titre: 'Choisir un chant',
+    indice: 'Titre, paroles',
+    champs: (c) => [c.titre, c.refrain, c.couplets],
+    detail: (c) => [c.moments.join(', '), c.utilisations.length ? `dernière utilisation : ${dateLisible(c.utilisations.at(-1)!)}` : 'jamais utilisé'].filter(Boolean).join(' · '),
+    versBloc: chantVersBloc,
+  },
+  textes: {
+    titre: 'Choisir un texte',
+    indice: 'Titre, contenu, référence',
+    champs: (t) => [t.titre, t.contenu, t.reference],
+    detail: (t) => [t.type, t.reference, t.annee ? `année ${t.annee}` : ''].filter(Boolean).join(' · '),
+    versBloc: texteVersBloc,
+  },
+  notes: {
+    titre: 'Choisir une note',
+    indice: 'Titre, contenu, étiquette',
+    champs: (n) => [n.titre, n.contenu, n.etiquettes],
+    detail: (n) => [n.type, n.etiquettes.join(', ')].filter(Boolean).join(' · '),
+    versBloc: noteVersBloc,
+  },
+};
+
+export async function choisirDansBibliotheque(collection: keyof typeof CHOIX, surChoix: (valeurs: Partial<Bloc>) => void) {
+  const cfg = CHOIX[collection] as Choix<Chant | Texte | Note>;
+  const fiches: (Chant | Texte | Note)[] = await charger(collection);
+  const recherche = h('input', { type: 'search', placeholder: cfg.indice, 'aria-label': 'Rechercher' }) as HTMLInputElement;
   const resultats = h('ul', { class: 'liste-choix' });
   let fermer = () => undefined as void;
   const afficher = () => {
     resultats.replaceChildren();
     const trouves = trier(
-      fiches.filter((f) =>
-        collection === 'chants'
-          ? correspond(recherche.value, (f as Chant).titre, (f as Chant).refrain, (f as Chant).couplets)
-          : correspond(recherche.value, (f as Texte).titre, (f as Texte).contenu, (f as Texte).reference),
-      ),
+      fiches.filter((f) => correspond(recherche.value, ...cfg.champs(f))),
       'nom',
       { nom: (f) => f.titre, ajout: (f) => f.cree, modification: (f) => f.modifie },
     );
     if (!trouves.length) resultats.append(h('li', { class: 'vide' }, fiches.length ? 'Aucun résultat.' : 'La bibliothèque est vide. Ajoutez des fiches depuis l’onglet correspondant.'));
-    for (const f of trouves.slice(0, 200)) {
-      const detail =
-        collection === 'chants'
-          ? [(f as Chant).moments.join(', '), (f as Chant).utilisations.length ? `dernière utilisation : ${dateLisible((f as Chant).utilisations.at(-1)!)}` : 'jamais utilisé'].filter(Boolean).join(' · ')
-          : [(f as Texte).type, (f as Texte).reference, (f as Texte).annee ? `année ${(f as Texte).annee}` : ''].filter(Boolean).join(' · ');
+    for (const f of trouves.slice(0, 200))
       resultats.append(
         h(
           'li',
@@ -47,18 +77,17 @@ export async function choisirDansBibliotheque(collection: 'chants' | 'textes', s
             {
               class: 'ligne-choix',
               onclick: () => {
-                surChoix(collection === 'chants' ? chantVersBloc(f as Chant) : texteVersBloc(f as Texte));
+                surChoix(cfg.versBloc(f));
                 fermer();
               },
             },
             h('b', {}, f.titre || '(sans titre)'),
-            h('small', {}, detail),
+            h('small', {}, cfg.detail(f)),
           ),
         ),
       );
-    }
   };
   recherche.addEventListener('input', afficher);
   afficher();
-  fermer = modale(collection === 'chants' ? 'Choisir un chant' : 'Choisir un texte', [recherche, resultats], [{ texte: 'Annuler', action: () => undefined }], true);
+  fermer = modale(cfg.titre, [recherche, resultats], [{ texte: 'Annuler', action: () => undefined }], true);
 }

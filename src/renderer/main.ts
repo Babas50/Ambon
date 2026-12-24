@@ -18,13 +18,14 @@ import { enregistrerLivretOuvert, fermerEditeur, ouvrirEditeur } from './ecrans/
 import { categories, ecranLivrets } from './ecrans/livrets';
 import { ecranChants } from './ecrans/chants';
 import { ecranTextes } from './ecrans/textes';
+import { ecranNotes } from './ecrans/notes';
 import { ecranArchives } from './ecrans/archives';
 import { ecranImages } from './ecrans/images';
 import { ecranParoisse } from './ecrans/paroisse';
 import { livretDemo } from './demo';
 import { rechercherMaintenant, reglageAuto, verifierAuDemarrage, versionAmbon } from './ecrans/miseajour';
 
-type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'images' | 'paroisse' | 'archives';
+type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'notes' | 'images' | 'paroisse' | 'archives';
 
 let biblio: Map<string, ImageBibliotheque>;
 let ecranCourant: Ecran = 'livrets';
@@ -36,6 +37,7 @@ const LIBELLES: [Ecran, string][] = [
   ['editeur', 'Éditeur'],
   ['chants', 'Chants'],
   ['textes', 'Textes'],
+  ['notes', 'Notes'],
   ['images', 'Images'],
   ['paroisse', 'Paroisse'],
 ];
@@ -76,6 +78,9 @@ async function aller(ecran: Ecran) {
       break;
     case 'textes':
       gardeSortie = (await ecranTextes(zone)).quitterSiModifiee;
+      break;
+    case 'notes':
+      gardeSortie = (await ecranNotes(zone)).quitterSiModifiee;
       break;
     case 'images':
       ecranImages(zone, biblio);
@@ -125,7 +130,7 @@ async function sauvegarde() {
     console.warn('Sauvegarde impossible', e);
     return informer('Sauvegarde impossible', 'La copie n’a pas pu être écrite. Vérifiez la place disponible ou choisissez un autre dossier.');
   }
-  if (chemin) informer('Sauvegarde faite', `Toutes les bibliothèques (livrets, chants, textes, images, paroisse, archives) sont enregistrées dans : ${chemin}`);
+  if (chemin) informer('Sauvegarde faite', `Toutes les bibliothèques (livrets, chants, textes, notes, images, paroisse, archives) sont enregistrées dans : ${chemin}`);
 }
 
 /** Reprend le livret du premier prototype (stockage local) dans la bibliothèque des livrets. */

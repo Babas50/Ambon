@@ -125,9 +125,68 @@ try {
   verifier(priere?.contenu === 'Paragraphe de test.\n\nSecond paragraphe de test.' && !priere.riche, 'texte saisi avec une ligne vide, enregistré en texte brut');
   await capture('03-textes');
 
+  // Notes : même éditeur que les textes, sans champ liturgique, type et étiquettes filtrables.
+  await nav('Notes');
+  await page.getByRole('button', { name: 'Ajouter une note' }).click();
+  await page.getByLabel('Titre', { exact: true }).fill('Méditation d’ÉTÉ');
+  await page.getByLabel('Type', { exact: true }).selectOption('Extrait');
+  await page.getByLabel('Étiquettes', { exact: true }).fill('Mariage, Homélie');
+  verifier((await page.locator('.fiche').getByLabel(/Auteur|Source|Droits|Cote|Référence|Année|Temps/i).count()) === 0, 'fiche de note : ni auteur, source, droits, cote, ni champ liturgique');
+  verifier((await page.getByLabel('Date de création').inputValue()) === new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), 'fiche de note : date de création affichée');
+  await page.locator('.fiche .para').first().click();
+  await page.keyboard.press('Control+b');
+  await page.keyboard.type('Passage en gras.');
+  await page.keyboard.press('Control+b');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second paragraphe de la note.');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.waitForTimeout(150);
+  await page.getByRole('button', { name: 'Ajouter une note' }).click();
+  await page.getByLabel('Titre', { exact: true }).fill('Mot du célébrant');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.waitForTimeout(150);
+  const nomsNotes = () => page.locator('.ligne-fiche .nom').allTextContents();
+  const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.notes') ?? '[]'));
+  const extrait = (await notes()).find((n) => n.type === 'Extrait');
+  verifier(extrait?.contenu === 'Passage en gras.\n\nSecond paragraphe de la note.' && JSON.stringify(extrait.riche).includes('"gras":true') && extrait.etiquettes.join() === 'Mariage,Homélie', 'note enregistrée : contenu, mise en forme, étiquettes');
+  await page.getByLabel('Filtrer : Type').selectOption('Note personnelle');
+  verifier((await nomsNotes()).join() === 'Mot du célébrant', 'notes : filtre par type');
+  await page.getByLabel('Filtrer : Type').selectOption('');
+  await page.getByLabel('Filtrer : Étiquette').selectOption('Mariage');
+  verifier((await nomsNotes()).join() === 'Méditation d’ÉTÉ', 'notes : filtre par étiquette');
+  await page.getByLabel('Filtrer : Étiquette').selectOption('');
+  await page.getByRole('searchbox').fill('second PARAGRAPHE');
+  verifier((await nomsNotes()).join() === 'Méditation d’ÉTÉ', 'notes : recherche dans le contenu');
+  await page.getByRole('searchbox').fill('');
+  await page.locator('.ligne-fiche', { hasText: 'ÉTÉ' }).click();
+  await capture('03b-notes');
+  const copieNotes = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Sauvegarder la bibliothèque' }).click();
+  const fichierNotes = path.join(sortie, 'notes.json');
+  await (await copieNotes).saveAs(fichierNotes);
+  await page.locator('.liste-fiches li', { hasText: 'ÉTÉ' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  const repriseNotes = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Importer une sauvegarde' }).click();
+  await (await repriseNotes).setFiles(fichierNotes);
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');
+  const revenue = (await notes()).find((n) => n.type === 'Extrait');
+  verifier((await notes()).length === 2 && revenue?.cree === extrait.cree && JSON.stringify(revenue.riche) === JSON.stringify(extrait.riche), 'sauvegarde des notes importée : note revenue avec sa date et sa mise en forme');
+  const copieTout = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Sauvegarder tout' }).click();
+  const tout = JSON.parse(await readFile(await (await copieTout).path(), 'utf8'));
+  verifier(tout.notes?.length === 2 && tout.textes.length === 2, '« Sauvegarder tout » contient les notes');
+  await page.keyboard.press('Escape');
+  await nav('Textes');
+
   // Filtres : le choix neutre est en tête, avec le même libellé partout.
   const neutres = () => page.locator('.barre-filtres select[aria-label^="Filtrer"]').evaluateAll((l) => l.map((s) => s.options[0].textContent));
   verifier((await neutres()).join(' | ') === 'Type : tous | Année : toutes | Temps : tous | Étiquette : toutes', `filtres des textes (${(await neutres()).join(' | ')})`);
+  await nav('Notes');
+  verifier((await neutres()).join(' | ') === 'Type : tous | Étiquette : toutes', `filtres des notes (${(await neutres()).join(' | ')})`);
   await nav('Chants');
   verifier((await neutres()).join(' | ') === 'Moment : tous | Temps : tous | Fréquence : toutes | Utilisation : toutes | Étiquette : toutes', `filtres des chants (${(await neutres()).join(' | ')})`);
   await nav('Livrets');
@@ -214,6 +273,19 @@ try {
   await page.waitForTimeout(400);
   const blocTexte = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
   verifier(blocTexte.titre === 'Évangile de test (Lc 0, 1-2)' && !('droits' in blocTexte) && !('source' in blocTexte), `texte inséré (${blocTexte.titre})`);
+  // Insérer une note comme complément : bloc de texte ordinaire, mise en forme reprise.
+  await page.getByRole('button', { name: '+ Texte' }).click();
+  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: 'Choisir une note' }).click();
+  await page.locator('.modale input[type="search"]').fill('homelie');
+  verifier((await page.locator('.ligne-choix').count()) === 1, 'choix d’une note : trouvée par son étiquette');
+  await page.locator('.ligne-choix').first().click();
+  await page.waitForTimeout(400);
+  const blocNote = await page.evaluate(() => window.__ambon.livret().blocs.at(-1));
+  verifier(blocNote.type === 'texte' && blocNote.titre === 'Méditation d’ÉTÉ' && blocNote.texte === extrait.contenu && blocNote.origine?.collection === 'notes', 'note insérée dans le livret');
+  verifier((await page.locator('.planche .bloc-texte .corps span', { hasText: 'Passage en gras.' }).evaluateAll((l) => l.some((s) => Number(getComputedStyle(s).fontWeight) >= 600))), 'note : gras visible sur la page');
+  await capture('06b-editeur-note');
+
   // Retour à la liste : le livret est enregistré, la recherche par chant utilisé le retrouve.
   await page.getByRole('button', { name: '← Livrets' }).click();
   await page.waitForTimeout(500);

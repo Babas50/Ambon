@@ -53,7 +53,7 @@ const pontNavigateur: PontBdd = {
   },
   async sauvegarder() {
     const tout: Record<string, unknown> = {};
-    for (const c of ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories', 'archives']) tout[c] = await this.lister(c);
+    for (const c of ['chants', 'textes', 'notes', 'images', 'paroisses', 'livrets', 'categories', 'archives']) tout[c] = await this.lister(c);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(tout)], { type: 'application/json' }));
     a.download = `ambon-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
@@ -94,7 +94,8 @@ export async function enregistrer<C extends NomCollection>(c: C, fiche: Collecti
   await pont().enregistrer(c, fiche);
 }
 
-export type FicheDeLot = { collection: 'chants'; fiche: CollectionsAmbon['chants'] } | { collection: 'textes'; fiche: CollectionsAmbon['textes'] };
+type CollectionImport = 'chants' | 'textes' | 'notes';
+export type FicheDeLot = { [C in CollectionImport]: { collection: C; fiche: CollectionsAmbon[C] } }[CollectionImport];
 
 /** Enregistre plusieurs fiches ensemble. En cas d'échec, aucune n'est ajoutée. */
 export async function enregistrerLot(lot: FicheDeLot[]): Promise<void> {
