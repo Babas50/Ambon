@@ -60,6 +60,10 @@ export async function preparerMoteur({ racine, telecharger, signal, surProgressi
     try {
       await extraire(msi, provisoire, signal);
       await fs.access(path.join(provisoire, 'program'));
+      // Une vraie installation met ces fichiers dans Windows ; ici, le moteur les trouve chez lui.
+      // System64 : composants de Visual C++, sans lesquels il ne démarre pas. Fonts : polices de remplacement (Carlito pour Calibri...).
+      await ranger(path.join(provisoire, 'System64'), path.join(provisoire, 'program'));
+      await ranger(path.join(provisoire, 'Fonts'), path.join(provisoire, 'share', 'fonts', 'truetype'));
     } catch (e) {
       signal.throwIfAborted();
       console.error('Moteur de conversion non déplié', e);
@@ -71,6 +75,12 @@ export async function preparerMoteur({ racine, telecharger, signal, surProgressi
     await effacer(msi).catch(() => undefined);
     await effacer(provisoire).catch(() => undefined);
   }
+}
+
+/** Copie les fichiers d'un dossier dans un autre, sans remplacer ceux qui y sont. */
+async function ranger(de: string, vers: string) {
+  await fs.mkdir(vers, { recursive: true });
+  for (const f of await fs.readdir(de)) await fs.cp(path.join(de, f), path.join(vers, f), { force: false, recursive: true });
 }
 
 /** Télécharge depuis la première adresse qui répond ; renvoie l'empreinte SHA-256 de ce qui a été écrit. */

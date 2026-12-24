@@ -37,7 +37,7 @@ const verifier = (cond, msg) => {
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   const url = (c) => `http://127.0.0.1:${serveur.address().port}/${c}`;
   const racine = path.join(sortie, 'moteur');
-  const essayer = async (chemins, { empreinte = createHash('sha256').update(contenu).digest('hex'), signal = new AbortController().signal, extraire = (_msi, d) => mkdir(path.join(d, 'program'), { recursive: true }), vues = [] } = {}) => {
+  const essayer = async (chemins, { empreinte = createHash('sha256').update(contenu).digest('hex'), signal = new AbortController().signal, extraire = async (_msi, d) => void (await Promise.all(['program', 'System64', 'Fonts'].map((x) => mkdir(path.join(d, x), { recursive: true })))), vues = [] } = {}) => {
     await rm(racine, { recursive: true, force: true });
     const source = { version: '1.2.3', taille: contenu.length, empreinte, adresses: chemins.map(url) };
     const erreur = await preparerMoteur({ racine, telecharger: fetch, signal, surProgression: (p) => vues.push(p), source, extraire }).then(() => null, (e) => e);

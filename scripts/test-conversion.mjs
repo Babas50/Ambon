@@ -91,6 +91,7 @@ if (process.platform === 'win32') {
   const programmes = dossierProgrammes(racine);
   verifier(!erreur && existsSync(path.join(programmes, 'soffice.com')), `moteur d'Ambon mis en place en ${Math.round((Date.now() - debut) / 1000)} s ${erreur ?? ''}`);
   console.log('Contenu :', (await readdir(racine)).join(), '/', (await readdir(path.dirname(programmes))).join());
+  console.log('Polices :', (await readdir(path.join(programmes, '..', 'share', 'fonts', 'truetype'))).length, '/ System64 :', (await readdir(path.join(programmes, '..', 'System64'))).join());
   // Livrées avec le moteur : un ordinateur sans les composants de Visual C++ doit aussi pouvoir convertir.
   for (const dll of ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll']) verifier(existsSync(path.join(programmes, dll)), `${dll} à côté du moteur`);
   const [moteur] = (await trouverMoteurs(programmes)).filter((m) => m.nom === 'LibreOffice');
