@@ -4,14 +4,14 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.8
+## État : version 0.9
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
 - Livrets : catégories modifiables, modèles, brouillons et livrets terminés, création à partir d'un modèle ou d'un livret existant sans modifier l'original, recherche par titre, date, paroisse ou chant utilisé, import et export de fichiers .ambon ;
 - Chants : paroles (refrain et couplets), moment de la messe, temps liturgique, historique d'utilisation pour éviter les répétitions ;
 - Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
-- Notes (sur `main`, après la 0.8.0) : notes personnelles et extraits, même éditeur que les textes, type, étiquettes, date de création, à insérer dans un livret comme compléments ;
+- Notes : notes personnelles et extraits, même éditeur que les textes, type, étiquettes, date de création, à insérer dans un livret comme compléments ;
 - Import de chants, de textes et de notes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
 - Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation, licence ;
 - Archives : anciens livrets Word convertis en PDF allégés par Word ou LibreOffice, ou PDF ajoutés directement, classés par date, voir [docs/ARCHIVES.md](docs/ARCHIVES.md) ;
