@@ -371,6 +371,20 @@ try {
   await attendre();
   verifier((await fenetre.locator('.para').count()) === 2 && !(await bloc('b_lecture')).riche?.[0].segments.some((s) => s.gras), 'Ctrl+Z dans la fenêtre, qui reste ouverte');
   await capture('07-fenetre');
+  // Zoom d'affichage : l'écran change, pas le livret.
+  const police = () => fenetre.locator('.saisie').evaluate((e) => getComputedStyle(e).fontSize);
+  const livretAvant = await page.evaluate(() => JSON.stringify(window.__ambon.livret()));
+  const pageAvant = await paraPage(0).evaluate((e) => getComputedStyle(e).fontSize);
+  const mention = () => fenetre.locator('.mention-zoom').textContent();
+  verifier((await police()) === '24px' && (await mention()) === 'Texte agrandi à l’écran, taille imprimée inchangée.', 'fenêtre : agrandie à 150 %, et c’est dit');
+  const tailles = [];
+  for (const z of ['100 %', '125 %']) {
+    await fenetre.getByRole('button', { name: z, exact: true }).click();
+    tailles.push(await police());
+  }
+  verifier(tailles.join() === '16px,20px' && (await page.evaluate(() => localStorage.getItem('ambon.fenetre.zoom'))) === '125', `zoom 100 et 125 %, gardé pour la suite (${tailles})`);
+  verifier((await page.evaluate(() => JSON.stringify(window.__ambon.livret()))) === livretAvant && (await paraPage(0).evaluate((e) => getComputedStyle(e).fontSize)) === pageAvant, 'zoom : livret et page inchangés');
+  await fenetre.getByRole('button', { name: '150 %', exact: true }).click();
   const avantGlisse = await fenetre.boundingBox();
   await page.mouse.move(avantGlisse.x + 60, avantGlisse.y + 15);
   await page.mouse.down();

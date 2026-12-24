@@ -6,12 +6,22 @@ import { h, icone, ICONES } from '../ui';
 /** Partie de la fenêtre qui reste toujours atteignable à l'écran. */
 const VISIBLE = { largeur: 160, hauteur: 60 };
 
+/** Zoom d'affichage : 100 % est la taille du texte dans le panneau de droite. Sans effet sur le livret. */
+const ZOOMS = [100, 125, 150];
+const CLE_ZOOM = 'ambon.fenetre.zoom';
+
 export class FenetreTexte {
   /** Choix de l'utilisateur ; la fenêtre reste masquée tant qu'aucun texte n'est sélectionné. */
   ouverte = false;
   private readonly titre = h('b', {});
   private readonly corps = h('div', { class: 'corps-panneau' });
   private readonly contenu = h('div', { class: 'contenu-fenetre' });
+  private readonly mention = h('span', { class: 'mention-zoom' });
+  private readonly zooms = ZOOMS.map((z) =>
+    // Le curseur reste dans le texte.
+    h('button', { onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.zoomer(z) }, `${z} %`),
+  );
+  private readonly affichage = h('div', { class: 'zoom-fenetre' }, this.mention, h('div', { class: 'groupe-boutons', role: 'group', 'aria-label': 'Zoom d’affichage' }, ...this.zooms));
   readonly element = h(
     'section',
     { class: 'fenetre-texte', role: 'dialog', 'aria-label': 'Édition du texte', hidden: true },
@@ -23,14 +33,23 @@ export class FenetreTexte {
     this.element.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) this.surFermer();
     });
+    const garde = Number(localStorage.getItem(CLE_ZOOM));
+    this.zoomer(ZOOMS.includes(garde) ? garde : 150);
     window.addEventListener('resize', () => !this.element.hidden && this.placer(this.element.offsetLeft, this.element.offsetTop));
+  }
+
+  private zoomer(z: number) {
+    this.element.style.setProperty('--zoom', String(z / 100));
+    this.zooms.forEach((b, i) => b.setAttribute('aria-pressed', String(ZOOMS[i] === z)));
+    this.mention.textContent = z > 100 ? 'Texte agrandi à l’écran, taille imprimée inchangée.' : 'Zoom d’affichage seulement, taille imprimée inchangée.';
+    localStorage.setItem(CLE_ZOOM, String(z));
   }
 
   montrer(titre: string, barre: HTMLElement, texte: HTMLElement, pied: HTMLElement) {
     const defilement = this.corps.scrollTop;
     this.titrer(titre);
     this.corps.replaceChildren(texte);
-    this.contenu.replaceChildren(barre, this.corps, pied);
+    this.contenu.replaceChildren(barre, this.corps, pied, this.affichage);
     this.element.hidden = false;
     if (!this.element.style.width) {
       // Première ouverture : à droite, sur le panneau, pour que la page reste visible. Ensuite, taille et place sont gardées.

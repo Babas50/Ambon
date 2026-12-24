@@ -286,10 +286,13 @@ button.avec-icone { display: inline-flex; align-items: center; gap: 6px; }
 .fenetre-texte .barre-forme { border-top: 0; }
 .fenetre-texte .corps-panneau { padding: 0; }
 .fenetre-texte .texte-suivi { --marge: 104px; flex: 1 0 auto; display: flex; flex-direction: column; }
-.fenetre-texte .saisie { flex: 1; font-size: 23px; line-height: 1.35; padding-top: 16px; }
+.fenetre-texte .saisie { flex: 1; font-size: calc(16px * var(--zoom)); line-height: 1.35; padding-top: 16px; }
 .fenetre-texte .para::before { top: 9px; }
 .fenetre-texte .outils-para { margin-top: 8px; }
 .fenetre-texte .pied-texte { flex: none; padding-right: 22px; }
+.zoom-fenetre { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 5px 22px 6px 12px; border-top: 1px solid var(--bord); font-size: 13px; color: var(--gris); }
+.zoom-fenetre button { min-height: 26px; padding: 1px 9px; font-size: 13px; }
+.zoom-fenetre button:not([aria-pressed='true']) { color: var(--texte); }
 .historique-fenetre { display: none; }
 .fenetre-texte .historique-fenetre { display: block; }
 /* Marques : à l'écran seulement, sans toucher au texte. */
