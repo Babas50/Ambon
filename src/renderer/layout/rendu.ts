@@ -101,6 +101,8 @@ function remplirTexte(cible: HTMLElement, paras: Paragraphe[], js: Jeton[], suit
     const el = document.createElement('p');
     if (i === 0 && suiteDebut) el.className = 'suite';
     const p = paras[para];
+    // Repère pour suivre le curseur dans l'aperçu.
+    el.dataset.p = String(para);
     habillerParagraphe(el, p);
     // Une marge interne : elle s'ajoute à l'espace du paragraphe précédent au lieu de s'y fondre.
     if (p.avant && js[i].premier) el.style.paddingTop = `calc(${Number(p.avant)}pt * var(--espace, 1))`;

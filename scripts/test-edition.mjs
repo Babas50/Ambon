@@ -354,6 +354,38 @@ try {
   await attendre();
   verifier((await pageDe('b_psaume')) === 0 && (await bloc('b_psaume')).pageSuivante === undefined, 'second clic : le bloc suit de nouveau le précédent');
 
+  // L'aperçu suit le passage en cours d'édition.
+  const suite = Array.from({ length: 12 }, (_, i) => `Repère${i} ${Array.from({ length: 45 }, (_, j) => `mot${j}`).join(' ')}`).join('\n\n');
+  await ouvrir('b_lecture', { texte: suite, images: [] });
+  const haut = () => page.locator('.apercu').evaluate((e) => e.scrollTop);
+  const visible = (t) =>
+    page.evaluate((x) => {
+      const r = [...document.querySelectorAll('.planche .bloc[data-bloc-id="b_lecture"] p')].find((p) => p.textContent.startsWith(x)).getBoundingClientRect();
+      const v = document.querySelector('.apercu').getBoundingClientRect();
+      return r.top >= v.top && r.top < v.bottom;
+    }, t);
+  verifier(!(await visible('Repère11')), 'suivi : le dernier paragraphe est hors de la vue au départ');
+  await selectionner(11, 'mot3', true);
+  await attendre();
+  verifier(await visible('Repère11'), 'suivi : la vue va au paragraphe du curseur');
+  await page.locator('.apercu').hover({ position: { x: 100, y: 100 } });
+  await page.mouse.wheel(0, -5000);
+  await attendre();
+  const alaMain = await haut();
+  await page.keyboard.type(' lettres');
+  await attendre();
+  verifier((await haut()) === alaMain && !(await visible('Repère11')), 'suivi : la frappe ne ramène pas la vue après un défilement à la main');
+  await selectionner(10, 'mot3', true);
+  await attendre();
+  verifier(await visible('Repère10'), 'suivi : reprise au changement de paragraphe');
+  const fixe = await haut();
+  await page.keyboard.type(' encore');
+  await attendre();
+  verifier((await haut()) === fixe, 'suivi : la vue reste fixe pendant la frappe');
+  await page.locator('.liste-blocs li').first().locator('.nom').click();
+  await attendre();
+  verifier((await haut()) < 100, 'suivi : bloc choisi dans la liste, la vue y va');
+
   // Fenêtre flottante.
   await ouvrir('b_lecture', { texte: 'Premier mot ici.\n\nSecond paragraphe.', images: [] });
   const fenetre = page.locator('.fenetre-texte');
