@@ -63,7 +63,7 @@ export interface Texte extends FicheCommune {
 
 export interface Paroisse extends FicheCommune {
   nom: string;
-  commune: string;
+  communes: string[];
   /** Identifiant de l'image du logo dans la bibliothèque d'images. */
   logo: string;
 }
@@ -81,12 +81,41 @@ export interface FicheLivret extends FicheCommune {
   date: string;
   statut: 'brouillon' | 'termine';
   modele: boolean;
+  /** Fiche de la paroisse au moment de la création, vide si aucune. */
   paroisse: string;
+  /** Copie figée : nom, logo et commune du livret, inchangés quand la paroisse change. Absents avant la version 0.8. */
+  paroisseNom?: string;
+  paroisseLogo?: string;
+  commune?: string;
   livret: Livret;
   derniereOuverture: string;
 }
 
+/** Ancien livret conservé en PDF. Le PDF est dans la base, à part de cette fiche. */
+export interface Archive {
+  id: string;
+  titre: string;
+  /** AAAA-MM-JJ, vide si inconnue. */
+  date: string;
+  /** Date lue dans le document, ou écrite avec une année à deux chiffres. */
+  dateAVerifier?: boolean;
+  /** Dossier d'origine, depuis celui qui a été choisi. */
+  dossier: string;
+  /** Nom et date de modification (ISO) du fichier d'origine, qui n'est jamais modifié. */
+  fichier: string;
+  fichierModifie: string;
+  /** Taille du PDF en octets. */
+  taille: number;
+  /** Logiciel qui a fait le PDF ; vide si le fichier d'origine était déjà un PDF. */
+  outil: string;
+  /** SHA-256 du fichier d'origine : le même fichier n'est ajouté qu'une fois. */
+  empreinte: string;
+  cree: string;
+  modifie: string;
+}
+
 export interface CollectionsAmbon {
+  archives: Archive;
   chants: Chant;
   textes: Texte;
   paroisses: Paroisse;

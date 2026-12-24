@@ -3,11 +3,12 @@
 import type { Livret } from '../model';
 import { nouveauLivret, nouvelId, REGLAGES_PAR_DEFAUT } from '../model';
 import { charger, enregistrer, lire, maintenant, supprimer } from '../donnees/depot';
-import { correspond, LIBELLES_TRI, toutesLesEtiquettes, trier, type CleTri } from '../donnees/recherche';
+import { choixEtiquettes, choixTous, correspond, LIBELLES_TRI, toutesLesEtiquettes, trier, type CleTri } from '../donnees/recherche';
 import type { Categorie, FicheLivret, Paroisse } from '../donnees/types';
+import { fichesParoisse, nomParoisseDuLivret } from '../donnees/paroisse';
 import type { ImageBibliotheque } from '../library/images';
 import { enregistrerImagesPerso } from '../library/images';
-import { champ, choisirFichier, confirmer, dateLisible, entree, h, informer, liste, modale, telecharger } from '../ui';
+import { champ, choisirFichier, confirmer, dateLisible, entree, h, informer, liste, modale, remplirListe, telecharger } from '../ui';
 
 const CATEGORIES_INITIALES = ['Messes dominicales', 'Enterrements', 'Baptêmes', 'Mariages', 'Autres'];
 
@@ -37,12 +38,16 @@ function contenuDepuis(source: FicheLivret | null): Livret {
   return l;
 }
 
-/** Applique la paroisse au bloc titre : nom et commune en sous-titre, logo en haut à gauche. */
-function appliquerParoisse(l: Livret, p: Paroisse | undefined, biblio: Map<string, ImageBibliotheque>) {
-  if (!p) return;
+/**
+ * Applique la paroisse au bloc titre : nom et commune en sous-titre, logo en haut à gauche.
+ * `ancienLogo` est celui qu'Ambon avait placé : il s'en va même si la paroisse n'a plus de logo.
+ */
+function appliquerParoisse(l: Livret, p: Pick<Paroisse, 'nom' | 'logo'>, commune: string, ancienLogo: string | undefined, biblio: Map<string, ImageBibliotheque>) {
   const titre = l.blocs.find((b) => b.type === 'titre');
   if (!titre) return;
-  titre.sousTitre = [p.nom, p.commune].filter(Boolean).join(', ');
+  titre.sousTitre = [p.nom, commune].filter(Boolean).join(', ');
+  if (titre.images.some((i) => i.imageId === p.logo)) return;
+  if (ancienLogo) titre.images = titre.images.filter((i) => i.imageId !== ancienLogo);
   if (p.logo && biblio.has(p.logo)) {
     titre.images = titre.images.filter((i) => !biblio.get(i.imageId)?.usage.includes('logo'));
     titre.images.unshift({ id: nouvelId('img'), imageId: p.logo, position: 'gauche', largeur: 24, opacite: 1 });
@@ -53,24 +58,25 @@ function chantsDuLivret(f: FicheLivret): string[] {
   return f.livret.blocs.filter((b) => b.type === 'chant').map((b) => b.titre);
 }
 
-export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void, surSuppression: (id: string) => void) {
+export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void, ouvrirArchives: () => void, surSuppression: (id: string) => void) {
   let fiches = await charger('livrets');
   let cats = await categories();
-  let paroisses = await charger('paroisses');
+  let paroisses = await fichesParoisse();
+  const nombreArchives = (await charger('archives')).length;
   const etat = { categorie: '', recherche: '', favoris: false, etiquette: '', statut: '', tri: 'date' as CleTri };
 
   const zoneCats = h('nav', { class: 'categories', 'aria-label': 'Catégories' });
   const zoneListe = h('ul', { class: 'liste-livrets' });
-  const choixEtiquette = h('select', { 'aria-label': 'Étiquette' }) as HTMLSelectElement;
+  const choixEtiquette = h('select', { 'aria-label': 'Filtrer : Étiquette' }) as HTMLSelectElement;
 
   const recharger = async () => {
     fiches = await charger('livrets');
     cats = await categories();
-    paroisses = await charger('paroisses');
+    paroisses = await fichesParoisse();
     afficher();
   };
 
-  const nomParoisse = (id: string) => paroisses.find((p) => p.id === id)?.nom ?? '';
+  const lieu = (f: FicheLivret) => [nomParoisseDuLivret(f, paroisses), f.commune].filter(Boolean).join(', ');
   const nomCategorie = (id: string) => cats.find((c) => c.id === id)?.nom ?? '';
 
   const afficher = () => {
@@ -90,12 +96,15 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
         );
       }),
       h('button', { class: 'gerer', onclick: gererCategories }, 'Gérer les catégories'),
+      h('button', { class: 'gerer', onclick: ouvrirArchives, title: 'Anciens livrets conservés en PDF' }, `Archives (${nombreArchives})`),
     );
-    choixEtiquette.replaceChildren(h('option', { value: '' }, 'Toutes les étiquettes'), ...toutesLesEtiquettes(fiches).map((e) => h('option', { value: e, selected: e === etat.etiquette }, e)));
+    const etiquettes = toutesLesEtiquettes(fiches);
+    if (!etiquettes.includes(etat.etiquette)) etat.etiquette = '';
+    remplirListe(choixEtiquette, choixEtiquettes(etiquettes), etat.etiquette);
     let visibles = fiches.filter(
       (f) =>
         (etat.categorie === '' || (etat.categorie === 'modeles' ? f.modele : f.categorie === etat.categorie)) &&
-        correspond(etat.recherche, f.titre, f.date, dateLisible(f.date), nomParoisse(f.paroisse), chantsDuLivret(f), f.etiquettes) &&
+        correspond(etat.recherche, f.titre, f.date, dateLisible(f.date), lieu(f), chantsDuLivret(f), f.etiquettes) &&
         (!etat.favoris || f.favori) &&
         (!etat.etiquette || f.etiquettes.includes(etat.etiquette)) &&
         (!etat.statut || (etat.statut === 'modele' ? f.modele : !f.modele && f.statut === etat.statut)),
@@ -104,7 +113,7 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
     zoneListe.replaceChildren();
     if (!visibles.length) zoneListe.append(h('li', { class: 'vide' }, fiches.length ? 'Aucun livret ne correspond.' : 'Aucun livret. Cliquez sur « Nouveau livret ».'));
     for (const f of visibles) {
-      const infos = [f.date ? dateLisible(f.date) : '', f.modele ? 'modèle' : f.statut === 'termine' ? 'terminé' : 'brouillon', nomCategorie(f.categorie), nomParoisse(f.paroisse), `${f.livret.pages} pages`]
+      const infos = [f.date ? dateLisible(f.date) : '', f.modele ? 'modèle' : f.statut === 'termine' ? 'terminé' : 'brouillon', nomCategorie(f.categorie), lieu(f), `${f.livret.pages} pages`]
         .filter(Boolean)
         .join(' · ');
       zoneListe.append(
@@ -128,7 +137,23 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
       cats.map((c) => [c.id, c.nom] as const),
       f.categorie ?? cats[0]?.id ?? '',
     );
-    const paroisse = liste([['', 'Aucune'], ...paroisses.map((p) => [p.id, p.nom] as const)], f.paroisse ?? (paroisses.length === 1 ? paroisses[0].id : ''));
+    // Un livret existant garde le nom et le logo de sa création, sauf choix explicite de la paroisse actuelle.
+    const actuelle = paroisses.length === 1 ? paroisses[0] : undefined;
+    const figee = !avecSource && f.paroisse ? nomParoisseDuLivret(f as FicheLivret, paroisses) : '';
+    const aJour = !!actuelle && figee === actuelle.nom && (f.paroisseLogo ?? actuelle.logo) === actuelle.logo;
+    const paroisse = liste(
+      [
+        ['', 'Aucune'],
+        ...(figee ? [['figee', aJour ? figee : `${figee} (celle du livret)`] as const] : []),
+        ...(actuelle && !aJour ? [['actuelle', figee ? `${actuelle.nom} (paroisse actuelle)` : actuelle.nom] as const] : []),
+      ],
+      figee ? 'figee' : avecSource && f.paroisse !== '' && actuelle ? 'actuelle' : '',
+    );
+    const communes = [...new Set([...(actuelle?.communes ?? []), ...(f.commune ? [f.commune] : [])])];
+    const commune = liste([['', 'Non précisée'], ...communes.map((c) => [c, c] as const)], f.commune ?? '');
+    const accorder = () => (commune.disabled = !paroisse.value);
+    paroisse.addEventListener('change', accorder);
+    accorder();
     const statut = liste(
       [
         ['brouillon', 'Brouillon'],
@@ -148,7 +173,9 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
     const champs = [
       champ('Titre', titre),
       h('div', { class: 'ligne-champs' }, champ('Date de la célébration', date), champ('Catégorie', categorie)),
-      h('div', { class: 'ligne-champs' }, champ('Paroisse', paroisse), champ('Statut', statut)),
+      h('div', { class: 'ligne-champs' }, champ('Paroisse', paroisse), champ('Commune', commune)),
+      paroisses.length > 1 ? h('p', { class: 'aide' }, 'Plusieurs paroisses sont enregistrées : choisissez d’abord celle à garder dans l’onglet Paroisse.') : '',
+      champ('Statut', statut),
       avecSource ? champ('À partir de (l’original n’est pas modifié)', source) : '',
       h('div', { class: 'ligne-champs' }, h('label', { class: 'case' }, modele, ' Modèle'), h('label', { class: 'case' }, favori, ' Favori')),
       champ('Étiquettes', etiquettes),
@@ -157,7 +184,9 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
       titre: titre.value.trim(),
       date: date.value,
       categorie: categorie.value,
-      paroisse: paroisse.value,
+      choixParoisse: paroisse.value as '' | 'figee' | 'actuelle',
+      commune: paroisse.value ? commune.value : '',
+      actuelle,
       statut: statut.value as FicheLivret['statut'],
       modele: modele.checked,
       favori: favori.checked,
@@ -185,13 +214,10 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
           const titre = v.titre || (v.date ? `Messe du ${dateLisible(v.date)}` : 'Nouveau livret');
           if (titreBloc && (!source || titreBloc.titre.includes('[date]') || !v.source)) titreBloc.titre = titre;
           livret.titre = titre;
-          appliquerParoisse(
-            livret,
-            paroisses.find((p) => p.id === v.paroisse),
-            biblio,
-          );
+          const p = v.choixParoisse ? v.actuelle : undefined;
+          if (p) appliquerParoisse(livret, p, v.commune, source?.paroisseLogo ?? paroisses.find((x) => x.id === source?.paroisse)?.logo, biblio);
           const t = maintenant();
-          const f: FicheLivret = { id: nouvelId('livret'), titre, date: v.date, categorie: v.categorie, paroisse: v.paroisse, statut: v.statut, modele: v.modele, favori: v.favori, etiquettes: v.etiquettes, cree: t, modifie: t, derniereOuverture: t, livret };
+          const f: FicheLivret = { id: nouvelId('livret'), titre, date: v.date, categorie: v.categorie, paroisse: p?.id ?? '', paroisseNom: p?.nom ?? '', paroisseLogo: p?.logo ?? '', commune: v.commune, statut: v.statut, modele: v.modele, favori: v.favori, etiquettes: v.etiquettes, cree: t, modifie: t, derniereOuverture: t, livret };
           await enregistrer('livrets', f);
           ouvrirLivret(f);
         },
@@ -224,14 +250,17 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
         principal: true,
         action: async () => {
           const v = form.lire();
-          const ancienneParoisse = f.paroisse;
-          Object.assign(f, { titre: v.titre || f.titre, date: v.date, categorie: v.categorie, paroisse: v.paroisse, statut: v.statut, modele: v.modele, favori: v.favori, etiquettes: v.etiquettes });
-          if (v.paroisse !== ancienneParoisse)
-            appliquerParoisse(
-              f.livret,
-              paroisses.find((p) => p.id === v.paroisse),
-              biblio,
-            );
+          const ancienLogo = f.paroisseLogo ?? paroisses.find((p) => p.id === f.paroisse)?.logo ?? '';
+          const nomFige = nomParoisseDuLivret(f, paroisses);
+          if (v.choixParoisse === 'actuelle' && v.actuelle) {
+            appliquerParoisse(f.livret, v.actuelle, v.commune, ancienLogo, biblio);
+            Object.assign(f, { paroisse: v.actuelle.id, paroisseNom: v.actuelle.nom, paroisseLogo: v.actuelle.logo });
+          } else if (v.choixParoisse === 'figee') {
+            const titreBloc = f.livret.blocs.find((b) => b.type === 'titre');
+            if (titreBloc && v.commune !== (f.commune ?? '')) titreBloc.sousTitre = [nomFige, v.commune].filter(Boolean).join(', ');
+            Object.assign(f, { paroisseNom: nomFige, paroisseLogo: ancienLogo });
+          } else Object.assign(f, { paroisse: '', paroisseNom: '', paroisseLogo: '' });
+          Object.assign(f, { titre: v.titre || f.titre, date: v.date, categorie: v.categorie, commune: v.commune, statut: v.statut, modele: v.modele, favori: v.favori, etiquettes: v.etiquettes });
           await enregistrer('livrets', f);
           await recharger();
         },
@@ -358,13 +387,13 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
   });
   const statut = liste(
     [
-      ['', 'Statut : tous'],
+      choixTous('Statut'),
       ['brouillon', 'Brouillon'],
       ['termine', 'Terminé'],
       ['modele', 'Modèle'],
     ],
     '',
-    { 'aria-label': 'Statut' },
+    { 'aria-label': 'Filtrer : Statut' },
   );
   statut.addEventListener('change', () => {
     etat.statut = statut.value;
@@ -392,7 +421,7 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
         h('button', { onclick: () => void importerFichier() }, 'Importer un fichier .ambon'),
         h('button', { class: 'principal', onclick: () => void nouveau() }, 'Nouveau livret'),
       ),
-      h('div', { class: 'barre-filtres' }, recherche, favoris, choixEtiquette, statut, tri),
+      h('div', { class: 'barre-filtres' }, recherche, favoris, statut, choixEtiquette, tri),
       h('div', { class: 'corps-livrets' }, zoneCats, zoneListe),
     ),
   );

@@ -19,7 +19,7 @@ export interface ImageBibliotheque {
   /** Image importée par l'utilisateur (logo de la paroisse, photo...) : contenu intégré en data URL. */
   perso?: boolean;
   donnees?: string;
-  /** Image du fonds Ambon supprimée de la liste : les livrets qui l'utilisent la gardent, et elle peut être remise. */
+  /** Image supprimée de la liste (fonds Ambon, ou image importée utilisée par un livret) : les livrets qui l'utilisent la gardent, et elle peut être remise. */
   masquee?: boolean;
 }
 
@@ -67,6 +67,13 @@ export async function enregistrerImagesPerso(biblio: Map<string, ImageBibliotheq
     biblio.set(img.id, img);
     await enregistrer('images', img);
   }
+}
+
+/** Retire une image de la liste sans l'effacer (les livrets qui l'utilisent la gardent), ou la remet. */
+export async function masquerImage(biblio: Map<string, ImageBibliotheque>, img: ImageBibliotheque, masquee: boolean) {
+  const i = { ...img, masquee: masquee || undefined };
+  if (img.perso) await enregistrerImagesPerso(biblio, [i]);
+  else await enregistrerImageFonds(biblio, i);
 }
 
 export async function supprimerImagePerso(biblio: Map<string, ImageBibliotheque>, id: string) {

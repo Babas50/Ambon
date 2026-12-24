@@ -11,19 +11,20 @@ import './styles/app.css';
 import type { Livret } from './model';
 import type { ImageBibliotheque } from './library/images';
 import { chargerBibliotheque } from './library/images';
-import { copieMigration, emplacementBase, enregistrer, maintenant, sauvegarderTout } from './donnees/depot';
+import { copieMigration, emplacementBase, enregistrer, lire, maintenant, sauvegarderTout } from './donnees/depot';
 import type { FicheLivret } from './donnees/types';
 import { $, h, informer, modale, SVG_PUPITRE } from './ui';
 import { enregistrerLivretOuvert, fermerEditeur, ouvrirEditeur } from './ecrans/editeur';
 import { categories, ecranLivrets } from './ecrans/livrets';
 import { ecranChants } from './ecrans/chants';
 import { ecranTextes } from './ecrans/textes';
+import { ecranArchives } from './ecrans/archives';
 import { ecranImages } from './ecrans/images';
-import { ecranParoisses } from './ecrans/paroisses';
+import { ecranParoisse } from './ecrans/paroisse';
 import { livretDemo } from './demo';
 import { rechercherMaintenant, reglageAuto, verifierAuDemarrage, versionAmbon } from './ecrans/miseajour';
 
-type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'images' | 'paroisses';
+type Ecran = 'livrets' | 'editeur' | 'chants' | 'textes' | 'images' | 'paroisse' | 'archives';
 
 let biblio: Map<string, ImageBibliotheque>;
 let ecranCourant: Ecran = 'livrets';
@@ -36,7 +37,7 @@ const LIBELLES: [Ecran, string][] = [
   ['chants', 'Chants'],
   ['textes', 'Textes'],
   ['images', 'Images'],
-  ['paroisses', 'Paroisses'],
+  ['paroisse', 'Paroisse'],
 ];
 
 async function aller(ecran: Ecran) {
@@ -44,23 +45,30 @@ async function aller(ecran: Ecran) {
   gardeSortie = null;
   if (ecranCourant === 'editeur' && ecran !== 'editeur') await fermerEditeur();
   if (ecran === 'editeur' && !livretOuvert) ecran = 'livrets';
+  const dejaOuvert = ecranCourant === 'editeur';
   ecranCourant = ecran;
   document.querySelectorAll<HTMLAnchorElement>('.entete nav a').forEach((a) => {
-    if (a.dataset.ecran === ecran) a.setAttribute('aria-current', 'page');
+    if (a.dataset.ecran === (ecran === 'archives' ? 'livrets' : ecran)) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
     if (a.dataset.ecran === 'editeur') a.setAttribute('aria-disabled', String(!livretOuvert));
   });
   const zone = $('#contenu');
   switch (ecran) {
     case 'livrets':
-      await ecranLivrets(zone, biblio, ouvrirLivret, (id) => {
+      await ecranLivrets(zone, biblio, ouvrirLivret, () => void aller('archives'), (id) => {
         // Sans cela, l'onglet Éditeur rouvrirait le livret supprimé et l'enregistrerait de nouveau.
         if (livretOuvert?.id !== id) return;
         livretOuvert = null;
         $('.entete nav a[data-ecran="editeur"]').setAttribute('aria-disabled', 'true');
       });
       break;
+    case 'archives':
+      await ecranArchives(zone, () => void aller('livrets'));
+      break;
     case 'editeur':
+      // Relu : ses propriétés ont pu changer depuis la liste.
+      if (dejaOuvert) await enregistrerLivretOuvert();
+      livretOuvert = (await lire('livrets', livretOuvert!.id)) ?? livretOuvert;
       await ouvrirEditeur(zone, livretOuvert!, biblio, () => void aller('livrets'));
       break;
     case 'chants':
@@ -72,8 +80,8 @@ async function aller(ecran: Ecran) {
     case 'images':
       ecranImages(zone, biblio);
       break;
-    case 'paroisses':
-      gardeSortie = (await ecranParoisses(zone, biblio)).quitterSiModifiee;
+    case 'paroisse':
+      gardeSortie = (await ecranParoisse(zone, biblio)).quitterSiModifiee;
       break;
   }
   document.body.dataset.ecran = ecran;
@@ -117,7 +125,7 @@ async function sauvegarde() {
     console.warn('Sauvegarde impossible', e);
     return informer('Sauvegarde impossible', 'La copie n’a pas pu être écrite. Vérifiez la place disponible ou choisissez un autre dossier.');
   }
-  if (chemin) informer('Sauvegarde faite', `Toutes les bibliothèques (livrets, chants, textes, images, paroisses) sont enregistrées dans : ${chemin}`);
+  if (chemin) informer('Sauvegarde faite', `Toutes les bibliothèques (livrets, chants, textes, images, paroisse, archives) sont enregistrées dans : ${chemin}`);
 }
 
 /** Reprend le livret du premier prototype (stockage local) dans la bibliothèque des livrets. */
@@ -137,6 +145,8 @@ async function reprendreAncienLivret() {
 }
 
 async function demarrer() {
+  // Un fichier lâché à côté d'une zone de dépôt remplacerait Ambon par ce fichier.
+  for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => (e as DragEvent).dataTransfer?.types.includes('Files') && e.preventDefault());
   await Promise.all(
     ['11pt "EB Garamond"', 'italic 11pt "EB Garamond"', '600 11pt "EB Garamond"', '700 11pt "EB Garamond"', '700 30px "UnifrakturCook"'].map((f) => document.fonts.load(f, 'Ambon é')),
   );

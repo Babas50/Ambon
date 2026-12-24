@@ -53,7 +53,7 @@ const pontNavigateur: PontBdd = {
   },
   async sauvegarder() {
     const tout: Record<string, unknown> = {};
-    for (const c of ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories']) tout[c] = await this.lister(c);
+    for (const c of ['chants', 'textes', 'images', 'paroisses', 'livrets', 'categories', 'archives']) tout[c] = await this.lister(c);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(tout)], { type: 'application/json' }));
     a.download = `ambon-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
@@ -78,15 +78,18 @@ export async function charger<C extends NomCollection>(c: C): Promise<Collection
   return [...cache.get(c)!.values()] as CollectionsAmbon[C][];
 }
 
+/** Le processus principal a modifié la base lui-même : la prochaine lecture repartira d'elle. */
+export const oublierCache = (c: NomCollection) => void cache.delete(c);
+
 export async function lire<C extends NomCollection>(c: C, id: string): Promise<CollectionsAmbon[C] | undefined> {
   await charger(c);
   return cache.get(c)!.get(id) as CollectionsAmbon[C] | undefined;
 }
 
-export async function enregistrer<C extends NomCollection>(c: C, fiche: CollectionsAmbon[C]): Promise<void> {
+export async function enregistrer<C extends NomCollection>(c: C, fiche: CollectionsAmbon[C], opts: { garderDate?: boolean } = {}): Promise<void> {
   await charger(c);
   const f = fiche as unknown as { id: string; modifie?: string };
-  if (c !== 'categories') f.modifie = new Date().toISOString();
+  if (c !== 'categories' && !opts.garderDate) f.modifie = new Date().toISOString();
   cache.get(c)!.set(f.id, JSON.parse(JSON.stringify(fiche)));
   await pont().enregistrer(c, fiche);
 }

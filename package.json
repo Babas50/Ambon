@@ -16,6 +16,8 @@
     "test:biblio": "vite build && node scripts/test-bibliotheques.mjs",
     "test:import": "vite build && node scripts/test-import.mjs",
     "test:edition": "vite build && node scripts/test-edition.mjs",
+    "test:conversion": "tsc -p tsconfig.electron.json && node scripts/test-conversion.mjs",
+    "test:archives": "npm run build && node scripts/test-archives.mjs",
     "test:maj": "npm run build && node scripts/test-miseajour.mjs"
   },
   "license": "UNLICENSED",

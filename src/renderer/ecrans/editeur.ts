@@ -130,9 +130,53 @@ function rendre(panneau = true) {
   rendreApercu();
   if (panneau) rendrePanneau();
   else fenetre.titrer(blocSelectionne()?.titre ?? '');
+  suivreEdition();
   $('#btn-annuler').toggleAttribute('disabled', passe.length === 0);
   $('#btn-retablir').toggleAttribute('disabled', futur.length === 0);
 }
+
+// ---------- L'aperçu suit le passage en cours d'édition ----------
+
+/** Dernier passage montré, et sa page : on ne défile que si l'un des deux change, pas à chaque lettre. */
+let suivi = { passage: '', page: '' };
+/** L'utilisateur a pris la main sur l'aperçu : on n'y touche plus jusqu'au prochain changement de passage. */
+let suiviEnPause = false;
+
+function suivreEdition() {
+  if (!ecranActif || modeApercu || !selection) return;
+  const curseur = edition?.blocId === selection ? edition.texte.passage() : null;
+  // Une image qu'on place n'est pas un texte qu'on édite : la page reste sous la souris.
+  if (!curseur && imageSelectionnee) return;
+  const passage = `${selection}/${curseur?.para ?? ''}`;
+  const blocs = document.querySelectorAll<HTMLElement>(`.planche .bloc[data-bloc-id="${selection}"]`);
+  let cible: HTMLElement | undefined = blocs[0];
+  if (curseur) {
+    // Un paragraphe coupé entre deux colonnes ou deux pages a plusieurs morceaux : celui du curseur.
+    let reste = curseur.pos;
+    for (const p of [...blocs].flatMap((b) => [...b.querySelectorAll<HTMLElement>(`[data-p="${curseur.para}"]`)])) {
+      cible = p;
+      reste -= p.textContent!.length;
+      if (reste <= 0) break;
+    }
+  }
+  if (!cible) return;
+  const page = cible.closest<HTMLElement>('.page')?.dataset.cle ?? '';
+  const change = passage !== suivi.passage;
+  if (!change && page === suivi.page) return;
+  suivi = { passage, page };
+  if (change && curseur) suiviEnPause = false;
+  if (suiviEnPause) return;
+  const zone = $('.apercu');
+  const vue = zone.getBoundingClientRect();
+  const r = cible.getBoundingClientRect();
+  // Déjà visible : la vue ne bouge pas. D'un long passage, le début suffit.
+  if (r.top >= vue.top && Math.min(r.bottom, r.top + vue.height / 2) <= vue.bottom) return;
+  zone.scrollTop += r.top - vue.top - 80;
+}
+
+document.addEventListener('selectionchange', suivreEdition);
+document.addEventListener('pointerdown', (e) => (suiviEnPause = !!(e.target as Element).closest?.('.apercu')), true);
+document.addEventListener('wheel', (e) => (suiviEnPause ||= !!(e.target as Element).closest?.('.apercu')), { capture: true, passive: true });
 
 function rendreApercu() {
   if (modeApercu) return rendreApercuImpression();
@@ -178,6 +222,9 @@ function basculerApercu(actif: boolean, blocId: string | null = null) {
   }
   rendre(true);
   $('.apercu').scrollTop = 0;
+  suivi = { passage: '', page: '' };
+  suiviEnPause = false;
+  suivreEdition();
 }
 
 function rendreApercuImpression() {
@@ -957,6 +1004,8 @@ export async function ouvrirEditeur(conteneur: HTMLElement, f: FicheLivret, bibl
   imageSelectionnee = null;
   modeApercu = false;
   fenetre.ouverte = false;
+  suivi = { passage: '', page: '' };
+  suiviEnPause = false;
   passe.length = 0;
   futur.length = 0;
   derniereFusion = null;

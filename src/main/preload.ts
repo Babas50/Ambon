@@ -21,6 +21,13 @@ contextBridge.exposeInMainWorld('ambonImport', {
   ouvrirOriginal: (fichier: File) => ipcRenderer.invoke('import:ouvrir', webUtils.getPathForFile(fichier)),
 });
 
+contextBridge.exposeInMainWorld('ambonArchives', {
+  commencer: () => ipcRenderer.invoke('archives:commencer'),
+  ajouter: (fichier: File, fiche: unknown) => ipcRenderer.invoke('archives:ajouter', webUtils.getPathForFile(fichier), fiche),
+  terminer: () => ipcRenderer.invoke('archives:terminer'),
+  ouvrir: (id: string) => ipcRenderer.invoke('archives:ouvrir', id),
+});
+
 contextBridge.exposeInMainWorld('ambonMaj', {
   version: () => ipcRenderer.invoke('maj:version'),
   verifier: (manuel: boolean) => ipcRenderer.invoke('maj:verifier', manuel),

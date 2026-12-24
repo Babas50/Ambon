@@ -3,9 +3,11 @@
 
 import { nouvelId } from '../model';
 import type { ImageBibliotheque } from '../library/images';
-import { enregistrerImageFonds, enregistrerImagesPerso, lireFichierImage, supprimerImagePerso, urlImage } from '../library/images';
-import { correspond, normaliser } from '../donnees/recherche';
-import { champ, choisirFichier, confirmer, entree, h, informer, liste, modale } from '../ui';
+import { charger } from '../donnees/depot';
+import { oublierLogo } from '../donnees/paroisse';
+import { enregistrerImageFonds, enregistrerImagesPerso, lireFichierImage, masquerImage, supprimerImagePerso, urlImage } from '../library/images';
+import { choixTous, correspond, normaliser } from '../donnees/recherche';
+import { champ, choisirFichier, confirmer, entree, h, informer, liste, modale, remplirListe } from '../ui';
 
 type Usage = ImageBibliotheque['usage'][number];
 const USAGES: [Usage, string][] = [
@@ -106,7 +108,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
   const remettre = h('button', {
     hidden: true,
     onclick: async () => {
-      for (const i of [...biblio.values()]) if (i.masquee) await enregistrerImageFonds(biblio, { ...i, masquee: undefined });
+      for (const i of [...biblio.values()]) if (i.masquee) await masquerImage(biblio, i, false);
       afficher();
     },
   });
@@ -118,8 +120,8 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     const c = new Intl.Collator('fr', { sensitivity: 'base' });
     const themes = [...new Set([...biblio.values()].flatMap((i) => i.theme))].sort(c.compare);
     const licences = [...new Set([...biblio.values()].map((i) => i.licence).filter(Boolean))].sort(c.compare);
-    choixTheme.replaceChildren(h('option', { value: '' }, 'Thème : tous'), ...themes.map((t) => h('option', { value: t, selected: t === etat.theme }, t)));
-    choixLicence.replaceChildren(h('option', { value: '' }, 'Licence : toutes'), ...licences.map((t) => h('option', { value: t, selected: t === etat.licence }, t)));
+    remplirListe(choixTheme, [choixTous('Thème'), ...themes.map((t) => [t, t] as const)], etat.theme);
+    remplirListe(choixLicence, [choixTous('Licence', true), ...licences.map((t) => [t, t] as const)], etat.licence);
   };
 
   const afficher = () => {
@@ -127,7 +129,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     const tout = [...biblio.values()].filter((i) => !i.masquee);
     const masquees = biblio.size - tout.length;
     remettre.hidden = !masquees;
-    remettre.textContent = `Remettre les images supprimées du fonds (${masquees})`;
+    remettre.textContent = `Remettre les images supprimées (${masquees})`;
     const visibles = tout
       .filter(
         (i) =>
@@ -173,10 +175,12 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
         ),
       );
     const supprimerImage = async () => {
-      const suite = i.perso ? 'Les livrets qui l’utilisent afficheront une image manquante.' : 'Les livrets qui l’utilisent la gardent, et vous pourrez la remettre.';
+      const utilisee = !i.perso || (await charger('livrets')).some((f) => f.livret.blocs.some((b) => b.images.some((x) => x.imageId === i.id)));
+      const suite = utilisee ? 'Les livrets qui l’utilisent la gardent, et vous pourrez la remettre.' : 'Aucun livret ne l’utilise : elle est effacée.';
       if (!(await confirmer('Supprimer l’image', `Supprimer « ${i.titre} » ? ${suite}`, 'Supprimer'))) return;
-      if (i.perso) await supprimerImagePerso(biblio, i.id);
-      else await enregistrerImageFonds(biblio, { ...i, masquee: true });
+      await oublierLogo(i.id);
+      if (!utilisee) await supprimerImagePerso(biblio, i.id);
+      else await masquerImage(biblio, i, true);
       courante = null;
       fiche.replaceChildren(h('p', { class: 'vide' }, 'Image supprimée.'));
       afficher();
@@ -195,8 +199,8 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     afficher();
   };
 
-  const filtre = (cle: keyof typeof etat, options: [string, string][], libelle: string) => {
-    const s = liste([['', `${libelle} : tous`], ...options], '', { 'aria-label': `Filtrer : ${libelle}` });
+  const filtre = (cle: keyof typeof etat, options: [string, string][], libelle: string, feminin = false) => {
+    const s = liste([choixTous(libelle, feminin), ...options], '', { 'aria-label': `Filtrer : ${libelle}` });
     s.addEventListener('change', () => {
       etat[cle] = s.value;
       afficher();
@@ -254,6 +258,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
             ['carree', 'Carrée'],
           ],
           'Orientation',
+          true,
         ),
         choixLicence,
         filtre(
@@ -263,6 +268,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
             ['perso', 'Mes images'],
           ],
           'Origine',
+          true,
         ),
         compte,
       ),

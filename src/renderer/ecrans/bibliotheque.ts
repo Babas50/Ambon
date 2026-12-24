@@ -2,13 +2,15 @@
 // tris, fiche modifiable enregistrée en variante ou en remplacement, import et export.
 
 import { charger, enregistrer, maintenant, supprimer } from '../donnees/depot';
-import { correspond, LIBELLES_TRI, normaliser, toutesLesEtiquettes, trier, type CleTri } from '../donnees/recherche';
+import { choixEtiquettes, choixTous, correspond, LIBELLES_TRI, normaliser, toutesLesEtiquettes, trier, type CleTri } from '../donnees/recherche';
 import type { FicheCommune, NomCollection } from '../donnees/types';
 import { nouvelId } from '../model';
-import { champ, choisirFichier, confirmer, dateLisible, entree, h, informer, liste, telecharger } from '../ui';
+import { champ, choisirFichier, confirmer, dateLisible, entree, h, informer, liste, remplirListe, telecharger } from '../ui';
 
 export interface FiltreBiblio<T> {
   libelle: string;
+  /** Accorde le choix neutre : « Année : toutes ». */
+  feminin?: boolean;
   options: readonly (readonly [string, string])[];
   test: (f: T, valeur: string) => boolean;
 }
@@ -46,7 +48,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
   const zoneListe = h('ul', { class: 'liste-fiches', role: 'listbox', 'aria-label': cfg.titre });
   const zoneFiche = h('section', { class: 'fiche', 'aria-label': 'Fiche' });
   const compte = h('span', { class: 'compte' });
-  const choixEtiquette = h('select', { 'aria-label': 'Étiquette' }) as HTMLSelectElement;
+  const choixEtiquette = h('select', { 'aria-label': 'Filtrer : Étiquette' }) as HTMLSelectElement;
 
   const recharger = async () => {
     fiches = (await charger(cfg.collection)) as unknown as T[];
@@ -55,7 +57,9 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
 
   const afficherListe = () => {
     const etiquettes = toutesLesEtiquettes(fiches);
-    choixEtiquette.replaceChildren(h('option', { value: '' }, 'Toutes les étiquettes'), ...etiquettes.map((e) => h('option', { value: e, selected: e === etat.etiquette }, e)));
+    // L'étiquette choisie peut avoir disparu avec la dernière fiche qui la portait.
+    if (!etiquettes.includes(etat.etiquette)) etat.etiquette = '';
+    remplirListe(choixEtiquette, choixEtiquettes(etiquettes), etat.etiquette);
     let visibles = fiches.filter(
       (f) =>
         correspond(etat.recherche, ...cfg.champsRecherche(f), f.etiquettes) &&
@@ -215,7 +219,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     afficherListe();
   });
   const filtres = cfg.filtres.map((flt, i) => {
-    const s = liste([['', `${flt.libelle} : tous`], ...flt.options], '', { 'aria-label': `Filtrer : ${flt.libelle}` });
+    const s = liste([choixTous(flt.libelle, flt.feminin), ...flt.options], '', { 'aria-label': `Filtrer : ${flt.libelle}` });
     s.addEventListener('change', () => {
       etat.filtres[i] = s.value;
       afficherListe();
@@ -254,7 +258,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
         h('button', { onclick: sauvegarder, title: 'Copie de cette bibliothèque seule. « Sauvegarder tout », en haut, copie toutes les bibliothèques.' }, 'Sauvegarder la bibliothèque'),
         h('button', { class: 'principal', onclick: () => void ouvrir(cfg.nouvelle(), true) }, cfg.libelleAjout),
       ),
-      h('div', { class: 'barre-filtres' }, recherche, favoris, choixEtiquette, ...filtres, tri, compte),
+      h('div', { class: 'barre-filtres' }, recherche, favoris, ...filtres, choixEtiquette, tri, compte),
       h('div', { class: 'corps-biblio' }, h('div', { class: 'colonne-liste' }, zoneListe), zoneFiche),
     ),
   );

@@ -104,6 +104,17 @@ export class EditionTexte {
     this.rendre();
   }
 
+  /** Paragraphe imprimé où se trouve le curseur (`paragraphes`, texte/riche.ts) et place dans son texte. */
+  passage(): { para: number; pos: number } | null {
+    if (!this.curseur) return null;
+    const { para, pos } = this.curseur.fin;
+    const imprime = (p: Paragraphe) => !p.retire && !!texteDe(p).trim();
+    const paras = this.paras();
+    const avant = paras.slice(0, para).filter(imprime).length;
+    // Couplet encore vide : rien n'est imprimé, on reste sur le précédent.
+    return paras[para] && imprime(paras[para]) ? { para: avant, pos } : { para: Math.max(0, avant - 1), pos: Infinity };
+  }
+
   /** À appeler une fois le texte dans la page : replace le curseur. */
   reprendre() {
     if (this.curseur) this.placerCurseur();

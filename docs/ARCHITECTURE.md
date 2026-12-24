@@ -16,7 +16,9 @@ Contreparties acceptées : installeur d'environ 100 Mo, mémoire plus élevée q
 src/main/            Processus principal Electron
   main.ts            Fenêtre, export PDF (printToPDF), export PNG 300 dpi (capture DevTools), accès à la base
   bdd.ts             Base SQLite (node:sqlite intégré à Electron) : une table par bibliothèque, sauvegarde VACUUM INTO
-  preload.ts         Pont minimal exposé à l'interface (window.ambon, ambonBdd, ambonMaj)
+  preload.ts         Pont minimal exposé à l'interface (window.ambon, ambonBdd, ambonImport, ambonArchives, ambonMaj)
+  conversion.ts      Word et LibreOffice : documents convertis en PDF (sans dépendance à Electron)
+  archives.ts        Anciens livrets : ajout dans la base, ouverture
   miseajour.ts       Mise à jour depuis les versions GitHub (electron-updater), sauvegarde avant installation
 src/renderer/        Interface et moteur de mise en page (aucune dépendance à Electron)
   model.ts           Livret, blocs, images, réglages
@@ -34,7 +36,7 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
   import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en couplets et paragraphes
-  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisses, import Word et PDF (import.ts), écran de bibliothèque générique
+  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, images, paroisse, archives, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```
@@ -64,6 +66,10 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 - Recherche : en mémoire, sans accents ni majuscules. Les bibliothèques d'une paroisse (quelques milliers de fiches) tiennent largement en mémoire. Si elles grossissent beaucoup, la base permet de passer à l'index plein texte FTS5 (`remove_diacritics`, testé).
 - Schéma 2 (23/12/2026) : au premier démarrage, `BaseAmbon.migrer` retire le statut des droits et la source des chants, des textes et des blocs de livrets, et le statut des droits des images. Avant toute modification, la base est copiée dans `sauvegardes/avant-retrait-droits-<date>.sqlite`, à côté d'elle, et la copie est comparée fiche par fiche. Copie impossible : rien n'est modifié, nouvel essai au démarrage suivant. L'emplacement de la copie est affiché une fois ; elle n'est jamais supprimée par Ambon. Une fiche importée d'une version précédente est nettoyée à l'enregistrement.
 - Schéma 3 (23/12/2026) : même conversion, qui retire en plus les auteurs et la cote des chants et des blocs de livrets. Copie d'avant : `sauvegardes/avant-conversion-<date>.sqlite`. Les auteurs et cotes déjà saisis ne sont plus que dans cette copie.
+- Archives (24/12/2026) : les fiches sont dans la table `archives`, les PDF dans `archives_pdf`, pour lister sans les charger. Voir [ARCHIVES.md](ARCHIVES.md).
+- Paroisse (24/12/2026) : une seule fiche, avec `communes` (liste de noms) et `logo`. L'ancien champ `commune` est lu et découpé sur les virgules ; s'il existe plusieurs anciennes fiches, l'écran demande laquelle garder.
+- Copie figée : chaque livret porte `paroisseNom`, `paroisseLogo` et `commune`, écrits à la création. Les livrets plus anciens les reçoivent juste avant la première modification de la paroisse, sans changer leur date de modification. L'image du logo n'est pas dupliquée : une image utilisée par un livret n'est jamais effacée, « Supprimer » la retire seulement de la liste. « Propriétés » d'un livret garde l'ancienne paroisse, sauf choix explicite de l'actuelle ; une copie de livret prend l'actuelle.
+- Filtres (24/12/2026) : chaque filtre commence par son choix neutre, « Moment : tous », « Étiquette : toutes » (`choixTous`, `recherche.ts`). Le filtre par étiquette reste visible même sans étiquette.
 - Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
 
 ## Prochaines étapes prévues

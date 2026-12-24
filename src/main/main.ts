@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { BaseAmbon } from './bdd';
+import { arreterArchives, installerArchives } from './archives';
 import { installerMiseAJour, sauvegarderAvantMiseAJour } from './miseajour';
 
 const DPI_PNG = 300;
@@ -26,6 +27,7 @@ function bdd(): BaseAmbon {
   return base;
 }
 
+installerArchives(bdd);
 installerMiseAJour({ cheminBase: () => bdd().chemin, sauvegarder: (d) => bdd().sauvegarderVers(d) });
 
 ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
@@ -165,6 +167,7 @@ app.whenReady().then(() => {
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && creerFenetre());
 });
 app.on('window-all-closed', () => {
+  arreterArchives();
   // Une mise à jour téléchargée s'installe à la fermeture : copie de la base juste avant.
   try {
     sauvegarderAvantMiseAJour();
