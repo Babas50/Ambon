@@ -26,6 +26,9 @@ await page.waitForTimeout(200);
 await page.locator('.rail [data-volet="notes"]').click();
 await page.locator('.ligne-choix', { hasText: 'Note de test' }).click();
 await page.waitForTimeout(400);
+// Titre avec courbure, relief et dégradé : il doit sortir à l'identique dans les trois exports.
+await page.evaluate(() => window.__ambon.modifier((l) => Object.assign(l.blocs.find((b) => b.type === 'titre'), { titre: 'Dimanche\nde la Pentecôte', effets: { courbure: 90, relief: true, degrade: 'bordeaux' } })));
+await page.waitForTimeout(300);
 for (const type of ['pdf-impression', 'pdf-leger', 'png']) {
   await page.evaluate(async (t) => {
     await window.__ambon.preparerImpression(t);

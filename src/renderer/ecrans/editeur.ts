@@ -65,7 +65,7 @@ const ancienEditeur = () => localStorage.getItem(CLE_EDITEUR) === 'ancien';
 let minuterieSauvegarde = 0;
 function sauver() {
   fiche.livret = livret;
-  const titre = livret.blocs.find((b) => b.type === 'titre')?.titre;
+  const titre = livret.blocs.find((b) => b.type === 'titre')?.titre.replace(/\s+/g, ' ').trim();
   if (titre && fiche.titre !== titre && fiche.titre === fiche.livret.titre) fiche.titre = titre;
   clearTimeout(minuterieSauvegarde);
   minuterieSauvegarde = window.setTimeout(() => void enregistrer('livrets', fiche), 400);
@@ -893,7 +893,7 @@ function proposerDeLaPlace() {
 }
 
 async function exporter(type: TypeSortie) {
-  const nom = (livret.blocs.find((b) => b.type === 'titre')?.titre || livret.titre).replace(/[\\/:*?"<>|[\]]/g, '').trim() || 'livret';
+  const nom = (livret.blocs.find((b) => b.type === 'titre')?.titre || livret.titre).replace(/\s+/g, ' ').replace(/[\\/:*?"<>|[\]]/g, '').trim() || 'livret';
   const retablirEcran = preparerImpression(livret, biblio, type);
   const racine = $('#impression');
   try {

@@ -5,6 +5,7 @@ import type { Bloc, ImageDansBloc, Paragraphe, PositionImage, ReglagesMiseEnPage
 import { positionPour } from '../model';
 import type { ImageBibliotheque } from '../library/images';
 import { urlImage } from '../library/images';
+import { dessinerTitre, effetsActifs } from './titre';
 import { compacter, mots, paragraphes, styleDe, texteDe, type Mot } from '../texte/riche';
 
 export const MM = 96 / 25.4;
@@ -279,8 +280,21 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     if (bloc.type === 'titre' && f.premier) {
       const h = document.createElement('h1');
       h.className = 'titre-livret';
-      h.textContent = bloc.titre;
+      // Un retour final n'est pas affiché par le navigateur : on le double.
+      h.textContent = bloc.titre.endsWith('\n') ? `${bloc.titre}\n` : bloc.titre;
       col.appendChild(h);
+      const effets = effetsActifs(bloc.effets);
+      const dessin = effets && dessinerTitre(bloc.titre, effets, (2 * reglages.taillePolice * 96) / 72, CONTENU.largeur);
+      if (dessin === 'trop-long') h.dataset.effetImpossible = '1';
+      else if (dessin) {
+        // Le texte reste dans la page, caché : il reparaît quand on écrit le titre.
+        h.classList.add('avec-effet');
+        const orne = document.createElement('div');
+        orne.className = 'titre-orne';
+        orne.contentEditable = 'false';
+        orne.appendChild(dessin);
+        col.appendChild(orne);
+      }
       if (bloc.sousTitre) {
         const s = document.createElement('div');
         s.className = 'sous-titre';

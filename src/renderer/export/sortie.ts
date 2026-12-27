@@ -85,6 +85,9 @@ export function preparerImpression(livret: Livret, biblio: Map<string, ImageBibl
     for (const cle of ordreLecture(livret)) {
       const p = pages.get(cle)!;
       if (type === 'pdf-leger') alleger(p);
+      // Le PNG recharge chaque page dans un document à part : elle doit emporter les dégradés de son titre.
+      const degrades = type === 'png' && p.querySelector('.titre-orne') && document.querySelector('body > .degrades');
+      if (degrades) p.prepend(degrades.cloneNode(true));
       racine.appendChild(p);
     }
   }

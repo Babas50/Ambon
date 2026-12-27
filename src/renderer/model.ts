@@ -82,6 +82,16 @@ export interface Paragraphe {
   retire?: boolean;
 }
 
+export type Degrade = 'bordeaux' | 'bleu' | 'gris';
+
+/** Effets du titre du livret, tous désactivés par défaut (décision du 27/12/2026 : exception aux deux couleurs). */
+export interface EffetsTitre {
+  /** Angle de l'arc en degrés, de 0 (droit) à 180. */
+  courbure?: number;
+  relief?: boolean;
+  degrade?: Degrade;
+}
+
 export type TypeBloc = 'titre' | 'texte' | 'chant' | 'image';
 
 export interface Bloc {
@@ -90,6 +100,8 @@ export interface Bloc {
   titre: string;
   /** Sous-titre (bloc titre : paroisse, date). */
   sousTitre?: string;
+  /** Bloc titre seulement. */
+  effets?: EffetsTitre;
   /** Texte brut : paragraphes séparés par une ligne vide, retours à la ligne conservés. */
   texte: string;
   /** Texte mis en forme, propre à ce livret. Ignoré s'il ne correspond plus à `texte` (voir texte/riche.ts). */

@@ -75,7 +75,38 @@ export class EditionPage extends EditionTexte {
         e.preventDefault();
         this.toutChoisir();
       }
+      // Maj+Entrée : deuxième ligne du titre du livret. Entrée seule passe toujours au sous-titre.
+      if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.champ?.cle === 'titre' && this.liens.bloc().type === 'titre') {
+        e.preventDefault();
+        this.lireSelection();
+        this.ecrireChamp('\n', true);
+      }
     });
+    // Un titre avec effets s'écrit à plat ; son dessin revient dès que le curseur le quitte.
+    planche.addEventListener('focusin', () => this.orner(true));
+    planche.addEventListener('focusout', () => this.orner(false));
+    planche.addEventListener('pointerdown', (e) => {
+      const orne = (e.target as Element).closest('.titre-orne');
+      const id = orne?.closest<HTMLElement>('.bloc')?.dataset.blocId;
+      if (!id) return;
+      e.preventDefault();
+      if (id !== this.liens.blocId()) {
+        this.quitter();
+        this.liens.entrerDans(id);
+      }
+      this.curseur = null;
+      const fin = this.valeur('titre').length;
+      this.champ = { cle: 'titre', debut: fin, fin };
+      this.fantomes();
+      this.placerCurseur();
+      this.majBarre();
+    });
+  }
+
+  /** Montre à plat le titre où l'on écrit, et lui seul. */
+  private orner(actif = document.activeElement === this.planche) {
+    const ici = actif && this.champ?.cle === 'titre' ? this.sections()[0] : undefined;
+    this.planche.querySelectorAll('.titre-livret.avec-effet').forEach((t) => t.classList.toggle('en-saisie', !!ici && ici.contains(t)));
   }
 
   get enComposition() {
@@ -99,6 +130,7 @@ export class EditionPage extends EditionTexte {
     }
     this.curseur = this.champ = this.posee = null;
     this.retirerVides();
+    this.orner();
   }
 
   /** Place le curseur au début du bloc sélectionné : son texte, ou le titre du livret. */
@@ -247,6 +279,7 @@ export class EditionPage extends EditionTexte {
     if (!lu) return;
     this.champ = lu.champ;
     this.curseur = lu.curseur;
+    this.orner();
     const a = this.enAttente?.place;
     if (a && (!lu.curseur || !estVide(lu.curseur) || lu.curseur.debut.para !== a.para || lu.curseur.debut.pos !== a.pos)) this.enAttente = null;
     this.majMarge();
@@ -281,11 +314,12 @@ export class EditionPage extends EditionTexte {
       const el = this.fragment(p);
       return this.borne(el, p.pos - Number(el?.dataset.debut ?? 0));
     };
+    this.planche.focus({ preventScroll: true });
+    this.orner(true);
     const { champ, curseur } = this;
     const bornes = champ ? [champ.debut, champ.fin].map((pos) => this.borne(this.elementChamp(champ.cle), pos)) : curseur ? [place(curseur.debut), place(curseur.fin)] : [];
     const [debut, fin] = bornes;
     if (!debut || !fin) return;
-    this.planche.focus({ preventScroll: true });
     const s = getSelection()!;
     s.setBaseAndExtent(...debut, ...fin);
     this.posee = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset];
@@ -502,10 +536,10 @@ export class EditionPage extends EditionTexte {
     return this.champ ? this.valeur(this.champ.cle).slice(this.champ.debut, this.champ.fin) : super.texteChoisi();
   }
 
-  /** Un titre tient sur une seule ligne de saisie : les retours collés deviennent des espaces. */
-  private ecrireChamp(texte: string) {
+  /** Les retours collés dans un titre deviennent des espaces ; seul Maj+Entrée en ajoute un (`retour`). */
+  private ecrireChamp(texte: string, retour = false) {
     const { cle, debut, fin } = this.champ!;
-    const t = texte.replace(/\s*\n\s*/g, ' ');
+    const t = retour ? texte : texte.replace(/\s*\n\s*/g, ' ');
     if (!t && debut === fin) return;
     this.liens.modifier((b) => {
       const v = b[cle] ?? '';
