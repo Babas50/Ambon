@@ -56,7 +56,7 @@ export interface Hote {
 }
 
 type Volet = 'plan' | 'chants' | 'textes' | 'notes' | 'images';
-type Zoom = 'page' | number;
+type Zoom = 'page' | 'largeur' | number;
 
 const VOLETS: [Volet, string][] = [
   ['plan', 'Plan'],
@@ -67,6 +67,9 @@ const VOLETS: [Volet, string][] = [
 ];
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 const MM = 96 / 25.4;
+/** Marges du plateau et espace entre deux pages, en pixels. */
+const MARGE_ZONE = 48;
+const ESPACE_PAGES = 22;
 
 /** Largeur gagnée quand la poignée avance vers la droite : une image calée à droite grandit vers la gauche, une image centrée des deux côtés. */
 function sensPoignee(b: Bloc, img: ImageDansBloc): number {
@@ -95,9 +98,10 @@ export class EcranPage {
   private readonly etat = h('span', { class: 'etat-pages', 'aria-live': 'polite' });
   private readonly jauges = h('div', { class: 'jauges', role: 'group', 'aria-label': 'Remplissage des pages' });
   private readonly choixZoom = h('select', { 'aria-label': 'Zoom' }) as HTMLSelectElement;
+  private readonly zoomReel = h('span', { class: 'zoom-reel' });
   private readonly ajouter: HTMLElement;
   private readonly marques = h('div', { class: 'marques-page', 'aria-hidden': 'true' });
-  private largeurBarre = 0;
+  private readonly nomRangee = h('span', { class: 'nom-rangee' }, 'Bloc');
   private readonly trait = h('div', { class: 'trait-insertion' });
   private readonly poignee = h('div', { class: 'poignee-image', title: 'Glisser pour changer la largeur' });
 
@@ -127,7 +131,10 @@ export class EcranPage {
     this.ajouter = sansPerdreLaSelection(h('button', { class: 'ajouter-ici principal', title: 'Insérer un chant ou un texte après ce bloc', 'aria-label': 'Insérer après ce bloc', onclick: () => this.ouvrirVolet('chants') }, '+'));
     this.calque = h('div', { class: 'calque' }, this.marques, this.trait, this.edition.outilsCouplet, this.ajouter, this.poignee);
     this.installerPoignee();
-    this.barre.append(this.edition.barre, this.droite);
+    this.barre.append(
+      h('div', { class: 'rangee' }, h('span', { class: 'nom-rangee' }, 'Texte'), this.edition.barre),
+      h('div', { class: 'rangee' }, this.nomRangee, this.droite),
+    );
     this.plan = h('div', { class: 'volet-plan' }, ...plan, h('p', { class: 'vide' }, 'Glissez un bloc pour changer l’ordre. Un clic y mène.'));
     this.voletImages = h('div', { class: 'volet-images' }, ...images);
     this.volet = h(
@@ -139,13 +146,14 @@ export class EcranPage {
       this.voletImages,
     );
     for (const [v, t] of VOLETS) this.rail.append(h('button', { 'data-volet': v, onclick: () => this.ouvrirVolet(volet === v ? null : v) }, icone(ICONES[v]), t));
-    this.choixZoom.append(h('option', { value: 'page' }, 'Page entière'), ...ZOOMS.map((z) => h('option', { value: String(z) }, z === 1 ? '100 % (taille réelle)' : `${z * 100} %`)));
+    this.choixZoom.append(h('option', { value: 'page' }, 'Page entière'), h('option', { value: 'largeur' }, 'Largeur de l’écran'), ...ZOOMS.map((z) => h('option', { value: String(z) }, z === 1 ? '100 % (taille réelle)' : `${z * 100} %`)));
     this.choixZoom.value = String(zoom);
     this.choixZoom.addEventListener('change', () => {
-      zoom = this.choixZoom.value === 'page' ? 'page' : Number(this.choixZoom.value);
+      const v = this.choixZoom.value;
+      zoom = v === 'page' || v === 'largeur' ? v : Number(v);
       this.appliquerZoom();
     });
-    this.pied = h('footer', { class: 'pied-editeur' }, this.chemin, this.edition.pied, h('span', { class: 'espace' }), this.etat, this.jauges, this.choixZoom);
+    this.pied = h('footer', { class: 'pied-editeur' }, this.chemin, this.edition.pied, h('span', { class: 'espace' }), this.etat, this.jauges, this.zoomReel, this.choixZoom);
   }
 
   /** Pages et outils posés dessus. */
@@ -156,7 +164,7 @@ export class EcranPage {
   /** À appeler une fois l'écran dans le document. */
   demarrer() {
     this.ouvrirVolet(volet);
-    new ResizeObserver(() => (zoom === 'page' ? this.appliquerZoom() : this.placerCalque())).observe(this.zone);
+    new ResizeObserver(() => this.appliquerZoom(false, true)).observe(this.zone);
   }
 
   private get zone(): HTMLElement {
@@ -196,29 +204,24 @@ export class EcranPage {
     const { hote } = this;
     const b = hote.livret().blocs.find((x) => x.id === hote.selection());
     const img = b?.images.find((i) => i.id === hote.image());
-    this.edition.barre.hidden = !!img;
+    this.edition.barre.inert = !!img;
+    this.nomRangee.textContent = img ? 'Image' : 'Bloc';
     this.barre.classList.toggle('sur-image', !!img);
     this.droite.inert = !b;
     if (b && img) this.rendreBarreImage(b, img);
-    // Sans sélection, les réglages d'un bloc ordinaire sont montrés, éteints : la barre garde sa hauteur au premier clic.
+    // Sans sélection, les réglages d'un bloc ordinaire sont montrés, éteints.
     else this.rendreBarreBloc(b ?? hote.livret().blocs.find((x) => x.type !== 'titre') ?? hote.livret().blocs[0]);
-    this.stabiliserBarre();
-  }
-
-  /** La barre ne rétrécit pas quand la sélection change : la page ne doit pas bouger sous la souris. */
-  private stabiliserBarre() {
-    if (this.largeurBarre !== this.barre.clientWidth) this.barre.style.minHeight = '';
-    this.largeurBarre = this.barre.clientWidth;
-    this.barre.style.minHeight = `${this.barre.offsetHeight}px`;
   }
 
   private rendreBarreBloc(b: Bloc | undefined) {
     const { hote } = this;
     if (!b) return this.droite.replaceChildren();
     const index = hote.livret().blocs.indexOf(b);
+    const titre = b.type === 'titre';
     const maj = (fn: (x: Bloc) => void) => hote.modifier((l) => fn(l.blocs[index]));
-    const bouton = (contenu: Node | string, titre: string, action: () => void, attrs: Record<string, unknown> = {}) =>
-      sansPerdreLaSelection(h('button', { title: titre, 'aria-label': titre, onclick: action, ...attrs }, contenu));
+    const bouton = (contenu: Node | string, aide: string, action: () => void, attrs: Record<string, unknown> = {}) =>
+      sansPerdreLaSelection(h('button', { title: aide, 'aria-label': aide, onclick: action, ...attrs }, contenu));
+    const groupe = (libelle: string, ...e: HTMLElement[]) => h('div', { class: 'groupe-bloc', role: 'group', 'aria-label': libelle }, ...e);
     const deplacer = (vers: number) => hote.modifier((l) => l.blocs.splice(vers, 0, ...l.blocs.splice(index, 1)));
     const colonnes = (n: 1 | 2) =>
       bouton(
@@ -229,87 +232,68 @@ export class EcranPage {
             x.colonnes = n;
             x.images.forEach((i) => (i.position = positionPour(x, i.position)));
           }),
-        { 'aria-pressed': String(b.colonnes === n) },
+        { 'aria-pressed': String(!titre && b.colonnes === n), disabled: titre },
       );
+    const logo = b.images.some((i) => hote.biblio().get(i.imageId)?.usage.includes('logo'));
+    // Toujours les mêmes boutons, à la même place. Un réglage sans objet pour ce bloc est éteint, jamais retiré.
     this.droite.replaceChildren(
-      h('span', { class: 'libelle' }, 'Bloc'),
-      ...(b.type === 'titre'
-        ? []
-        : [
-            colonnes(1),
-            colonnes(2),
-            bouton('Page suivante', 'Ce bloc commence toujours en haut d’une page', () => maj((x) => (x.pageSuivante = !x.pageSuivante || undefined)), { 'aria-pressed': String(!!b.pageSuivante) }),
-          ]),
-      // Un filigrane est derrière le texte : c'est ici qu'on l'atteint.
-      ...b.images.map((i) => {
-        const info = hote.biblio().get(i.imageId);
-        const nom = info?.titre ?? 'Image introuvable';
-        return bouton(info ? h('img', { src: urlImage(info), alt: '' }) : '?', `Régler l’image : ${nom}`, () => this.choisir(b.id, i.id), { class: 'image-du-bloc' });
-      }),
-      bouton('↑', 'Monter le bloc', () => deplacer(index - 1), { disabled: index === 0 }),
-      bouton('↓', 'Descendre le bloc', () => deplacer(index + 1), { disabled: index === hote.livret().blocs.length - 1 }),
-      bouton(icone(ICONES.dupliquer), 'Dupliquer le bloc', () => hote.dupliquer(index)),
-      bouton(
-        icone(ICONES.supprimer),
-        'Supprimer le bloc',
-        () => {
-          this.edition.quitter();
-          hote.selectionner(null);
-          hote.modifier((l) => l.blocs.splice(index, 1));
-        },
-        { class: 'danger' },
+      groupe(
+        'Mise en page',
+        colonnes(1),
+        colonnes(2),
+        bouton('Page suivante', 'Ce bloc commence toujours en haut d’une page', () => maj((x) => (x.pageSuivante = !x.pageSuivante || undefined)), { 'aria-pressed': String(!!b.pageSuivante), disabled: titre }),
       ),
-      this.menuPlus(b, maj),
-    );
-  }
-
-  /** Réglages rares du bloc. */
-  private menuPlus(b: Bloc, maj: (fn: (x: Bloc) => void) => void): HTMLElement {
-    const menu = h('details', { class: 'menu-plus' });
-    const contenu = h('div', { class: 'contenu-menu' });
-    const entree = (texte: string, action: () => void, titre = '', inactif = false) =>
-      h(
-        'button',
-        {
-          title: titre,
-          disabled: inactif,
-          onclick: () => {
-            menu.open = false;
-            action();
+      groupe(
+        'Ordre et copie',
+        bouton('↑', 'Monter le bloc', () => deplacer(index - 1), { disabled: index === 0 }),
+        bouton('↓', 'Descendre le bloc', () => deplacer(index + 1), { disabled: index === hote.livret().blocs.length - 1 }),
+        bouton(icone(ICONES.dupliquer), 'Dupliquer le bloc', () => hote.dupliquer(index)),
+        bouton(
+          icone(ICONES.supprimer),
+          'Supprimer le bloc',
+          () => {
+            this.edition.quitter();
+            hote.selectionner(null);
+            hote.modifier((l) => l.blocs.splice(index, 1));
           },
-        },
-        texte,
-      );
-    menu.append(sansPerdreLaSelection(h('summary', { title: 'Autres réglages du bloc' }, 'Plus')), contenu);
-    // Rempli à l'ouverture : le texte et le titre ont pu changer depuis.
-    menu.addEventListener('toggle', () => {
-      if (!menu.open) return;
-      const x = this.hote.livret().blocs.find((y) => y.id === b.id)!;
-      if (x.type === 'titre') {
-        const logo = x.images.some((i) => this.hote.biblio().get(i.imageId)?.usage.includes('logo'));
-        contenu.replaceChildren(
-          entree(x.sousTitre ? 'Modifier le sous-titre' : 'Ajouter un sous-titre', () => this.edition.entrerChamp('sousTitre')),
-          entree(logo ? 'Changer le logo de la paroisse' : 'Ajouter le logo de la paroisse', () => this.hote.changerLogo(x.id)),
-        );
-        return;
-      }
-      const libre = h('input', { type: 'checkbox', checked: !!x.ordreLibre }) as HTMLInputElement;
-      libre.addEventListener('change', () => maj((y) => (y.ordreLibre = libre.checked || undefined)));
-      contenu.replaceChildren(
-        entree(x.titre.trim() ? 'Modifier le titre du bloc' : 'Ajouter un titre au bloc', () => this.edition.entrerChamp('titre')),
-        entree(
+          { class: 'danger' },
+        ),
+      ),
+      groupe(
+        'Autres réglages',
+        bouton(titre ? 'Sous-titre' : 'Titre du bloc', titre ? 'Écrire ou modifier le sous-titre' : 'Écrire ou modifier le titre du bloc', () => this.edition.entrerChamp(titre ? 'sousTitre' : 'titre'), { class: 'bouton-titre', 'aria-label': titre ? 'Sous-titre' : 'Titre du bloc' }),
+        bouton(
           'Rétablir l’original',
+          'Revenir au texte d’avant vos modifications dans ce livret',
           () => {
             this.edition.quitter();
             maj(retablirOriginal);
           },
-          'Revenir au texte d’avant vos modifications dans ce livret',
-          !x.original,
+          { disabled: titre || !b.original, 'aria-label': 'Rétablir l’original', class: 'bouton-original' },
         ),
-        h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
-      );
-    });
-    return menu;
+        bouton('Logo', logo ? 'Changer le logo de la paroisse' : 'Ajouter le logo de la paroisse (bloc de titre)', () => hote.changerLogo(b.id), { disabled: !titre }),
+      ),
+      // Les vignettes varient d'un bloc à l'autre : elles sont en bout de rangée. C'est ici qu'on atteint un filigrane.
+      ...(b.images.length
+        ? [
+            groupe(
+              'Images du bloc',
+              ...b.images.map((i) => {
+                const info = hote.biblio().get(i.imageId);
+                const nom = info?.titre ?? 'Image introuvable';
+                return bouton(info ? h('img', { src: urlImage(info), alt: '' }) : '?', `Régler l’image : ${nom}`, () => this.choisir(b.id, i.id), { class: 'image-du-bloc' });
+              }),
+            ),
+          ]
+        : []),
+    );
+  }
+
+  /** La frappe ne refait pas la barre : « Rétablir l'original » s'allume dès la première modification. */
+  private majOriginal() {
+    const b = this.hote.livret().blocs.find((x) => x.id === this.hote.selection());
+    const bouton = this.droite.querySelector<HTMLButtonElement>('.bouton-original');
+    if (b && bouton) bouton.disabled = b.type === 'titre' || !b.original;
   }
 
   private rendreBarreImage(b: Bloc, img: ImageDansBloc) {
@@ -356,7 +340,6 @@ export class EcranPage {
     const vue = this.zone.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     if (r.top < vue.top || Math.min(r.bottom, r.top + vue.height / 2) > vue.bottom) this.zone.scrollTop += r.top - vue.top - 40;
-    if (r.left < vue.left || r.right > vue.right) this.zone.scrollLeft += r.left - vue.left - 70;
   }
 
   private marquerSelection() {
@@ -368,10 +351,14 @@ export class EcranPage {
 
   // ---------- Pages ----------
 
-  /** Une page est affichée à la taille choisie ; la mesure, elle, se fait toujours à la taille réelle. */
+  /**
+   * Une page est affichée à la taille choisie, sans jamais dépasser la largeur visible : on ne défile que de haut en bas.
+   * La mesure, elle, se fait toujours à la taille réelle.
+   */
   private echelle(): number {
-    if (zoom !== 'page') return zoom;
-    return Math.max(0.3, (this.zone.clientHeight - 48) / (PAGE.hauteurMm * MM));
+    const max = (this.zone.clientWidth - MARGE_ZONE) / (PAGE.largeurMm * MM);
+    const voulue = zoom === 'page' ? (this.zone.clientHeight - 56) / (PAGE.hauteurMm * MM) : zoom === 'largeur' ? max : zoom;
+    return Math.max(0.3, Math.min(voulue, max));
   }
 
   afficherPages(pages: Map<string, HTMLElement>) {
@@ -390,19 +377,29 @@ export class EcranPage {
     this.marquerSelection();
     this.edition.habillerPages();
     if (ecrit) this.edition.reprendre();
+    this.majOriginal();
     this.rendrePied();
     this.placerCalque();
     this.placerMarques();
   }
 
-  private appliquerZoom(replacer = true) {
+  private appliquerZoom(replacer = true, outils = false) {
     const z = this.echelle();
+    // Deux pages de front si elles tiennent, sinon une seule : la suite est toujours dessous.
+    const deux = 2 * PAGE.largeurMm * MM * z + ESPACE_PAGES <= this.zone.clientWidth - MARGE_ZONE;
+    this.planche.style.gridTemplateColumns = `repeat(${deux ? 2 : 1}, max-content)`;
+    const reduit = typeof zoom === 'number' && z < zoom - 0.005;
+    this.zoomReel.textContent = reduit ? `Affiché à ${Math.round(z * 100)} % : largeur de l’écran` : '';
     for (const e of this.planche.querySelectorAll<HTMLElement>('.echelle')) {
       e.style.width = `${PAGE.largeurMm * z}mm`;
       e.style.height = `${PAGE.hauteurMm * z}mm`;
       const page = e.firstElementChild as HTMLElement;
       page.style.transform = z === 1 ? '' : `scale(${z})`;
       page.style.transformOrigin = '0 0';
+    }
+    if (outils) {
+      this.placerCalque();
+      this.placerMarques();
     }
     if (!replacer) return;
     const r = this.edition.cadreCurseur();
@@ -443,7 +440,7 @@ export class EcranPage {
   private allerPage(cle: string) {
     const cadre = this.planche.querySelector<HTMLElement>(`[data-page="${cle}"]`)!;
     const vue = this.zone.getBoundingClientRect();
-    this.zone.scrollTo({ left: this.zone.scrollLeft + cadre.getBoundingClientRect().left - vue.left - 28, top: 0, behavior: 'smooth' });
+    this.zone.scrollTo({ top: this.zone.scrollTop + cadre.getBoundingClientRect().top - vue.top - 16, behavior: 'smooth' });
   }
 
   // ---------- Outils posés sur la page ----------
@@ -529,7 +526,7 @@ export class EcranPage {
 
   private pageA(r: DOMRect): DOMRect {
     const pages = [...this.planche.querySelectorAll('.echelle')].map((e) => e.getBoundingClientRect());
-    return pages.find((p) => r.left >= p.left - 1 && r.left < p.right) ?? pages[0];
+    return pages.find((p) => r.left >= p.left - 1 && r.left < p.right && r.top >= p.top - 1 && r.top < p.bottom) ?? pages[0];
   }
 
   /** Coin de l'image sélectionnée : change sa largeur. */

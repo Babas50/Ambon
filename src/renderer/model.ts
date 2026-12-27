@@ -100,8 +100,6 @@ export interface Bloc {
   images: ImageDansBloc[];
   /** Fiche de bibliothèque d'où vient le contenu (historique d'utilisation des chants). */
   origine?: { collection: 'chants' | 'textes' | 'notes'; id: string };
-  /** Bloc dont la place dans le livret peut changer : seuls ces blocs sont proposés à l'échange (choix E). */
-  ordreLibre?: boolean;
   /** Le bloc commence en haut d'une page : ce qui précède laisse sa page finir en blanc. */
   pageSuivante?: boolean;
 }
