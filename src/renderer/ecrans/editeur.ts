@@ -16,7 +16,8 @@ import { enregistrer, maintenant } from '../donnees/depot';
 import { choisirDansBibliotheque } from './choix';
 import { noterUtilisations } from './chants';
 import { importerImagePerso } from './images';
-import { EditionTexte } from './edition-texte';
+import { EcranPage, type OptionsModifier } from './ecran-page';
+import { EditionTexte, sansPerdreLaSelection } from './edition-texte';
 import { FenetreTexte } from './fenetre-texte';
 import { paragraphes } from '../texte/riche';
 
@@ -51,6 +52,14 @@ let modeApercu = false;
 let vueApercu: VueApercu = 'livret';
 let zoomApercu: ZoomApercu = 'ajuster';
 
+/**
+ * Écriture sur la page (docs/EDITEUR.md). Null : ancien éditeur, avec panneau de droite et fenêtre flottante, gardé en
+ * secours pendant une version. À retirer ensuite : `rendrePanneau`, `suivreEdition`, `fenetre-texte.ts` et ce choix.
+ */
+let ecranPage: EcranPage | null = null;
+const CLE_EDITEUR = 'ambon.editeur';
+const ancienEditeur = () => localStorage.getItem(CLE_EDITEUR) === 'ancien';
+
 // ---------- État, historique, sauvegarde ----------
 
 let minuterieSauvegarde = 0;
@@ -62,7 +71,7 @@ function sauver() {
   minuterieSauvegarde = window.setTimeout(() => void enregistrer('livrets', fiche), 400);
 }
 
-function modifier(fn: (l: Livret) => void, opts: { fusion?: string; panneau?: boolean } = {}) {
+function modifier(fn: (l: Livret) => void, opts: OptionsModifier = {}) {
   const avant = JSON.stringify(livret);
   const maintenant = Date.now();
   const fusionner = opts.fusion && derniereFusion && derniereFusion.cle === opts.fusion && maintenant - derniereFusion.t < 1500;
@@ -74,7 +83,8 @@ function modifier(fn: (l: Livret) => void, opts: { fusion?: string; panneau?: bo
   futur.length = 0;
   fn(livret);
   sauver();
-  planifierRendu(opts.panneau ?? true);
+  if (opts.rendu === 'maintenant') rendre(opts.panneau ?? true);
+  else if (!opts.rendu) planifierRendu(opts.panneau ?? true);
 }
 
 function annuler() {
@@ -119,6 +129,7 @@ function planifierRendu(panneau: boolean) {
   panneauARefaire ||= panneau;
   clearTimeout(minuterie);
   minuterie = window.setTimeout(() => {
+    if (ecranPage?.edition.enComposition) return planifierRendu(false);
     rendre(panneauARefaire);
     panneauARefaire = false;
   }, 60);
@@ -126,11 +137,15 @@ function planifierRendu(panneau: boolean) {
 
 function rendre(panneau = true) {
   if (selection && !blocSelectionne()) selection = null;
-  rendreListeBlocs();
   rendreApercu();
-  if (panneau) rendrePanneau();
-  else fenetre.titrer(blocSelectionne()?.titre ?? '');
-  suivreEdition();
+  rendreListeBlocs();
+  if (ecranPage) {
+    if (panneau) ecranPage.rendreBarre();
+  } else {
+    if (panneau) rendrePanneau();
+    else fenetre.titrer(blocSelectionne()?.titre ?? '');
+    suivreEdition();
+  }
   $('#btn-annuler').toggleAttribute('disabled', passe.length === 0);
   $('#btn-retablir').toggleAttribute('disabled', futur.length === 0);
 }
@@ -143,7 +158,7 @@ let suivi = { passage: '', page: '' };
 let suiviEnPause = false;
 
 function suivreEdition() {
-  if (!ecranActif || modeApercu || !selection) return;
+  if (!ecranActif || ecranPage || modeApercu || !selection) return;
   const curseur = edition?.blocId === selection ? edition.texte.passage() : null;
   // Une image qu'on place n'est pas un texte qu'on édite : la page reste sous la souris.
   if (!curseur && imageSelectionnee) return;
@@ -182,6 +197,10 @@ function rendreApercu() {
   if (modeApercu) return rendreApercuImpression();
   resultat = paginer(livret, biblio, livret.reglages);
   const pages = construireToutesLesPages(resultat, livret, biblio);
+  if (ecranPage) {
+    ecranPage.afficherPages(pages);
+    return rendreBandeau();
+  }
   const planche = $('.planche');
   planche.replaceChildren();
   resultat.pages.forEach((p) => {
@@ -219,6 +238,7 @@ function basculerApercu(actif: boolean, blocId: string | null = null) {
   if (!actif) {
     $('.apercu-impression').replaceChildren();
     if (blocId) selection = blocId;
+    if (ecranPage) return ecranPage.choisir(selection, null, !!blocId);
   }
   rendre(true);
   $('.apercu').scrollTop = 0;
@@ -279,16 +299,19 @@ function rendreBandeau() {
   const r = resultat!;
   const b = $('.bandeau');
   b.replaceChildren();
+  // Sur la page, le pied d'écran dit déjà si le livret tient : le bandeau ne montre que ce qui demande une décision.
+  const surPage = !!ecranPage && !modeApercu;
   const remplis = r.pages
     .filter((p) => !p.cle.startsWith('x'))
     .map((p) => `${libellePage(p.cle).toLowerCase()} à ${Math.round(remplissage(p) * 100)} %`)
     .join(', ');
-  if (r.tient) b.append(h('span', { class: 'ok' }, `Remplissage : ${remplis}. Aucun débordement.`));
+  if (surPage) b.replaceChildren();
+  else if (r.tient) b.append(h('span', { class: 'ok' }, `Remplissage : ${remplis}. Aucun débordement.`));
   else {
     const raison = r.pages.some((p) => p.tropPlein) ? 'Un paragraphe est plus haut qu’une page.' : `Le contenu dépasse de ${r.pagesEnTrop} page${r.pagesEnTrop > 1 ? 's' : ''}.`;
     b.append(h('span', { class: 'alerte', role: 'alert' }, `Débordement : ${raison} Aucun texte n’est coupé.`), h('button', { class: 'principal', onclick: lancerMiseEnPageAuto }, 'Mise en page automatique'));
   }
-  if (!r.tient || videImportant(r)) b.append(h('button', { onclick: proposerDeLaPlace }, 'Chercher de la place'));
+  if (!surPage && (!r.tient || videImportant(r))) b.append(h('button', { onclick: proposerDeLaPlace }, 'Chercher de la place'));
   // Une feuille (ou l'encart) devenue inutile : proposer de la retirer, jamais automatiquement.
   if (r.tient && livret.encart && r.pagesOccupees <= livret.pages)
     b.append(h('span', { class: 'info' }, 'Le contenu tient sans l’encart.'), h('button', { onclick: () => modifier((l) => (l.encart = false)) }, 'Retirer l’encart'));
@@ -308,7 +331,7 @@ function rendreBandeau() {
   }
   const g = livret.reglages;
   const modifie = g.espacement !== 1 || g.echelleImages !== 1 || g.taillePolice !== REGLAGES_PAR_DEFAUT.taillePolice;
-  b.append(
+  if (!surPage || modifie) b.append(
     h(
       'span',
       { class: 'info' },
@@ -318,6 +341,7 @@ function rendreBandeau() {
   if (modifie) b.append(h('button', { onclick: () => modifier((l) => (l.reglages = { ...REGLAGES_PAR_DEFAUT })) }, 'Rétablir les réglages'));
   const petites = imagesTropPetites(r, biblio, livret);
   if (petites.length) b.append(h('span', { class: 'alerte' }, `Image trop petite pour l’impression : ${petites.join(', ')}.`));
+  b.hidden = surPage && !b.childElementCount;
 }
 
 const LIBELLE_TYPE: Record<TypeBloc, string> = { titre: 'Titre', texte: 'Texte', chant: 'Chant' };
@@ -330,6 +354,12 @@ function resumeBloc(b: Bloc) {
   return morceaux.join(', ');
 }
 
+/** « p. 2 » : page où commence le bloc. */
+function pageDuBloc(id: string): string {
+  const cle = resultat?.pages.find((p) => p.fragments.some((f) => f.bloc.id === id))?.cle ?? '';
+  return cle.startsWith('x') ? 'en trop' : cle.startsWith('e') ? `enc. ${cle.slice(1)}` : cle && `p. ${cle.slice(1)}`;
+}
+
 let blocGlisse: string | null = null;
 function rendreListeBlocs() {
   const ul = $('.liste-blocs');
@@ -339,6 +369,7 @@ function rendreListeBlocs() {
       'li',
       {
         draggable: 'true',
+        'data-bloc-id': b.id,
         'aria-selected': String(b.id === selection),
         ondragstart: (e: DragEvent) => {
           blocGlisse = b.id;
@@ -363,7 +394,8 @@ function rendreListeBlocs() {
         },
       },
       h('span', { class: 'poignee', title: 'Glisser pour déplacer', 'aria-hidden': 'true' }, '⋮⋮'),
-      h('button', { class: 'nom', onclick: () => choisirBloc(b.id) }, `${i + 1}. ${b.titre || '(sans titre)'}`, h('small', {}, resumeBloc(b))),
+      h('button', { class: 'nom', onclick: () => choisirBloc(b.id) }, ecranPage ? b.titre || '(sans titre)' : `${i + 1}. ${b.titre || '(sans titre)'}`, h('small', {}, resumeBloc(b))),
+      ecranPage ? h('span', { class: 'page-bloc' }, pageDuBloc(b.id)) : null,
     );
     ul.appendChild(li);
   });
@@ -401,8 +433,8 @@ function curseur(libelle: string, valeur: number, min: number, max: number, surC
   return h('div', { class: 'curseur' }, h('span', {}, libelle), input, sortie);
 }
 
-function carteImage(b: Bloc, img: ImageDansBloc) {
-  const info = biblio.get(img.imageId);
+/** Placement, largeur et opacité d'une image : dans la barre de la page, ou dans le panneau de l'ancien éditeur. */
+function reglagesImage(b: Bloc, img: ImageDansBloc) {
   const select = h('select', { 'aria-label': 'Placement' }) as HTMLSelectElement;
   (Object.keys(LIBELLES_POSITION) as PositionImage[]).forEach((p) => {
     if (positionPour(b, p) !== p) return;
@@ -411,6 +443,35 @@ function carteImage(b: Bloc, img: ImageDansBloc) {
     select.appendChild(h('option', { value: p, selected: p === positionPour(b, img.position) }, LIBELLES_POSITION[p] + (p.startsWith('centre') ? '' : enPlus)));
   });
   select.addEventListener('change', () => deplacerImage(b.id, img.id, b.id, select.value as PositionImage));
+  return {
+    placement: select as HTMLElement,
+    largeur: curseur('Largeur', img.largeur, 8, 100, (v) =>
+      modifier(
+        (l) => {
+          trouverImage(l, b.id, img.id)!.largeur = v;
+        },
+        { fusion: `largeur-${img.id}`, panneau: false },
+      ),
+    ),
+    opacite: curseur('Opacité', Math.round(img.opacite * 100), 5, 100, (v) =>
+      modifier(
+        (l) => {
+          trouverImage(l, b.id, img.id)!.opacite = v / 100;
+        },
+        { fusion: `opacite-${img.id}`, panneau: false },
+      ),
+    ),
+    retirer: () =>
+      modifier((l) => {
+        const x = l.blocs.find((y) => y.id === b.id)!;
+        x.images = x.images.filter((y) => y.id !== img.id);
+      }),
+  };
+}
+
+function carteImage(b: Bloc, img: ImageDansBloc) {
+  const info = biblio.get(img.imageId);
+  const r = reglagesImage(b, img);
   return h(
     'div',
     { class: `carte-image${img.id === imageSelectionnee ? ' image-selectionnee' : ''}` },
@@ -420,34 +481,10 @@ function carteImage(b: Bloc, img: ImageDansBloc) {
       info ? h('img', { src: urlImage(info), alt: '' }) : null,
       h('div', {}, h('b', {}, info?.titre ?? 'Image introuvable'), info ? h('div', { class: 'licence' }, `${info.auteur}, ${info.licence}`) : null),
     ),
-    h('div', { class: 'champ' }, h('span', { class: 'libelle' }, 'Placement'), select),
-    curseur('Largeur', img.largeur, 8, 100, (v) =>
-      modifier(
-        (l) => {
-          trouverImage(l, b.id, img.id)!.largeur = v;
-        },
-        { fusion: `largeur-${img.id}`, panneau: false },
-      ),
-    ),
-    curseur('Opacité', Math.round(img.opacite * 100), 5, 100, (v) =>
-      modifier(
-        (l) => {
-          trouverImage(l, b.id, img.id)!.opacite = v / 100;
-        },
-        { fusion: `opacite-${img.id}`, panneau: false },
-      ),
-    ),
-    h(
-      'button',
-      {
-        onclick: () =>
-          modifier((l) => {
-            const x = l.blocs.find((y) => y.id === b.id)!;
-            x.images = x.images.filter((y) => y.id !== img.id);
-          }),
-      },
-      'Retirer l’image',
-    ),
+    h('div', { class: 'champ' }, h('span', { class: 'libelle' }, 'Placement'), r.placement),
+    r.largeur,
+    r.opacite,
+    h('button', { onclick: r.retirer }, 'Retirer l’image'),
   );
 }
 
@@ -483,13 +520,7 @@ function rendrePanneau() {
     h(
       'button',
       {
-        onclick: () =>
-          modifier((l) => {
-            const copie: Bloc = JSON.parse(JSON.stringify(blocSelectionne()));
-            copie.id = nouvelId('bloc');
-            copie.images.forEach((i) => (i.id = nouvelId('img')));
-            l.blocs.splice(index + 1, 0, copie);
-          }),
+        onclick: () => dupliquerBloc(index),
       },
       'Dupliquer',
     ),
@@ -622,9 +653,36 @@ function rendrePanneau() {
 // ---------- Actions ----------
 
 function choisirBloc(id: string | null, imageId: string | null = null) {
+  if (ecranPage) return ecranPage.choisir(id, imageId);
   selection = id;
   imageSelectionnee = imageId;
   rendre(true);
+}
+
+function dupliquerBloc(index: number) {
+  modifier((l) => {
+    const copie: Bloc = JSON.parse(JSON.stringify(l.blocs[index]));
+    copie.id = nouvelId('bloc');
+    copie.images.forEach((i) => (i.id = nouvelId('img')));
+    l.blocs.splice(index + 1, 0, copie);
+  });
+}
+
+/** Un bloc vide de même nature est rempli ; sinon un bloc est ajouté après le bloc sélectionné. */
+function insererBloc(type: 'texte' | 'chant', valeurs: Partial<Bloc>) {
+  const s = blocSelectionne();
+  const vide = s?.type === type && !s.texte.trim();
+  const b = vide ? s : nouveauBloc(type);
+  const i = s ? livret.blocs.indexOf(s) + 1 : livret.blocs.length;
+  modifier(
+    (l) => {
+      if (!vide) l.blocs.splice(i, 0, b);
+      Object.assign(b, valeurs);
+    },
+    { rendu: 'aucun' },
+  );
+  // Le volet garde la main : on peut insérer plusieurs chants à la suite.
+  ecranPage!.choisir(b.id, null, false);
 }
 
 function trouverImage(l: Livret, blocId: string, imageId: string) {
@@ -677,7 +735,8 @@ function ajouterBloc(type: TypeBloc) {
   const b = nouveauBloc(type);
   const i = selection ? livret.blocs.findIndex((x) => x.id === selection) + 1 : livret.blocs.length;
   modifier((l) => l.blocs.splice(i, 0, b));
-  selection = b.id;
+  if (ecranPage) ecranPage.choisir(b.id);
+  else selection = b.id;
 }
 
 function lancerMiseEnPageAuto() {
@@ -846,6 +905,61 @@ function placerLogo(blocId: string, imageId: string) {
 
 // ---------- Interface ----------
 
+function creerEcranPage(plan: HTMLElement[], images: HTMLElement[]) {
+  return new EcranPage(
+    {
+      livret: () => livret,
+      resultat: () => resultat,
+      biblio: () => biblio,
+      selection: () => selection,
+      image: () => imageSelectionnee,
+      selectionner: (blocId, imageId = null) => {
+        selection = blocId;
+        imageSelectionnee = imageId;
+      },
+      modifier,
+      ranger: (fn) => {
+        fn(livret);
+        sauver();
+      },
+      annuler,
+      retablir,
+      rendre: (barre) => rendre(barre),
+      reglagesImage,
+      dupliquer: dupliquerBloc,
+      inserer: insererBloc,
+      ajouterBloc,
+      changerLogo: (blocId) => importerImage({ usage: 'logo', versBloc: blocId }),
+      miseEnPageAuto: () => lancerMiseEnPageAuto(),
+      chercherDeLaPlace: () => proposerDeLaPlace(),
+    },
+    plan,
+    images,
+  );
+}
+
+/** Passe d'un éditeur à l'autre, sans perdre le livret ni l'historique. Le choix est gardé sur ce poste. */
+function basculerEditeur() {
+  if (ancienEditeur()) localStorage.removeItem(CLE_EDITEUR);
+  else localStorage.setItem(CLE_EDITEUR, 'ancien');
+  monter();
+}
+
+/** Construit l'écran et affiche le livret. */
+function monter() {
+  selection = null;
+  imageSelectionnee = null;
+  modeApercu = false;
+  edition = null;
+  fenetre.ouverte = false;
+  suivi = { passage: '', page: '' };
+  suiviEnPause = false;
+  construireInterface(conteneurEcran);
+  rendreBibliotheque();
+  rendre(true);
+}
+
+let conteneurEcran: HTMLElement;
 let clavierInstalle = false;
 
 function construireInterface(conteneur: HTMLElement) {
@@ -861,43 +975,60 @@ function construireInterface(conteneur: HTMLElement) {
       },
       t,
     );
+  const plan = [
+    h('ul', { class: 'liste-blocs' }),
+    h('div', { class: 'ajout-blocs' }, h('button', { onclick: () => ajouterBloc('texte') }, '+ Texte'), h('button', { onclick: () => ajouterBloc('chant') }, '+ Chant'), h('button', { onclick: () => ajouterBloc('titre') }, '+ Titre')),
+  ];
+  const images = [
+    h('div', { class: 'filtre-images' }, filtre('tout', 'Tout'), filtre('illustration', 'Illustrations'), filtre('filigrane', 'Filigranes'), filtre('ornement', 'Ornements'), filtre('perso', 'Mes images')),
+    h('button', { onclick: () => importerImage({ usage: 'illustration' }) }, '+ Importer une image'),
+    h('div', { class: 'grille-images' }),
+  ];
+  ecranPage = ancienEditeur() ? null : creerEcranPage(plan, images);
+  const apercuImpression = h('div', { class: 'apercu-impression', 'aria-label': 'Aperçu avant impression' });
+  const changerEditeur = h(
+    'button',
+    { class: 'discret', title: 'L’ancien éditeur reste disponible pendant une version', onclick: basculerEditeur },
+    ecranPage ? 'Ancien éditeur' : 'Écrire sur la page (nouvel éditeur)',
+  );
   conteneur.replaceChildren(
     h(
       'div',
-      { class: 'ecran-editeur' },
+      { class: `ecran-editeur${ecranPage ? ' sur-page' : ''}` },
       h(
         'div',
         { class: 'barre-outils' },
         h('button', { onclick: () => retourListe() }, '← Livrets'),
         h('strong', { class: 'titre-ecran' }, fiche.titre || 'Livret'),
         h('span', { class: 'espace' }),
-        h('button', { id: 'btn-annuler', class: 'avec-icone', onclick: annuler, title: 'Ctrl+Z' }, icone(ICONES.annuler), 'Annuler'),
-        h('button', { id: 'btn-retablir', class: 'avec-icone', onclick: retablir, title: 'Ctrl+Y' }, icone(ICONES.retablir), 'Rétablir'),
+        changerEditeur,
+        sansPerdreLaSelection(h('button', { id: 'btn-annuler', class: 'avec-icone', onclick: annuler, title: 'Ctrl+Z' }, icone(ICONES.annuler), 'Annuler')),
+        sansPerdreLaSelection(h('button', { id: 'btn-retablir', class: 'avec-icone', onclick: retablir, title: 'Ctrl+Y' }, icone(ICONES.retablir), 'Rétablir')),
         h('button', { onclick: lancerMiseEnPageAuto }, 'Mise en page automatique'),
         h('button', { id: 'btn-apercu', 'aria-pressed': 'false', onclick: () => basculerApercu(!modeApercu) }, 'Aperçu avant impression'),
         h('button', { class: 'principal', onclick: demanderExport }, 'Exporter'),
       ),
-      h('div', { class: 'bandeau', 'aria-live': 'polite' }),
-      h(
-        'div',
-        { class: 'espace-travail' },
-        h(
-          'aside',
-          { class: 'panneau gauche' },
-          h('h3', {}, 'Blocs (glisser pour déplacer)'),
-          h('ul', { class: 'liste-blocs' }),
-          h('div', { class: 'ajout-blocs' }, h('button', { onclick: () => ajouterBloc('texte') }, '+ Texte'), h('button', { onclick: () => ajouterBloc('chant') }, '+ Chant'), h('button', { onclick: () => ajouterBloc('titre') }, '+ Titre')),
-          h('h3', {}, 'Bibliothèque d’images'),
-          h('div', { class: 'filtre-images' }, filtre('tout', 'Tout'), filtre('illustration', 'Illustrations'), filtre('filigrane', 'Filigranes'), filtre('ornement', 'Ornements'), filtre('perso', 'Mes images')),
-          h('button', { onclick: () => importerImage({ usage: 'illustration' }) }, '+ Importer une image'),
-          h('div', { class: 'grille-images' }),
-        ),
-        h('main', { class: 'apercu', 'aria-label': 'Aperçu du livret' }, h('div', { class: 'planche' }), h('div', { class: 'apercu-impression', 'aria-label': 'Aperçu avant impression' })),
-        h('aside', { class: 'panneau droite' }),
-      ),
-      fenetre.element,
+      ...(ecranPage
+        ? [
+            ecranPage.barre,
+            h('div', { class: 'espace-travail' }, ecranPage.rail, ecranPage.volet, h('main', { class: 'apercu', 'aria-label': 'Pages du livret' }, ecranPage.plateau, apercuImpression)),
+            h('div', { class: 'bandeau', 'aria-live': 'polite' }),
+            ecranPage.pied,
+          ]
+        : [
+            h('div', { class: 'bandeau', 'aria-live': 'polite' }),
+            h(
+              'div',
+              { class: 'espace-travail' },
+              h('aside', { class: 'panneau gauche' }, h('h3', {}, 'Blocs (glisser pour déplacer)'), ...plan, h('h3', {}, 'Bibliothèque d’images'), ...images),
+              h('main', { class: 'apercu', 'aria-label': 'Aperçu du livret' }, h('div', { class: 'planche' }), apercuImpression),
+              h('aside', { class: 'panneau droite' }),
+            ),
+            fenetre.element,
+          ]),
     ),
   );
+  ecranPage?.demarrer();
 
   installerGlisser({
     racine: $('.espace-travail'),
@@ -937,6 +1068,9 @@ function construireInterface(conteneur: HTMLElement) {
     },
   });
 
+  let debutHorsPages = false;
+  $('.apercu').addEventListener('pointerdown', (e) => (debutHorsPages = e.target === e.currentTarget));
+
   // Clic sur un bloc sans image : géré ici (le glisser ne capte que les images).
   $('.apercu').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -944,6 +1078,12 @@ function construireInterface(conteneur: HTMLElement) {
       // Aperçu en lecture seule : un clic sur un bloc revient à l'édition avec ce bloc sélectionné.
       const bloc = t.closest<HTMLElement>('.ap-vue .bloc');
       if (bloc) basculerApercu(false, bloc.dataset.blocId ?? null);
+      return;
+    }
+    if (ecranPage) {
+      // Le curseur choisit lui-même son bloc ; un clic hors des pages ne sélectionne plus rien. Une sélection de texte
+      // qui finit hors des pages arrive aussi ici : elle n'a pas commencé dehors.
+      if (t === e.currentTarget && debutHorsPages) choisirBloc(null);
       return;
     }
     if (t.closest('.image-bloc')) return;
@@ -974,6 +1114,12 @@ function construireInterface(conteneur: HTMLElement) {
   document.addEventListener('keydown', (e) => {
     if (!ecranActif || document.querySelector('.modale')) return;
     const dansChamp = (e.target as HTMLElement).closest('input, textarea, select');
+    if (ecranPage && imageSelectionnee && !dansChamp && !modeApercu && ['Delete', 'Backspace', 'Escape'].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === 'Escape') choisirBloc(selection);
+      else ecranPage.retirerImage();
+      return;
+    }
     if (dansChamp || !(e.ctrlKey || e.metaKey)) return;
     if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
@@ -1001,21 +1147,14 @@ export async function ouvrirEditeur(conteneur: HTMLElement, f: FicheLivret, bibl
   fiche = f;
   livret = f.livret;
   retourListe = retour;
-  selection = null;
-  imageSelectionnee = null;
-  modeApercu = false;
-  fenetre.ouverte = false;
-  suivi = { passage: '', page: '' };
-  suiviEnPause = false;
+  conteneurEcran = conteneur;
   passe.length = 0;
   futur.length = 0;
   derniereFusion = null;
   ecranActif = true;
   fiche.derniereOuverture = maintenant();
   void enregistrer('livrets', fiche);
-  construireInterface(conteneur);
-  rendreBibliotheque();
-  rendre(true);
+  monter();
   window.__ambon = {
     livret: () => livret,
     pagination: () => resultat,

@@ -101,8 +101,9 @@ function remplirTexte(cible: HTMLElement, paras: Paragraphe[], js: Jeton[], suit
     const el = document.createElement('p');
     if (i === 0 && suiteDebut) el.className = 'suite';
     const p = paras[para];
-    // Repère pour suivre le curseur dans l'aperçu.
+    // Repères pour le curseur : paragraphe imprimé, et premier caractère de ce morceau dans le texte du paragraphe.
     el.dataset.p = String(para);
+    el.dataset.debut = String(js[i].premier ? 0 : js[i].debut);
     habillerParagraphe(el, p);
     // Une marge interne : elle s'ajoute à l'espace du paragraphe précédent au lieu de s'y fondre.
     if (p.avant && js[i].premier) el.style.paddingTop = `calc(${Number(p.avant)}pt * var(--espace, 1))`;
@@ -147,6 +148,8 @@ function elementImage(img: ImageDansBloc, ctx: ContexteRendu, largeur: number, h
   el.dataset.imageBloc = img.id;
   el.alt = info?.titre ?? '';
   el.draggable = false;
+  // Les pages sont refaites à chaque frappe : sans cela, l'image clignoterait.
+  el.decoding = 'sync';
   if (info) el.src = urlImage(info);
   el.style.width = `${largeur}px`;
   el.style.height = `${hauteur}px`;

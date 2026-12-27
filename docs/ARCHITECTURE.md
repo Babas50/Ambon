@@ -36,7 +36,7 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
   import/            Lecture des documents Word (mammoth) et PDF (pdf.js), découpage en couplets et paragraphes
-  ecrans/            Livrets, éditeur, barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, notes, images, paroisse, archives, import Word et PDF (import.ts), écran de bibliothèque générique
+  ecrans/            Livrets, éditeur (editeur.ts : état et actions ; ecran-page.ts et edition-page.ts : écriture sur la page, voir EDITEUR.md), barre de mise en forme et texte d'un seul tenant (edition-texte.ts), le même dans les fiches (texte-fiche.ts), fenêtre flottante (fenetre-texte.ts), aperçu avant impression (apercu.ts), chants, textes, notes, images, paroisse, archives, import Word et PDF (import.ts), écran de bibliothèque générique
 public/bibliotheque/images/  Fonds d'images originales + manifest.json
 scripts/             Génération des images, tests de bout en bout
 ```

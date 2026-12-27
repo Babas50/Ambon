@@ -53,12 +53,12 @@ const CHOIX: { chants: Choix<Chant>; textes: Choix<Texte>; notes: Choix<Note> } 
   },
 };
 
-export async function choisirDansBibliotheque(collection: keyof typeof CHOIX, surChoix: (valeurs: Partial<Bloc>) => void) {
+/** Recherche et résultats d'une collection. Sert à la fenêtre de choix et au volet de l'éditeur. */
+export async function listeDeChoix(collection: keyof typeof CHOIX, surChoix: (valeurs: Partial<Bloc>) => void) {
   const cfg = CHOIX[collection] as Choix<Chant | Texte | Note>;
   const fiches: (Chant | Texte | Note)[] = await charger(collection);
   const recherche = h('input', { type: 'search', placeholder: cfg.indice, 'aria-label': 'Rechercher' }) as HTMLInputElement;
   const resultats = h('ul', { class: 'liste-choix' });
-  let fermer = () => undefined as void;
   const afficher = () => {
     resultats.replaceChildren();
     const trouves = trier(
@@ -69,25 +69,19 @@ export async function choisirDansBibliotheque(collection: keyof typeof CHOIX, su
     if (!trouves.length) resultats.append(h('li', { class: 'vide' }, fiches.length ? 'Aucun résultat.' : 'La bibliothèque est vide. Ajoutez des fiches depuis l’onglet correspondant.'));
     for (const f of trouves.slice(0, 200))
       resultats.append(
-        h(
-          'li',
-          {},
-          h(
-            'button',
-            {
-              class: 'ligne-choix',
-              onclick: () => {
-                surChoix(cfg.versBloc(f));
-                fermer();
-              },
-            },
-            h('b', {}, f.titre || '(sans titre)'),
-            h('small', {}, cfg.detail(f)),
-          ),
-        ),
+        h('li', {}, h('button', { class: 'ligne-choix', onclick: () => surChoix(cfg.versBloc(f)) }, h('b', {}, f.titre || '(sans titre)'), h('small', {}, cfg.detail(f)))),
       );
   };
   recherche.addEventListener('input', afficher);
   afficher();
-  fermer = modale(cfg.titre, [recherche, resultats], [{ texte: 'Annuler', action: () => undefined }], true);
+  return { titre: cfg.titre, recherche, resultats };
+}
+
+export async function choisirDansBibliotheque(collection: keyof typeof CHOIX, surChoix: (valeurs: Partial<Bloc>) => void) {
+  let fermer = () => undefined as void;
+  const { titre, recherche, resultats } = await listeDeChoix(collection, (valeurs) => {
+    surChoix(valeurs);
+    fermer();
+  });
+  fermer = modale(titre, [recherche, resultats], [{ texte: 'Annuler', action: () => undefined }], true);
 }
