@@ -1,6 +1,6 @@
 # Écrire sur la page
 
-Codé le 27/12/2026 après le « go » de Sébastien sur la maquette (dossier `editeur-wysiwyg` des fichiers du projet). Pas encore essayé sous Windows.
+Codé le 27/12/2026 après le « go » de Sébastien sur la maquette (dossier `editeur-wysiwyg` des fichiers du projet). Version 0.13.0 essayée sous Windows et approuvée par Sébastien le 27/12/2026.
 
 ## Décisions (27/12/2026)
 
