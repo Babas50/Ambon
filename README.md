@@ -2,7 +2,7 @@
 
 Logiciel Windows 11 pour composer, conserver et imprimer des livrets de messe : une feuille A4 paysage pliée en deux, soit 4 pages A5, extensible par feuilles de 4 pages. Electron et TypeScript, données dans une base SQLite locale.
 
-Version actuelle : 0.12.0. Ce qu'elle fait : [docs/FONCTIONS.md](docs/FONCTIONS.md).
+Version actuelle : 0.13.0. Ce qu'elle fait : [docs/FONCTIONS.md](docs/FONCTIONS.md).
 
 ## Installer Ambon
 
@@ -50,7 +50,7 @@ Une version publiée est proposée à tous les postes équipés. Détails : [doc
 
 ## Reste à faire
 
-- Essayer sous Windows la 0.12.0 : barre fixe, cases à cocher, défilement.
+- Essayer sous Windows la 0.13.0 : barre fixe, cases à cocher, défilement, images entre deux blocs et impression de la frise.
 - Retirer l'ancien éditeur, gardé en secours : [docs/EDITEUR.md](docs/EDITEUR.md).
 - Restaurer une sauvegarde depuis l'application.
 - Importer les scans et les photos (reconnaissance de caractères).

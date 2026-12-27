@@ -1,6 +1,6 @@
 # Fonctions d'Ambon
 
-État à la version 0.12.0, avec en plus le retrait des crédits d'images et les images entre deux blocs, qui paraîtront dans la version suivante. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
+État à la version 0.13.0. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
