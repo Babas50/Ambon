@@ -1,6 +1,6 @@
 # Convertir Word en PDF
 
-Statut : **version d'essai** du 24/12/2026, pas encore dans `main`. À fusionner seulement après l'accord de Sébastien.
+Statut : **codé dans la version 0.11.0**. Essayé sous Windows et approuvé par Sébastien le 27/12/2026.
 
 ## Demande
 
