@@ -32,7 +32,8 @@ export function chercherDeLaPlace(livret: Livret, biblio: Map<string, ImageBibli
   for (const b of livret.blocs) {
     if (b.type === 'chant' && b.colonnes === 1 && b.texte.trim())
       pistes.push({ libelle: `« ${b.titre} » en 2 colonnes`, appliquer: (l) => (l.blocs.find((x) => x.id === b.id)!.colonnes = 2) });
-    for (const i of b.images) {
+    // Une image seule ne peut pas passer derrière un texte ; un motif se règle en hauteur, pas en largeur.
+    for (const i of b.images.filter((x) => !x.frise)) {
       const titre = biblio.get(i.imageId)?.titre ?? 'Image';
       if (i.position !== 'filigrane') {
         const reduite = Math.max(5, Math.round(i.largeur * 0.6));
@@ -41,7 +42,7 @@ export function chercherDeLaPlace(livret: Livret, biblio: Map<string, ImageBibli
             libelle: `${titre} (« ${b.titre} ») réduite à ${reduite} %`,
             appliquer: (l) => (l.blocs.find((x) => x.id === b.id)!.images.find((x) => x.id === i.id)!.largeur = reduite),
           });
-        pistes.push({
+        if (b.type !== 'image') pistes.push({
           libelle: `${titre} (« ${b.titre} ») en filigrane`,
           appliquer: (l) => {
             const img = l.blocs.find((x) => x.id === b.id)!.images.find((x) => x.id === i.id)!;

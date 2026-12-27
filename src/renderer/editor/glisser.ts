@@ -5,10 +5,8 @@ import type { PositionImage } from '../model';
 
 export type SourceGlisser = { type: 'bloc'; blocId: string; imageBlocId: string; url: string } | { type: 'biblio'; imageId: string; url: string };
 
-export interface Depot {
-  blocId: string;
-  position: PositionImage;
-}
+/** Sur un bloc, à une position aimantée ; ou entre deux blocs, après celui nommé. */
+export type Depot = { blocId: string; position: PositionImage } | { apres: string };
 
 interface Zone {
   position: PositionImage;
@@ -43,6 +41,8 @@ export function installerGlisser(options: {
   racine: HTMLElement;
   sourceDepuis: (cible: HTMLElement) => SourceGlisser | null;
   colonnesDuBloc: (blocId: string) => number;
+  /** Un bloc qui n'est qu'une image n'a pas de positions : on dépose au-dessus ou au-dessous. */
+  estImageSeule: (blocId: string) => boolean;
   deposer: (source: SourceGlisser, depot: Depot) => void;
   clic: (cible: HTMLElement, ev: PointerEvent) => void;
 }) {
@@ -58,12 +58,36 @@ export function installerGlisser(options: {
     section?: HTMLElement;
     blocCourant?: string;
     depot?: Depot;
+    trait?: HTMLDivElement;
   } | null = null;
 
   const nettoyer = () => {
     session?.fantome?.remove();
     session?.calque?.remove();
+    session?.trait?.remove();
     session = null;
+  };
+
+  const sansZones = () => {
+    session!.calque?.remove();
+    session!.calque = undefined;
+    session!.blocCourant = undefined;
+  };
+
+  /** Le pointeur est-il à la jointure de deux blocs ? Rien ne se place au-dessus du premier. */
+  const jointure = (x: number, y: number): { apres: string; cadre: DOMRect; y: number } | undefined => {
+    const sections = [...options.racine.querySelectorAll<HTMLElement>('.apercu .planche .bloc')];
+    const ids = sections.map((s) => s.dataset.blocId!);
+    const ordre = [...new Set(ids)];
+    for (const [i, s] of sections.entries()) {
+      const r = s.getBoundingClientRect();
+      if (x < r.left || x > r.right) continue;
+      // Un bloc coupé entre deux pages ne se joint aux autres que par son premier et son dernier morceau.
+      if (ids.lastIndexOf(ids[i]) === i && y >= r.bottom - 9 && y <= r.bottom + 14) return { apres: ids[i], cadre: r, y: r.bottom + 2 };
+      const avant = ordre[ordre.indexOf(ids[i]) - 1];
+      if (avant && ids.indexOf(ids[i]) === i && y >= r.top - 10 && y <= r.top + 8) return { apres: avant, cadre: r, y: r.top - 3 };
+    }
+    return undefined;
   };
 
   const afficherZones = (section: HTMLElement) => {
@@ -123,6 +147,16 @@ export function installerGlisser(options: {
     }
     session.fantome!.style.left = `${ev.clientX}px`;
     session.fantome!.style.top = `${ev.clientY}px`;
+    const j = jointure(ev.clientX, ev.clientY);
+    if (j) {
+      sansZones();
+      session.trait ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'trait-depot' }));
+      Object.assign(session.trait.style, { left: `${j.cadre.left}px`, top: `${j.y}px`, width: `${j.cadre.width}px` });
+      session.depot = { apres: j.apres };
+      return;
+    }
+    session.trait?.remove();
+    session.trait = undefined;
     // Sur un bloc peu haut, les zones dépassent du bloc : tant que le pointeur y reste, on garde ce bloc.
     const c = session.calque?.getBoundingClientRect();
     const surZones = !!c && ev.clientX >= c.left && ev.clientX <= c.right && ev.clientY >= c.top && ev.clientY <= c.bottom;
@@ -131,10 +165,8 @@ export function installerGlisser(options: {
         ? session.section
         : document.elementsFromPoint(ev.clientX, ev.clientY).find((e) => (e as HTMLElement).matches?.('.apercu .bloc'))
     ) as HTMLElement | undefined;
-    if (!section) {
-      session.calque?.remove();
-      session.calque = undefined;
-      session.blocCourant = undefined;
+    if (!section || options.estImageSeule(section.dataset.blocId!)) {
+      sansZones();
       session.depot = undefined;
       return;
     }

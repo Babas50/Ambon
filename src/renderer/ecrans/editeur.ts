@@ -344,9 +344,10 @@ function rendreBandeau() {
   b.hidden = surPage && !b.childElementCount;
 }
 
-const LIBELLE_TYPE: Record<TypeBloc, string> = { titre: 'Titre', texte: 'Texte', chant: 'Chant' };
+const LIBELLE_TYPE: Record<TypeBloc, string> = { titre: 'Titre', texte: 'Texte', chant: 'Chant', image: 'Image seule' };
 
 function resumeBloc(b: Bloc) {
+  if (b.type === 'image') return `${LIBELLE_TYPE.image}${b.pageSuivante ? ', page suivante' : ''}`;
   const morceaux = [LIBELLE_TYPE[b.type]];
   if (b.type !== 'titre') morceaux.push(`${b.colonnes} colonne${b.colonnes > 1 ? 's' : ''}`);
   if (b.pageSuivante) morceaux.push('page suivante');
@@ -433,6 +434,20 @@ function curseur(libelle: string, valeur: number, min: number, max: number, surC
   return h('div', { class: 'curseur' }, h('span', {}, libelle), input, sortie);
 }
 
+/** Valeur chiffrée : − et + par pas de 5, ou saisie directe. */
+function echelle(libelle: string, valeur: number, min: number, max: number, surChange: (v: number) => void, unite = '%', ecart = 5) {
+  const saisie = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': `${libelle} en ${unite}` }) as HTMLInputElement;
+  saisie.value = String(valeur);
+  const regler = (v: number) => {
+    valeur = Math.round(Math.min(max, Math.max(min, v)));
+    saisie.value = String(valeur);
+    surChange(valeur);
+  };
+  saisie.addEventListener('change', () => regler(Number(saisie.value.replace(',', '.').replace(unite, '')) || valeur));
+  const pas = (signe: string, d: number, aide: string) => h('button', { title: aide, 'aria-label': aide, onclick: () => regler(valeur + Math.sign(d) * ecart) }, signe);
+  return h('div', { class: 'echelle-image' }, h('span', {}, libelle), pas('−', -5, `${libelle} : moins`), saisie, h('span', {}, unite), pas('+', 5, `${libelle} : plus`));
+}
+
 /** Placement, largeur et opacité d'une image : dans la barre de la page, ou dans le panneau de l'ancien éditeur. */
 function reglagesImage(b: Bloc, img: ImageDansBloc) {
   const select = h('select', { 'aria-label': 'Placement' }) as HTMLSelectElement;
@@ -442,10 +457,18 @@ function reglagesImage(b: Bloc, img: ImageDansBloc) {
     const enPlus = positionPour(b, 'centre') === p ? ' (centre haut)' : positionPour(b, 'centre-bas') === p ? ' (centre bas)' : '';
     select.appendChild(h('option', { value: p, selected: p === positionPour(b, img.position) }, LIBELLES_POSITION[p] + (p.startsWith('centre') ? '' : enPlus)));
   });
-  select.addEventListener('change', () => deplacerImage(b.id, img.id, b.id, select.value as PositionImage));
+  if (b.type === 'image') select.replaceChildren(h('option', { value: 'centre', selected: !img.frise && img.largeur < 100 }, 'Image centrée'), h('option', { value: 'pleine', selected: !img.frise && img.largeur >= 100 }, 'Toute la largeur'), h('option', { value: 'frise', selected: !!img.frise }, 'Motif répété'));
+  select.addEventListener('change', () => {
+    if (b.type !== 'image') return deplacerImage(b.id, img.id, b.id, select.value as PositionImage);
+    modifier((l) => {
+      const x = trouverImage(l, b.id, img.id)!;
+      x.frise = select.value === 'frise' ? 8 : undefined;
+      if (select.value !== 'frise') x.largeur = select.value === 'pleine' ? 100 : 30;
+    });
+  });
   return {
     placement: select as HTMLElement,
-    largeur: curseur('Largeur', img.largeur, 8, 100, (v) =>
+    largeur: img.frise ? echelle('Hauteur', img.frise, 4, 30, (v) => modifier((l) => (trouverImage(l, b.id, img.id)!.frise = v), { fusion: `frise-${img.id}`, panneau: false }), 'mm', 1) : (ancienEditeur() ? curseur : echelle)('Largeur', img.largeur, 8, 100, (v) =>
       modifier(
         (l) => {
           trouverImage(l, b.id, img.id)!.largeur = v;
@@ -453,7 +476,7 @@ function reglagesImage(b: Bloc, img: ImageDansBloc) {
         { fusion: `largeur-${img.id}`, panneau: false },
       ),
     ),
-    opacite: curseur('Opacité', Math.round(img.opacite * 100), 5, 100, (v) =>
+    opacite: (ancienEditeur() ? curseur : echelle)('Opacité', Math.round(img.opacite * 100), 5, 100, (v) =>
       modifier(
         (l) => {
           trouverImage(l, b.id, img.id)!.opacite = v / 100;
@@ -465,6 +488,8 @@ function reglagesImage(b: Bloc, img: ImageDansBloc) {
       modifier((l) => {
         const x = l.blocs.find((y) => y.id === b.id)!;
         x.images = x.images.filter((y) => y.id !== img.id);
+        // Sans son image, un bloc image n'a plus rien à montrer.
+        if (x.type === 'image') l.blocs.splice(l.blocs.indexOf(x), 1);
       }),
   };
 }
@@ -493,8 +518,8 @@ function rendrePanneau() {
   const defilement = $('.corps-panneau', p)?.scrollTop ?? 0;
   p.replaceChildren();
   const b = blocSelectionne();
-  $('.espace-travail').classList.toggle('edition-texte', !!b && b.type !== 'titre');
-  if (!b || b.type === 'titre') {
+  $('.espace-travail').classList.toggle('edition-texte', !!b && b.type !== 'titre' && b.type !== 'image');
+  if (!b || b.type === 'titre' || b.type === 'image') {
     edition = null;
     fenetre.masquer();
   }
@@ -541,6 +566,11 @@ function rendrePanneau() {
     b.images.length ? null : h('p', { class: 'vide' }, 'Glissez une image de la bibliothèque sur ce bloc, ou cliquez sur une vignette.'),
     ...b.images.map((img) => carteImage(b, img)),
   ].filter((x) => x !== null);
+
+  if (b.type === 'image') {
+    p.append(entete, ...images);
+    return;
+  }
 
   if (b.type === 'titre') {
     p.append(
@@ -703,19 +733,64 @@ function deplacerImage(deBloc: string, imageId: string, versBloc: string, positi
   modifier((l) => {
     const source = l.blocs.find((b) => b.id === deBloc)!;
     const img = source.images.find((i) => i.id === imageId)!;
+    delete img.frise;
     const cible = l.blocs.find((b) => b.id === versBloc)!;
     position = positionPour(cible, position);
     ajusterPourPosition(img, img.position, position);
     if (deBloc !== versBloc) {
       source.images = source.images.filter((i) => i.id !== imageId);
       cible.images.push(img);
+      if (source.type === 'image') l.blocs.splice(l.blocs.indexOf(source), 1);
     }
   });
   selection = versBloc;
   imageSelectionnee = imageId;
 }
 
+/**
+ * Pose une image entre deux blocs, après celui nommé. Elle vient de la bibliothèque, ou d'un bloc d'où elle est retirée.
+ * Un bloc image est simplement déplacé, avec ses réglages.
+ */
+function placerEntre(apres: string, s: SourceGlisser) {
+  const origine = s.type === 'bloc' ? livret.blocs.find((b) => b.id === s.blocId)! : undefined;
+  if (origine?.type === 'image') {
+    if (origine.id === apres) return;
+    modifier((l) => {
+      const [b] = l.blocs.splice(l.blocs.findIndex((x) => x.id === origine.id), 1);
+      l.blocs.splice(l.blocs.findIndex((x) => x.id === apres) + 1, 0, b);
+    });
+    choisirBloc(origine.id, origine.images[0].id);
+    return;
+  }
+  const bloc = nouveauBloc('image');
+  const id = nouvelId('img');
+  modifier((l) => {
+    let imageId = s.type === 'biblio' ? s.imageId : '';
+    if (s.type === 'bloc') {
+      const source = l.blocs.find((b) => b.id === s.blocId)!;
+      imageId = source.images.find((i) => i.id === s.imageBlocId)!.imageId;
+      source.images = source.images.filter((i) => i.id !== s.imageBlocId);
+    }
+    bloc.titre = biblio.get(imageId)?.titre ?? 'Image';
+    bloc.images = [{ id, imageId, position: 'dessus', largeur: 30, opacite: 1 }];
+    l.blocs.splice(l.blocs.findIndex((x) => x.id === apres) + 1, 0, bloc);
+  });
+  choisirBloc(bloc.id, id);
+}
+
 function ajouterImage(blocId: string, imageId: string, position: PositionImage) {
+  const seul = livret.blocs.find((b) => b.id === blocId)!;
+  if (seul.type === 'image') {
+    // Un bloc image n'en porte qu'une : la nouvelle prend sa place, avec les mêmes réglages.
+    modifier((l) => {
+      const b = l.blocs.find((x) => x.id === blocId)!;
+      b.images[0].imageId = imageId;
+      b.titre = biblio.get(imageId)?.titre ?? 'Image';
+    });
+    selection = blocId;
+    imageSelectionnee = seul.images[0].id;
+    return;
+  }
   const id = nouvelId('img');
   modifier((l) => {
     const b = l.blocs.find((x) => x.id === blocId)!;
@@ -1031,10 +1106,11 @@ function construireInterface(conteneur: HTMLElement) {
     racine: $('.espace-travail'),
     sourceDepuis: (cible) => {
       if (modeApercu) return null;
-      const img = cible.closest<HTMLImageElement>('.apercu img.image-bloc');
+      const img = cible.closest<HTMLElement>('.apercu .image-bloc');
       if (img) {
         const blocId = img.closest<HTMLElement>('.bloc')!.dataset.blocId!;
-        return { type: 'bloc', blocId, imageBlocId: img.dataset.imageBloc!, url: img.src };
+        const url = (img instanceof HTMLImageElement ? img : img.querySelector('img')!).src;
+        return { type: 'bloc', blocId, imageBlocId: img.dataset.imageBloc!, url };
       }
       const v = cible.closest<HTMLElement>('.vignette');
       if (v) {
@@ -1047,8 +1123,10 @@ function construireInterface(conteneur: HTMLElement) {
       const b = livret.blocs.find((x) => x.id === id);
       return b && b.type !== 'titre' ? b.colonnes : 1;
     },
+    estImageSeule: (id) => livret.blocs.find((x) => x.id === id)?.type === 'image',
     deposer: (s: SourceGlisser, d) => {
-      if (s.type === 'bloc') deplacerImage(s.blocId, s.imageBlocId, d.blocId, d.position);
+      if ('apres' in d) placerEntre(d.apres, s);
+      else if (s.type === 'bloc') deplacerImage(s.blocId, s.imageBlocId, d.blocId, d.position);
       else ajouterImage(d.blocId, s.imageId, d.position);
     },
     clic: (cible) => {
@@ -1081,6 +1159,9 @@ function construireInterface(conteneur: HTMLElement) {
       // Le curseur choisit lui-même son bloc ; un clic hors des pages ne sélectionne plus rien. Une sélection de texte
       // qui finit hors des pages arrive aussi ici : elle n'a pas commencé dehors.
       if (t === e.currentTarget && debutHorsPages) choisirBloc(null);
+      // À côté d'une image seule, il n'y a pas de texte où poser le curseur : le clic choisit l'image.
+      const seul = t.closest<HTMLElement>('.bloc-image');
+      if (seul && !t.closest('.image-bloc')) choisirBloc(seul.dataset.blocId!);
       return;
     }
     if (t.closest('.image-bloc')) return;

@@ -21,6 +21,7 @@ Codé le 27/12/2026 après le « go » de Sébastien sur la maquette (dossier `e
 - Entrée dans un titre : passe au sous-titre ou au texte.
 - Ctrl+A : tout le texte du bloc, pas tout le livret. Une sélection à la souris s'arrête aussi à son bloc.
 - Suppr retire l'image choisie, Échap revient au texte.
+- Image entre deux blocs, frise et réglages chiffrés (27/12/2026) : voir [IMAGES.md](IMAGES.md).
 - Raccourcis de mise en forme : [MISE-EN-FORME.md](MISE-EN-FORME.md).
 
 ## Fonctionnement

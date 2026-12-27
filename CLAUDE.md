@@ -15,7 +15,7 @@ Ne pas les rouvrir sans demande de Sébastien.
 
 - Format : A4 paysage plié, 4 pages A5, extensible par feuilles de 4 pages après alerte et confirmation. Jamais de texte tronqué.
 - Exports : PDF (impression, et allégé pour mail) et PNG. Pas d'export Word.
-- Images placées par positions aimantées.
+- Images placées par positions aimantées, ou seules entre deux blocs (27/12/2026).
 - Import de textes, chants et notes depuis Word et PDF avec texte, un fichier par élément. Scans reportés à une seconde étape.
 - Logiciel personnel : textes, chants, images et notes sont ceux de Sébastien. Aucune notion de droits, de licence, d'auteur, de source ou de cote, ni lien avec un catalogue ou un service extérieur de textes et de chants. Ne pas en réintroduire (décision du 27/12/2026).
 - Logo : « Ambon » en gothique, symbole pupitre à côté du nom.

@@ -119,6 +119,7 @@ button[aria-pressed='true'] { background: var(--bleu); color: #fff; border-color
 .apercu .bloc:hover { outline: 1px dashed #9fb3cc; outline-offset: 1mm; }
 .apercu .bloc.selectionne { outline: 2px solid var(--bleu); outline-offset: 1mm; }
 .apercu .image-bloc { cursor: grab; }
+.trait-depot { position: fixed; height: 4px; border-radius: 2px; background: #d9a520; pointer-events: none; z-index: 999; }
 .apercu .image-bloc.image-selectionnee { outline: 2px solid var(--or); outline-offset: 1px; }
 
 .champ { display: flex; flex-direction: column; gap: 4px; }
@@ -537,3 +538,11 @@ button.discret { border-color: transparent; color: var(--gris); font-size: 13px;
 .fiche-classement .cases { gap: 4px 12px; }
 .fiche-classement p { margin: 0; }
 @media (max-width: 1100px) { .fiche-colonnes { grid-template-columns: minmax(0, 1fr); } }
+
+.echelle-image { display: flex; align-items: center; gap: 3px; font-size: 13px; }
+.echelle-image > span:first-child { margin-right: 3px; }
+.echelle-image input { width: 40px; height: 28px; text-align: center; border: 1px solid var(--bord); border-radius: 6px; font: inherit; }
+.echelle-image button { width: 28px; padding: 0; }
+.nom-image { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.sur-image .reglages-bloc { gap: 0 12px; }
+.sur-image .reglages-bloc select { max-width: 230px; }

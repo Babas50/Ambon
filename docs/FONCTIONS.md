@@ -1,6 +1,6 @@
 # Fonctions d'Ambon
 
-État à la version 0.12.0, avec en plus le retrait des crédits d'images, qui paraîtra dans la version suivante. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
+État à la version 0.12.0, avec en plus le retrait des crédits d'images et les images entre deux blocs, qui paraîtront dans la version suivante. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -22,6 +22,7 @@
 - écriture directement dans la page imprimée, zoom jusqu'à 200 %, barre unique, volet repliable (plan, chants, textes, notes, images) ; ancien éditeur accessible pendant une version ;
 - mise en forme propre à chaque livret, couplets déplacés ou retirés depuis la marge et récupérables, retour à l'original ;
 - images glissées et aimantées : en haut, au milieu ou en bas, à gauche, au centre ou à droite, plus au-dessus, en dessous et filigrane à opacité réglable ;
+- image seule entre deux blocs : centrée, sur toute la largeur ou en motif répété ; largeur, hauteur et opacité réglées par valeurs chiffrées ;
 - pagination A5 sans jamais rien tronquer : chants coupés en strophes entières avec rappel du refrain, lectures coupées entre deux lignes sans veuve ni orpheline, alerte quand il faut tourner la page pendant un chant ;
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
 - mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;

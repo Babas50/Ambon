@@ -345,7 +345,7 @@ export class EditionPage extends EditionTexte {
     const paras = this.paras();
     const imprimes = paras.flatMap((p, i) => (imprime(p) ? [i] : []));
     const ici = this.curseur?.debut.para;
-    const i = ici !== undefined && !imprimes.includes(ici) ? ici : !imprimes.length && b.type !== 'titre' ? this.visibles(paras)[0] : undefined;
+    const i = ici !== undefined && !imprimes.includes(ici) ? ici : !imprimes.length && b.type !== 'titre' && b.type !== 'image' ? this.visibles(paras)[0] : undefined;
     if (i === undefined) return;
     const p = paras[i];
     const t = texteDe(p);

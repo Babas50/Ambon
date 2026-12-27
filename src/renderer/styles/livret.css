@@ -115,3 +115,6 @@ body.mode-impression #impression { display: block; }
 #impression[data-type='pdf-leger'] .page,
 #impression[data-type='png'] .page { break-after: page; }
 
+
+.frise { display: flex; justify-content: space-between; }
+.frise img { display: block; object-fit: contain; }

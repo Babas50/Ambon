@@ -16,6 +16,13 @@ Chaque image est dessinée par le script `scripts/generer_images.py`. Chaque ent
 
 Depuis le 27/12/2026, les images n'ont plus de source, d'auteur, de licence ni de crédit, et rien ne s'imprime plus à ce titre dans le livret (décision de Sébastien : logiciel et images personnels). Ce qui avait été saisi sur des images importées reste dans la base, sans être lu ni affiché.
 
+## Image seule entre deux blocs (décision de Sébastien du 27/12/2026)
+
+- Une image glissée à la jointure de deux blocs (un trait doré montre la place) devient un bloc à part, sans titre ni texte, centré, à 30 % de la largeur. Il se déplace en le glissant ou par ↑ ↓. Rien ne se place au-dessus du premier bloc.
+- Trois placements : « Image centrée », « Toute la largeur » (image panoramique, proportions gardées) et « Motif répété » (frise : hauteur réglable de 4 à 30 mm ; les copies sont agrandies d'un tiers au plus pour remplir la largeur, la hauteur obtenue peut donc différer un peu de la hauteur demandée).
+- L'image n'est jamais coupée : si elle ne tient pas en bas de page, elle passe entière à la suivante. Le texte ne l'entoure pas.
+- Dans la barre, largeur, hauteur et opacité sont des valeurs chiffrées (− et +, ou saisie), à la place des curseurs.
+
 ## Régénérer
 
 ```bash
