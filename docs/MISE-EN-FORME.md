@@ -1,6 +1,6 @@
 # Mise en forme des textes et des chants
 
-Décidé et codé le 23/12/2026, d'après la maquette validée par Sébastien (dossier `maquette-mise-en-forme` des fichiers du projet), puis simplifié le même jour à sa demande, sans nouvelle maquette. Pas encore essayé sous Windows.
+Décidé et codé le 23/12/2026, d'après la maquette validée par Sébastien (dossier `maquette-mise-en-forme` des fichiers du projet), puis simplifié le même jour à sa demande, sans nouvelle maquette. Essayé sous Windows et approuvé par Sébastien le 27/12/2026.
 
 **Depuis le 27/12/2026, on écrit dans la page** : [EDITEUR.md](EDITEUR.md). Le panneau de droite et la fenêtre flottante décrits ici sont ceux de l'ancien éditeur, gardé en secours pendant une version. Les règles de mise en forme restent valables partout.
 

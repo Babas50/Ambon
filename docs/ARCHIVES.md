@@ -1,6 +1,6 @@
 # Archives des anciens livrets
 
-Statut : **codé** le 24/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows avec un vrai Word.
+Statut : **codé** le 24/12/2026, après le « go » de Sébastien. Essayé sous Windows et approuvé par Sébastien le 27/12/2026.
 
 ## Décisions
 
@@ -62,4 +62,4 @@ Code : `src/main/conversion.ts` (sans dépendance à Electron), `src/main/archiv
 - `npm run test:conversion` : LibreOffice, et sous Windows le script de Word avec un faux Word. Lancé par GitHub sous Windows à chaque pull request.
 - `xvfb-run -a npm run test:archives` : vraie application sous Linux, dossier complet, dépôt à la souris, ouverture, sauvegarde.
 
-**Reste à faire** : essai sous Windows avec un vrai Word, sur de vrais livrets.
+**Essai** : approuvé sous Windows le 27/12/2026.
