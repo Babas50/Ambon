@@ -50,7 +50,6 @@ Une version publiée est proposée à tous les postes équipés. Détails : [doc
 
 ## Reste à faire
 
-- Essayer sous Windows la 0.13.0 : barre fixe, cases à cocher, défilement, images entre deux blocs et impression de la frise.
 - Retirer l'ancien éditeur, gardé en secours : [docs/EDITEUR.md](docs/EDITEUR.md).
 - Restaurer une sauvegarde depuis l'application.
 - Importer les scans et les photos (reconnaissance de caractères).
