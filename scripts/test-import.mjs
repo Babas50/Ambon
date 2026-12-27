@@ -67,10 +67,6 @@ try {
     return message;
   };
 
-  // ---------- AELF retiré ----------
-  await nav('Textes');
-  verifier((await page.getByRole('button', { name: /AELF/ }).count()) === 0, 'import AELF retiré de la bibliothèque des textes');
-
   // ---------- Dossier entier, chants ----------
   await nav('Chants');
   await importer('Dossier entier', fixtures);

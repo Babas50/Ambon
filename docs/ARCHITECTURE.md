@@ -27,11 +27,11 @@ src/renderer/        Interface et moteur de mise en page (aucune dépendance à 
   layout/rendu.ts    Rendu d'un bloc : 1 ou 2 colonnes, images aimantées, filigrane, équilibrage
   layout/pagination.ts  Écoulement des blocs dans les pages A5, règles de coupure, mise en page automatique
   layout/optimisation.ts  Pistes mesurées pour gagner de la place (« Chercher de la place »)
-  layout/pages.ts    Pages, numéros, crédits d'images
+  layout/pages.ts    Pages et numéros
   export/imposition.ts  Ordre des pages sur les feuilles A4 (piqûre à cheval)
   export/sortie.ts   Préparation des sorties, contrôles avant export, allègement des images
   editor/glisser.ts  Glisser-déposer avec zones aimantées
-  library/images.ts  Bibliothèque d'images et métadonnées (source, auteur, licence)
+  library/images.ts  Bibliothèque d'images et métadonnées (titre, thèmes, usage)
   main.ts            Coquille : en-tête, navigation entre les écrans
   ui.ts              Outils d'interface (éléments, fenêtres, champs)
   donnees/           Types des fiches, dépôt (SQLite dans l'application, stockage local dans un navigateur), recherche
@@ -64,12 +64,12 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 - Fichier `ambon.sqlite` dans le profil Windows de l'utilisateur (`%APPDATA%\Ambon`). Une table par bibliothèque ; chaque fiche est un document JSON. Les images importées sont dans la base : un seul fichier à sauvegarder.
 - Module `node:sqlite` fourni par Electron : aucune dépendance native à recompiler.
 - Recherche : en mémoire, sans accents ni majuscules. Les bibliothèques d'une paroisse (quelques milliers de fiches) tiennent largement en mémoire. Si elles grossissent beaucoup, la base permet de passer à l'index plein texte FTS5 (`remove_diacritics`, testé).
-- Schéma 2 (23/12/2026) : au premier démarrage, `BaseAmbon.migrer` retire le statut des droits et la source des chants, des textes et des blocs de livrets, et le statut des droits des images. Avant toute modification, la base est copiée dans `sauvegardes/avant-retrait-droits-<date>.sqlite`, à côté d'elle, et la copie est comparée fiche par fiche. Copie impossible : rien n'est modifié, nouvel essai au démarrage suivant. L'emplacement de la copie est affiché une fois ; elle n'est jamais supprimée par Ambon. Une fiche importée d'une version précédente est nettoyée à l'enregistrement.
-- Schéma 3 (23/12/2026) : même conversion, qui retire en plus les auteurs et la cote des chants et des blocs de livrets. Copie d'avant : `sauvegardes/avant-conversion-<date>.sqlite`. Les auteurs et cotes déjà saisis ne sont plus que dans cette copie.
+- Schémas 2 et 3 (23/12/2026) : au premier démarrage, `BaseAmbon.migrer` retire des fiches d'anciens champs qui ne servent plus (liste dans `bdd.ts`). Avant toute modification, la base est copiée dans `sauvegardes/avant-conversion-<date>.sqlite`, à côté d'elle, et la copie est comparée fiche par fiche. Copie impossible : rien n'est modifié, nouvel essai au démarrage suivant. L'emplacement de la copie est affiché une fois ; elle n'est jamais supprimée par Ambon. Une fiche importée d'une version précédente est nettoyée à l'enregistrement.
+- Images (27/12/2026) : leurs anciens champs ne sont plus lus ni affichés. Pas de conversion : ce qui a été saisi reste dans la base.
 - Archives (24/12/2026) : les fiches sont dans la table `archives`, les PDF dans `archives_pdf`, pour lister sans les charger. Voir [ARCHIVES.md](ARCHIVES.md).
 - Paroisse (24/12/2026) : une seule fiche, avec `communes` (liste de noms) et `logo`. L'ancien champ `commune` est lu et découpé sur les virgules ; s'il existe plusieurs anciennes fiches, l'écran demande laquelle garder.
 - Copie figée : chaque livret porte `paroisseNom`, `paroisseLogo` et `commune`, écrits à la création. Les livrets plus anciens les reçoivent juste avant la première modification de la paroisse, sans changer leur date de modification. L'image du logo n'est pas dupliquée : une image utilisée par un livret n'est jamais effacée, « Supprimer » la retire seulement de la liste. « Propriétés » d'un livret garde l'ancienne paroisse, sauf choix explicite de l'actuelle ; une copie de livret prend l'actuelle.
-- Notes (24/12/2026) : bibliothèque des notes personnelles et des extraits, à insérer dans un livret comme compléments (méditation, mot du célébrant). Table `notes`, créée au démarrage, sans conversion des données existantes. Pas de troisième modèle : une fiche `Texte` est une `Note` plus les champs liturgiques (référence, année, temps), et tout ce qui touche au texte est commun (éditeur, import, mise en forme). Fiche : titre, type (« Note personnelle » ou « Extrait »), contenu, étiquettes, date de création non modifiable. Ni auteur, ni source, ni droits, ni cote. Dans un livret, une note devient un bloc `texte` ordinaire dont `origine.collection` vaut `notes` : son titre s'imprime, sauf s'il est effacé dans le bloc.
+- Notes (24/12/2026) : bibliothèque des notes personnelles et des extraits, à insérer dans un livret comme compléments (méditation, mot du célébrant). Table `notes`, créée au démarrage, sans conversion des données existantes. Pas de troisième modèle : une fiche `Texte` est une `Note` plus les champs liturgiques (référence, année, temps), et tout ce qui touche au texte est commun (éditeur, import, mise en forme). Fiche : titre, type (« Note personnelle » ou « Extrait »), contenu, étiquettes, date de création non modifiable. Dans un livret, une note devient un bloc `texte` ordinaire dont `origine.collection` vaut `notes` : son titre s'imprime, sauf s'il est effacé dans le bloc.
 - Filtres (24/12/2026) : chaque filtre commence par son choix neutre, « Moment : tous », « Étiquette : toutes » (`choixTous`, `recherche.ts`). Le filtre par étiquette reste visible même sans étiquette.
 - Sauvegarde : « Sauvegarder tout » produit une copie cohérente de la base (`VACUUM INTO`).
 

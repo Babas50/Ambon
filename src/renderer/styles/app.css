@@ -119,6 +119,7 @@ button[aria-pressed='true'] { background: var(--bleu); color: #fff; border-color
 .apercu .bloc:hover { outline: 1px dashed #9fb3cc; outline-offset: 1mm; }
 .apercu .bloc.selectionne { outline: 2px solid var(--bleu); outline-offset: 1mm; }
 .apercu .image-bloc { cursor: grab; }
+.trait-depot { position: fixed; height: 4px; border-radius: 2px; background: #d9a520; pointer-events: none; z-index: 999; }
 .apercu .image-bloc.image-selectionnee { outline: 2px solid var(--or); outline-offset: 1px; }
 
 .champ { display: flex; flex-direction: column; gap: 4px; }
@@ -137,7 +138,6 @@ button[aria-pressed='true'] { background: var(--bleu); color: #fff; border-color
 .carte-image.image-selectionnee { border-color: var(--or); box-shadow: 0 0 0 2px var(--or); }
 .carte-image .entete-carte { display: flex; gap: 8px; align-items: center; }
 .carte-image .entete-carte img { width: 40px; height: 40px; object-fit: contain; }
-.carte-image .licence { font-size: 11px; color: var(--gris); }
 .curseur { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 6px; font-size: 12px; }
 .vide { color: var(--gris); font-style: italic; }
 
@@ -202,9 +202,6 @@ button.danger:hover { border-color: var(--rouge); }
 .vignette.choisie { border-color: var(--bleu); box-shadow: 0 0 0 2px var(--bleu); }
 .apercu-fiche { max-width: 260px; max-height: 200px; object-fit: contain; align-self: flex-start; border: 1px solid var(--bord); border-radius: 6px; padding: 6px; background: #fff; }
 .apercu-import { max-height: 110px; max-width: 200px; object-fit: contain; align-self: center; }
-.meta { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0; }
-.meta dt { color: var(--gris); font-weight: 600; font-size: 12px; }
-.meta dd { margin: 0; }
 .zone-logo { display: flex; gap: 10px; align-items: center; }
 .zone-logo img { width: 90px; height: 90px; object-fit: contain; border: 1px solid var(--bord); border-radius: 6px; background: #fff; }
 .corps-livrets { display: grid; grid-template-columns: 240px 1fr; min-height: 0; }
@@ -433,7 +430,6 @@ button.discret { border-color: transparent; color: var(--gris); font-size: 13px;
 .image-du-bloc img { display: block; width: 100%; height: 24px; object-fit: contain; }
 .sur-image .curseur { grid-template-columns: auto 130px 40px; font-size: 13px; }
 .nom-image { max-width: 260px; }
-.nom-image small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gris); font-size: 11px; }
 .rail { flex: none; width: 76px; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; background: #fff; border-right: 1px solid var(--bord); }
 .rail button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-color: transparent; font-size: 12px; }
 .rail .icone svg { width: 20px; height: 20px; stroke-width: 1.3; }
@@ -542,3 +538,11 @@ button.discret { border-color: transparent; color: var(--gris); font-size: 13px;
 .fiche-classement .cases { gap: 4px 12px; }
 .fiche-classement p { margin: 0; }
 @media (max-width: 1100px) { .fiche-colonnes { grid-template-columns: minmax(0, 1fr); } }
+
+.echelle-image { display: flex; align-items: center; gap: 3px; font-size: 13px; }
+.echelle-image > span:first-child { margin-right: 3px; }
+.echelle-image input { width: 40px; height: 28px; text-align: center; border: 1px solid var(--bord); border-radius: 6px; font: inherit; }
+.echelle-image button { width: 28px; padding: 0; }
+.nom-image { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.sur-image .reglages-bloc { gap: 0 12px; }
+.sur-image .reglages-bloc select { max-width: 230px; }

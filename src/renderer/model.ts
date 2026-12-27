@@ -38,6 +38,8 @@ export function positionPour(bloc: Pick<Bloc, 'type' | 'colonnes'>, p: PositionI
 }
 
 export interface ImageDansBloc {
+  /** Image seule répétée sur toute la largeur : hauteur du motif en mm. */
+  frise?: number;
   id: string;
   /** Identifiant dans la bibliothèque d'images. */
   imageId: string;
@@ -80,7 +82,7 @@ export interface Paragraphe {
   retire?: boolean;
 }
 
-export type TypeBloc = 'titre' | 'texte' | 'chant';
+export type TypeBloc = 'titre' | 'texte' | 'chant' | 'image';
 
 export interface Bloc {
   id: string;
@@ -156,7 +158,7 @@ export function nouveauBloc(type: TypeBloc): Bloc {
   return {
     id: nouvelId('bloc'),
     type,
-    titre: type === 'titre' ? 'Messe du [date]' : type === 'chant' ? 'Chant' : 'Texte',
+    titre: type === 'titre' ? 'Messe du [date]' : type === 'chant' ? 'Chant' : type === 'image' ? '' : 'Texte',
     sousTitre: type === 'titre' ? 'Paroisse [nom]' : undefined,
     texte: '',
     colonnes: 1,

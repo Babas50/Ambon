@@ -59,7 +59,7 @@ export function echelleApercu(o: OptionsApercu): number {
 
 export function construireApercu(livret: Livret, biblio: Map<string, ImageBibliotheque>, o: OptionsApercu): { contenu: HTMLElement; resultat: ResultatPagination } {
   const res = paginer(livret, biblio, livret.reglages);
-  const pages = construireToutesLesPages(res, livret, biblio);
+  const pages = construireToutesLesPages(res);
   const e = echelleApercu(o);
   const cles = ordreLecture(livret);
   const enTrop = res.pages.filter((p) => p.cle.startsWith('x')).map((p) => p.cle);

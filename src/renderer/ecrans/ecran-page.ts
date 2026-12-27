@@ -299,9 +299,21 @@ export class EcranPage {
   private rendreBarreImage(b: Bloc, img: ImageDansBloc) {
     const info = this.hote.biblio().get(img.imageId);
     const r = this.hote.reglagesImage(b, img);
+    const seul = b.type === 'image';
+    const index = this.hote.livret().blocs.indexOf(b);
+    const deplacer = (vers: number) => this.hote.modifier((l) => l.blocs.splice(vers, 0, ...l.blocs.splice(index, 1)));
+    const petit = (contenu: Node | string, aide: string, action: () => void, inactif = false) =>
+      h('button', { title: aide, 'aria-label': aide, disabled: inactif, onclick: action }, contenu);
     this.droite.replaceChildren(
-      h('button', { onclick: () => this.choisir(b.id) }, '← Texte'),
-      h('span', { class: 'nom-image' }, h('b', {}, info?.titre ?? 'Image introuvable'), info ? h('small', { title: `${info.auteur}, ${info.licence}` }, `${info.auteur}, ${info.licence}`) : null),
+      // Une image seule n'a pas de texte où revenir : sa barre porte l'ordre et la copie du bloc.
+      ...(seul
+        ? [
+            petit('↑', 'Monter le bloc', () => deplacer(index - 1), index === 0),
+            petit('↓', 'Descendre le bloc', () => deplacer(index + 1), index === this.hote.livret().blocs.length - 1),
+            petit(icone(ICONES.dupliquer), 'Dupliquer le bloc', () => this.hote.dupliquer(index)),
+          ]
+        : [h('button', { onclick: () => this.choisir(b.id) }, '← Texte')]),
+      h('span', { class: 'nom-image', title: info?.titre ?? '' }, h('b', {}, info?.titre ?? 'Image introuvable')),
       h('label', {}, 'Placement', r.placement),
       r.largeur,
       r.opacite,
@@ -315,7 +327,7 @@ export class EcranPage {
     const img = b?.images.find((i) => i.id === hote.image());
     if (!b || !img) return;
     const { retirer } = hote.reglagesImage(b, img);
-    hote.selectionner(b.id);
+    hote.selectionner(b.type === 'image' ? null : b.id);
     retirer();
   }
 
@@ -324,6 +336,8 @@ export class EcranPage {
   /** Va à un bloc (curseur dans son texte) ou à une image. */
   choisir(blocId: string | null, imageId: string | null = null, ecrire = true) {
     this.edition.quitter();
+    const vise = this.hote.livret().blocs.find((x) => x.id === blocId);
+    if (vise?.type === 'image') imageId ??= vise.images[0]?.id ?? null;
     this.hote.selectionner(blocId, imageId);
     if (!blocId || imageId) {
       this.planche.blur();

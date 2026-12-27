@@ -157,6 +157,36 @@ function elementImage(img: ImageDansBloc, ctx: ContexteRendu, largeur: number, h
   return el;
 }
 
+function figureImage(img: ImageDansBloc, classe: string, ctx: ContexteRendu): HTMLElement {
+  const d = dimensionsImage(img, ctx.biblio, CONTENU.largeur, ctx.reglages.echelleImages);
+  const fig = document.createElement('div');
+  fig.className = classe;
+  fig.appendChild(elementImage(img, ctx, d.largeur, d.hauteur));
+  return fig;
+}
+
+/**
+ * Motif répété : le dessin garde ses proportions. Il est agrandi ou réduit pour que les copies remplissent la largeur,
+ * sans dépasser un tiers d'agrandissement : au-delà, le reste est réparti entre les copies.
+ */
+function frise(img: ImageDansBloc, ctx: ContexteRendu): HTMLElement {
+  const ratio = ctx.biblio.get(img.imageId)?.ratio ?? 1;
+  const voulue = img.frise! * MM * ctx.reglages.echelleImages * ratio;
+  const jeu = 2 * MM;
+  const n = Math.max(1, Math.round((CONTENU.largeur + jeu) / (voulue + jeu)));
+  const largeur = Math.min((CONTENU.largeur - (n - 1) * jeu) / n, voulue * 1.33);
+  const bande = document.createElement('div');
+  bande.className = 'frise image-bloc';
+  bande.dataset.imageBloc = img.id;
+  for (let k = 0; k < n; k++) {
+    const el = elementImage(img, ctx, largeur, largeur / ratio);
+    el.className = '';
+    delete el.dataset.imageBloc;
+    bande.appendChild(el);
+  }
+  return bande;
+}
+
 /** Crée l'élément d'un fragment. Les colonnes sont équilibrées ensuite par `equilibrer` (élément attaché au DOM). */
 export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   const { bloc } = f;
@@ -168,6 +198,13 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
   section.style.fontSize = `${reglages.taillePolice}pt`;
 
   const colonnes = bloc.type === 'titre' ? 1 : bloc.colonnes;
+  if (bloc.type === 'image') {
+    // Image seule entre deux blocs : ni titre ni texte, et rien où poser le curseur.
+    section.contentEditable = 'false';
+    const img = bloc.images[0];
+    if (img) section.appendChild(img.frise ? frise(img, ctx) : figureImage(img, 'figure-dessus', ctx));
+    return section;
+  }
   // Les images du bas vont avec la fin du bloc, les autres avec son début.
   const parPosition = (p: PositionImage) =>
     bloc.images.filter((i) => positionPour(bloc, i.position) === p && (p === 'dessous' || p.startsWith('bas-') || p === 'centre-bas' ? f.dernier : f.premier));
@@ -206,13 +243,7 @@ export function rendreFragment(f: Fragment, ctx: ContexteRendu): HTMLElement {
     }
   }
 
-  const figure = (img: ImageDansBloc, classe: string) => {
-    const d = dimensionsImage(img, ctx.biblio, CONTENU.largeur, reglages.echelleImages);
-    const fig = document.createElement('div');
-    fig.className = classe;
-    fig.appendChild(elementImage(img, ctx, d.largeur, d.hauteur));
-    return fig;
-  };
+  const figure = (img: ImageDansBloc, classe: string) => figureImage(img, classe, ctx);
   parPosition('dessus').forEach((img) => section.appendChild(figure(img, 'figure-dessus')));
 
   const corps = document.createElement('div');

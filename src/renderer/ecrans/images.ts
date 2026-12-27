@@ -1,5 +1,4 @@
 // Bibliothèque des images : fonds original d'Ambon et images importées (logo, photos de la paroisse).
-// Chaque image porte sa source, son auteur et sa licence.
 
 import { nouvelId } from '../model';
 import type { ImageBibliotheque } from '../library/images';
@@ -22,35 +21,19 @@ function orientation(i: ImageBibliotheque) {
 }
 
 /** Formulaire d'une image ; renvoie les champs et une fonction qui applique les valeurs. */
-function formulaireImage(img: Partial<ImageBibliotheque>, logo: boolean, fonds = false) {
+function formulaireImage(img: Partial<ImageBibliotheque>) {
   const titre = entree(img.titre ?? '');
-  const source = entree(img.source ?? (logo ? 'Paroisse' : ''));
-  const auteur = entree(img.auteur ?? (logo ? 'Paroisse' : ''));
-  const licence = entree(img.licence ?? (logo ? 'Usage réservé à la paroisse' : ''));
   const usage = liste(USAGES, img.usage?.[0] ?? 'illustration');
   const themes = entree((img.theme ?? []).join(', '), { placeholder: 'Séparés par des virgules' });
-  const credit = h('input', { type: 'checkbox', checked: !!img.creditObligatoire }) as HTMLInputElement;
   return {
     champs: [
       champ('Titre', titre),
       h('div', { class: 'ligne-champs' }, champ('Usage', usage), champ('Thèmes', themes)),
-      // La source, l'auteur et la licence du fonds Ambon sont des faits : ils s'affichent sans se modifier.
-      ...(fonds
-        ? []
-        : [
-            h('div', { class: 'ligne-champs' }, champ('Source', source), champ('Auteur', auteur)),
-            champ('Licence ou autorisation', licence),
-            h('label', { class: 'case' }, credit, ' Crédit obligatoire dans le livret'),
-          ]),
     ],
     appliquer: (i: ImageBibliotheque) => {
       i.titre = titre.value.trim() || 'Image';
-      i.source = source.value.trim();
-      i.auteur = auteur.value.trim();
-      i.licence = licence.value.trim();
       i.usage = [usage.value as Usage];
       i.theme = themes.value.split(',').map((x) => x.trim()).filter(Boolean);
-      i.creditObligatoire = credit.checked;
     },
   };
 }
@@ -66,7 +49,7 @@ export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>,
     return informer('Image illisible', 'Ce fichier n’est pas une image PNG, JPEG ou SVG lisible.');
   }
   const logo = usage === 'logo';
-  const form = formulaireImage({ titre: logo ? 'Logo de la paroisse' : f.name.replace(/\.[^.]+$/, ''), usage: [usage] }, logo);
+  const form = formulaireImage({ titre: logo ? 'Logo de la paroisse' : f.name.replace(/\.[^.]+$/, ''), usage: [usage] });
   const taille = lu.pixels ? `${lu.pixels.largeur} × ${lu.pixels.hauteur} pixels` : 'image vectorielle, nette à toute taille';
   modale(logo ? 'Logo de la paroisse' : 'Importer une image', [h('img', { src: lu.donnees, alt: '', class: 'apercu-import' }), h('p', { class: 'vide' }, taille), ...form.champs], [
     { texte: 'Annuler', action: () => undefined },
@@ -81,11 +64,6 @@ export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>,
           theme: [],
           usage: [usage],
           ratio: lu.ratio,
-          auteur: '',
-          source: '',
-          licence: '',
-          urlLicence: '',
-          creditObligatoire: false,
           dateAjout: new Date().toISOString().slice(0, 10),
           pixels: lu.pixels,
           perso: true,
@@ -100,7 +78,7 @@ export async function importerImagePerso(biblio: Map<string, ImageBibliotheque>,
 }
 
 export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>) {
-  const etat = { recherche: '', usage: '', orientation: '', licence: '', origine: '', theme: '' };
+  const etat = { recherche: '', usage: '', orientation: '', origine: '', theme: '' };
   let courante: ImageBibliotheque | null = null;
   const grille = h('div', { class: 'grille-biblio' });
   const fiche = h('section', { class: 'fiche' });
@@ -114,14 +92,11 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
   });
 
   const choixTheme = h('select', { 'aria-label': 'Thème' }) as HTMLSelectElement;
-  const choixLicence = h('select', { 'aria-label': 'Licence' }) as HTMLSelectElement;
 
   const remplirChoix = () => {
     const c = new Intl.Collator('fr', { sensitivity: 'base' });
     const themes = [...new Set([...biblio.values()].flatMap((i) => i.theme))].sort(c.compare);
-    const licences = [...new Set([...biblio.values()].map((i) => i.licence).filter(Boolean))].sort(c.compare);
     remplirListe(choixTheme, [choixTous('Thème'), ...themes.map((t) => [t, t] as const)], etat.theme);
-    remplirListe(choixLicence, [choixTous('Licence', true), ...licences.map((t) => [t, t] as const)], etat.licence);
   };
 
   const afficher = () => {
@@ -133,10 +108,9 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     const visibles = tout
       .filter(
         (i) =>
-          correspond(etat.recherche, i.titre, i.theme, i.source, i.auteur) &&
+          correspond(etat.recherche, i.titre, i.theme) &&
           (!etat.usage || i.usage.includes(etat.usage as Usage)) &&
           (!etat.orientation || orientation(i) === etat.orientation) &&
-          (!etat.licence || i.licence === etat.licence) &&
           (!etat.theme || i.theme.includes(etat.theme)) &&
           (!etat.origine || (etat.origine === 'perso') === !!i.perso),
       )
@@ -159,21 +133,7 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     fiche.replaceChildren();
     const taille = i.pixels ? `${i.pixels.largeur} × ${i.pixels.hauteur} pixels (nette jusqu’à ${Math.round((i.pixels.largeur / 150) * 25.4)} mm de large)` : 'Vectorielle : nette à toute taille';
     fiche.append(h('img', { src: urlImage(i), alt: i.titre, class: 'apercu-fiche' }), h('p', { class: 'vide' }, taille));
-    const form = formulaireImage(i, i.usage.includes('logo'), !i.perso);
-    if (!i.perso)
-      fiche.append(
-        h(
-          'dl',
-          { class: 'meta' },
-          ...(
-            [
-              ['Source', i.source],
-              ['Auteur', i.auteur],
-              ['Licence', i.licence],
-            ] as const
-          ).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]),
-        ),
-      );
+    const form = formulaireImage(i);
     const supprimerImage = async () => {
       const utilisee = !i.perso || (await charger('livrets')).some((f) => f.livret.blocs.some((b) => b.images.some((x) => x.imageId === i.id)));
       const suite = utilisee ? 'Les livrets qui l’utilisent la gardent, et vous pourrez la remettre.' : 'Aucun livret ne l’utilise : elle est effacée.';
@@ -207,17 +167,13 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
     });
     return s;
   };
-  const recherche = h('input', { type: 'search', placeholder: 'Rechercher : mot-clé, source, auteur', 'aria-label': 'Rechercher' }) as HTMLInputElement;
+  const recherche = h('input', { type: 'search', placeholder: 'Rechercher : titre, thème', 'aria-label': 'Rechercher' }) as HTMLInputElement;
   recherche.addEventListener('input', () => {
     etat.recherche = recherche.value;
     afficher();
   });
   choixTheme.addEventListener('change', () => {
     etat.theme = choixTheme.value;
-    afficher();
-  });
-  choixLicence.addEventListener('change', () => {
-    etat.licence = choixLicence.value;
     afficher();
   });
 
@@ -260,7 +216,6 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
           'Orientation',
           true,
         ),
-        choixLicence,
         filtre(
           'origine',
           [
@@ -275,6 +230,6 @@ export function ecranImages(conteneur: HTMLElement, biblio: Map<string, ImageBib
       h('div', { class: 'corps-biblio' }, h('div', { class: 'colonne-liste' }, grille), fiche),
     ),
   );
-  fiche.append(h('p', { class: 'vide' }, 'Choisissez une image pour la modifier, la supprimer ou voir sa licence.'));
+  fiche.append(h('p', { class: 'vide' }, 'Choisissez une image pour la modifier ou la supprimer.'));
   afficher();
 }

@@ -23,8 +23,8 @@ export function imagesTropPetites(res: ResultatPagination, biblio: Map<string, I
   const parId = new Map(livret.blocs.flatMap((b) => b.images.map((i) => [i.id, i.imageId] as const)));
   for (const p of res.pages)
     for (const f of p.fragments)
-      f.element.querySelectorAll<HTMLImageElement>('img.image-bloc').forEach((el) => {
-        const info = biblio.get(parId.get(el.dataset.imageBloc ?? '') ?? '');
+      f.element.querySelectorAll<HTMLImageElement>('img.image-bloc, .frise img').forEach((el) => {
+        const info = biblio.get(parId.get(el.dataset.imageBloc ?? el.parentElement?.dataset.imageBloc ?? '') ?? '');
         if (!info) return;
         const dpi = resolutionImpression(info, parseFloat(el.style.width) / MM);
         if (dpi < RESOLUTION_MIN_DPI) titres.add(`${info.titre} (${Math.round(dpi)} dpi)`);
@@ -64,7 +64,7 @@ function styleTaillePage(css: string) {
  */
 export function preparerImpression(livret: Livret, biblio: Map<string, ImageBibliotheque>, type: TypeSortie): () => void {
   const res = paginer(livret, biblio, livret.reglages);
-  const pages = construireToutesLesPages(res, livret, biblio);
+  const pages = construireToutesLesPages(res);
   const racine = document.getElementById('impression')!;
   racine.replaceChildren();
   racine.dataset.type = type;

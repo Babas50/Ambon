@@ -244,6 +244,8 @@ try {
   verifier((await page.locator('.grille-biblio .vignette').count()) === 11, 'bibliothèque d’images : 11 filigranes');
   await page.locator('.grille-biblio .vignette').first().click();
   await capture('05-images');
+  const anciens = /source|auteur|licence|cr[ée]dit|droits/i;
+  verifier(!anciens.test(await page.locator('.ecran-biblio').innerText()) && !anciens.test(await page.getByLabel('Rechercher').getAttribute('placeholder')), 'images : ni source, ni auteur, ni licence, ni crédit');
   // Image du fonds : modifiée, supprimée de la liste, remise.
   await page.getByLabel('Titre', { exact: true }).fill('Agneau renommé');
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();

@@ -533,6 +533,79 @@ try {
   await pause(300);
   verifier((await bloc('b_titre')).images[0].imageId.startsWith('perso_'), 'logo de la paroisse placé depuis la barre');
 
+  // 13 quater. Image seule entre deux blocs : glisser, placements, barre sans débordement, retrait.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ouvrir();
+  const liste = () => page.evaluate(() => window.__ambon.livret().blocs.map((b) => ({ id: b.id, type: b.type, images: b.images })));
+  await page.locator('.rail button[data-volet="images"]').click();
+  await pause(200);
+  const avant = await liste();
+  const rang = avant.findIndex((b) => b.id === 'b_chant');
+  const glisser = async (depuis, versBloc) => {
+    await page.locator(`.planche .bloc[data-bloc-id="${versBloc}"]`).last().evaluate((el) => (document.querySelector('.apercu').scrollTop += el.getBoundingClientRect().bottom - 450));
+    await pause();
+    const a = await depuis.boundingBox();
+    const z = await page.locator(`.planche .bloc[data-bloc-id="${versBloc}"]`).last().boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(z.x + z.width / 2, z.y + z.height + 4, { steps: 8 });
+    const traits = await page.locator('.trait-depot').count();
+    await page.mouse.up();
+    await pause(300);
+    return traits;
+  };
+  const traits = await glisser(page.locator('.vignette:visible').first(), 'b_chant');
+  let blocs = await liste();
+  const seul = blocs[rang + 1];
+  verifier(traits === 1 && seul.type === 'image' && seul.images.length === 1 && seul.images[0].largeur === 30, 'image glissée entre deux blocs : trait doré, puis bloc image à 30 %');
+  const barreImage = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('.rangee')].map((x) => x.scrollWidth - x.clientWidth)));
+  const choisirSeul = () => page.locator(`.planche .bloc[data-bloc-id="${seul.id}"] .image-bloc`).click();
+  await choisirSeul();
+  await page.getByRole('button', { name: 'Largeur : plus' }).click();
+  await pause(200);
+  verifier((await liste())[rang + 1].images[0].largeur === 35, 'largeur réglée par pas de 5');
+  const placement = page.locator('.barre-page select[aria-label="Placement"]');
+  for (const [valeur, controle] of [['pleine', (i) => i.largeur === 100 && !i.frise], ['frise', (i) => i.frise === 8]]) {
+    await placement.selectOption(valeur);
+    await pause(300);
+    verifier(controle((await liste())[rang + 1].images[0]), `placement « ${valeur} »`);
+  }
+  const bande = await page.evaluate((id) => {
+    const b = document.querySelector(`.planche .bloc[data-bloc-id="${id}"] .frise`);
+    const imgs = [...b.querySelectorAll('img')];
+    return { n: imgs.length, deforme: imgs.some((i) => Math.abs(parseFloat(i.style.width) / parseFloat(i.style.height) / (i.naturalWidth / i.naturalHeight) - 1) > 0.02), large: imgs.reduce((t, i) => t + i.offsetWidth, 0) <= b.offsetWidth };
+  }, seul.id);
+  verifier(bande.n >= 2 && !bande.deforme && bande.large, `motif répété ${bande.n} fois, sans déformation ni débordement`);
+  await capture('image-entre-blocs');
+  for (const largeur of [1100, 1366, 1920]) {
+    await page.setViewportSize({ width: largeur, height: 760 });
+    await pause(200);
+    for (const valeur of ['frise', 'centre']) {
+      await placement.selectOption(valeur);
+      await pause(200);
+      verifier((await barreImage()) === 0, `barre d’une image seule (${valeur}) sans débordement à ${largeur} px`);
+    }
+  }
+  await page.setViewportSize({ width: 1100, height: 760 });
+  const logo = page.locator('.planche .bloc[data-bloc-id="b_titre"] img.image-bloc').first();
+  if (await logo.count()) {
+    await logo.click();
+    await pause(200);
+    verifier((await barreImage()) === 0, 'barre d’une image dans un bloc sans débordement à 1100 px');
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await pause(200);
+  // Au-dessus du chant : il est alors à la jointure du bloc précédent.
+  const dessus = blocs[rang - 1].id;
+  await glisser(page.locator(`.planche .bloc[data-bloc-id="${seul.id}"] .image-bloc`), dessus);
+  blocs = await liste();
+  verifier(blocs.findIndex((b) => b.id === seul.id) === rang && blocs.length === avant.length + 1, `bloc image déplacé en le glissant (rang ${blocs.findIndex((b) => b.id === seul.id)}, attendu ${rang})`);
+  await choisirSeul();
+  await page.getByRole('button', { name: 'Retirer l’image' }).click();
+  await pause(300);
+  verifier((await liste()).length === avant.length, 'retirer l’image supprime le bloc image');
+  await page.locator('.rail button[data-volet="plan"]').click();
+
   // 13 ter. Barre : mêmes boutons à la même place, quel que soit le bloc et la largeur de la fenêtre.
   // Pages : aucun défilement horizontal, à aucun zoom.
   const taille = page.viewportSize();
