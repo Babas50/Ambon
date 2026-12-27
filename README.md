@@ -22,14 +22,15 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 **Éditeur** :
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
-- mise en forme des textes et chants, propre à chaque livret : barre d'outils, tout le texte dans une seule zone avec le nom des couplets dans la marge, couplets retirés récupérables, retour à l'original ;
+- écriture directement dans la page imprimée, zoom jusqu'à 200 %, barre unique, volet repliable (plan, chants, textes, notes, images) ; ancien éditeur accessible pendant une version ;
+- mise en forme propre à chaque livret, couplets déplacés ou retirés depuis la marge et récupérables, retour à l'original ;
 - images glissées et aimantées : en haut, au milieu ou en bas, à gauche, au centre ou à droite, plus au-dessus, en dessous et filigrane à opacité réglable ;
 - pagination A5 sans jamais rien tronquer : chants coupés en strophes entières avec rappel du refrain, lectures coupées entre deux lignes sans veuve ni orpheline, alerte quand il faut tourner la page pendant un chant ;
 - aperçu avant impression : livret plié, feuilles à imprimer, version mail, identique aux exports ;
 - mise en page automatique (espaces, puis images, puis texte jusqu'à 9 pt, avertissement sous 10 pt), pistes mesurées pour gagner de la place (« Chercher de la place »), ajout d'une feuille après confirmation, retrait proposé quand elle devient inutile ;
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
 - alertes avant export ;
-- « Commencer sur la page suivante » pour un texte ou un chant, fenêtre flottante pour éditer le texte en grand (icône dans le coin du texte, ou double-clic sur la page) ;
+- « Page suivante » pour qu'un texte ou un chant commence toujours en haut d'une page ;
 - fonds de 55 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
 - import d'images personnelles (logo de la paroisse, photos) avec source, auteur et licence ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
@@ -59,6 +60,7 @@ npm run dev        # interface seule dans un navigateur (http://localhost:5173/?
 ```bash
 npm run test:proto      # Chromium sans écran : colonnes, glisser-déposer, débordement, exports
 npm run test:biblio     # Chromium sans écran : bibliothèques, livret de paroisse, chant inséré, recherche
+npm run test:page       # Chromium sans écran : écriture sur la page, coupures, accents, images, volet, fidélité à l'impression
 npm run test:edition    # Chromium sans écran : mise en forme des textes, texte d'un seul tenant, fenêtre flottante, annulation, coupures
 npm run test:import     # Chromium sans écran : lecture Word et PDF, écran de vérification, doublons, fiches mises en forme
 npm run test:conversion # conversion des archives par LibreOffice (à installer), pilotage de Word sous Windows
@@ -82,4 +84,4 @@ Construction manuelle, sous Windows uniquement : `npm.cmd run dist:win` (résult
 
 ## Organisation
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md), [docs/MISE-EN-FORME.md](docs/MISE-EN-FORME.md), [docs/ARCHIVES.md](docs/ARCHIVES.md) et [docs/IMPORT.md](docs/IMPORT.md).
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMAGES.md](docs/IMAGES.md), [docs/MISE-A-JOUR.md](docs/MISE-A-JOUR.md), [docs/APERCU-IMPRESSION.md](docs/APERCU-IMPRESSION.md), [docs/EDITEUR.md](docs/EDITEUR.md), [docs/MISE-EN-FORME.md](docs/MISE-EN-FORME.md), [docs/ARCHIVES.md](docs/ARCHIVES.md) et [docs/IMPORT.md](docs/IMPORT.md).

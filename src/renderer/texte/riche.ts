@@ -176,6 +176,8 @@ export function nomParagraphe(bloc: Bloc, paras: Paragraphe[], i: number): strin
 export interface Mot {
   blancs: Segment[];
   segments: Segment[];
+  /** Indice de son premier caractère dans le texte du paragraphe. */
+  debut: number;
   /** Le mot commence une ligne (vers de chant). */
   retour: boolean;
   /** Dernier mot : blancs de fin de paragraphe (lignes vides ajoutées). */
@@ -188,7 +190,7 @@ export function mots(p: Paragraphe): Mot[] {
   let i = 0;
   for (const m of t.matchAll(/[^ \t\n]+/g)) {
     const blancs = t.slice(i, m.index);
-    res.push({ blancs: extraire(p.segments, i, m.index), segments: extraire(p.segments, m.index, m.index + m[0].length), retour: blancs.includes('\n') });
+    res.push({ debut: m.index, blancs: extraire(p.segments, i, m.index), segments: extraire(p.segments, m.index, m.index + m[0].length), retour: blancs.includes('\n') });
     i = m.index + m[0].length;
   }
   if (res.length && i < t.length) res[res.length - 1].fin = extraire(p.segments, i, t.length);

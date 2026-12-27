@@ -53,6 +53,8 @@
 }
 .filigrane img { object-fit: contain; flex: none; }
 
+/* Les titres s'écrivent sur la page : une espace finale doit s'y voir. */
+.titre-livret, .titre-bloc, .sous-titre { white-space: pre-wrap; }
 .titre-livret {
   font-size: 2em;
   font-weight: 600;
