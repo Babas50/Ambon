@@ -546,3 +546,7 @@ button.discret { border-color: transparent; color: var(--gris); font-size: 13px;
 .nom-image { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 .sur-image .reglages-bloc { gap: 0 12px; }
 .sur-image .reglages-bloc select { max-width: 230px; }
+
+.effets-titre label { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+.effets-titre input { width: 58px; min-height: 30px; border: 1px solid var(--bord); border-radius: 6px; padding: 2px 4px; }
+.effets-titre select { min-height: 30px; border: 1px solid var(--bord); border-radius: 6px; background: #fff; padding: 2px 4px; }

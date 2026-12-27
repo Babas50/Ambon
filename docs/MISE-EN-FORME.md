@@ -66,3 +66,7 @@ Retour arrière au début d'un couplet le réunit au précédent. Un texte coll�
 ## Tests
 
 `npm run test:edition` (captures dans `test-output/edition/`).
+
+## Exception : le titre du livret (27/12/2026)
+
+Le titre du livret peut recevoir un dégradé de couleurs (décision de Sébastien). La limite au noir et au rouge des rubriques reste valable partout ailleurs. Détails : [EDITEUR.md](EDITEUR.md).

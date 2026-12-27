@@ -14,11 +14,24 @@ Codé le 27/12/2026 après le « go » de Sébastien sur la maquette (dossier `e
 - **Bandeau** : au bas de l'écran, seulement s'il y a une alerte ou un réglage à signaler. « Chercher de la place » est au pied de l'écran.
 - **Ancien éditeur** gardé en secours pendant une version : bouton « Ancien éditeur » en haut. Le choix est gardé sur le poste.
 
+## Titre du livret : courbure, relief et dégradé (27/12/2026)
+
+Codé après le « go » de Sébastien. Pas encore essayé sous Windows.
+
+- Trois réglages en bout de rangée « Bloc », éteints hors du titre : « Courbure » (0 à 180°), « Relief », « Dégradé » (or et bordeaux, bleu, gris). Tous désactivés par défaut.
+- Décision : les dégradés sont une exception, pour ce seul titre, à la limite du noir et du rouge des rubriques (23/12/2026).
+- Maj+Entrée ouvre une deuxième ligne ; en courbe, les lignes sont des arcs concentriques. Le sous-titre reste droit.
+- Pendant la frappe, le titre s'écrit à plat ; le dessin revient quand le curseur le quitte.
+- Un titre trop large pour la page reste sans effet, et le pied d'écran le dit.
+- L'ancien éditeur affiche le titre sur une ligne : l'y modifier retire le retour à la ligne.
+- Code : `layout/titre.ts`, une lettre par élément SVG, identique à l'écran et dans les exports.
+
 ## Clavier
 
 - Entrée : à la ligne. Deux fois : nouveau couplet ou paragraphe. Laissé vide, il disparaît.
 - Entrée au début d'un passage : une place s'ouvre avant lui.
 - Entrée dans un titre : passe au sous-titre ou au texte.
+- Maj+Entrée dans le titre du livret : deuxième ligne.
 - Ctrl+A : tout le texte du bloc, pas tout le livret. Une sélection à la souris s'arrête aussi à son bloc.
 - Suppr retire l'image choisie, Échap revient au texte.
 - Image entre deux blocs, frise et réglages chiffrés (27/12/2026) : voir [IMAGES.md](IMAGES.md).

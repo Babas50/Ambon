@@ -654,6 +654,40 @@ try {
   await pause();
   verifier(!(await texte('b_chant')).includes('gardé'), 'historique gardé d’un éditeur à l’autre');
 
+  // 15. Titre du livret : deux lignes, courbure, relief et dégradé.
+  await ouvrir('b_titre', { titre: 'Messe du [date]', images: [] });
+  const titrePlat = () => page.locator('.planche .titre-livret').isVisible();
+  await cliquer('b_titre', 'Messe', 0);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Control+A');
+  await taper('Dimanche');
+  await page.keyboard.press('Shift+Enter');
+  await taper('de la Pentecôte');
+  verifier((await bloc('b_titre')).titre === 'Dimanche\nde la Pentecôte', 'Maj+Entrée ouvre une deuxième ligne dans le titre');
+  verifier((await page.locator('.planche .titre-orne').count()) === 0, 'sans effet, le titre reste du texte');
+  const courbure = page.getByLabel('Courbure du titre, en degrés');
+  await courbure.fill('90');
+  await courbure.press('Enter');
+  await page.getByRole('button', { name: 'Relief' }).click();
+  await page.getByLabel('Dégradé du titre').selectOption('bordeaux');
+  await pause();
+  const effets = (await bloc('b_titre')).effets;
+  verifier(effets.courbure === 90 && effets.relief && effets.degrade === 'bordeaux', 'courbure, relief et dégradé enregistrés');
+  verifier((await page.locator('.planche .titre-orne svg').isVisible()) && !(await titrePlat()), 'le titre est dessiné avec ses effets');
+  await capture('15-titre-effets');
+  await page.locator('.planche .titre-orne svg').click();
+  await pause();
+  verifier((await titrePlat()) && !(await page.locator('.planche .titre-orne').isVisible()), 'un clic sur le titre le remet à plat pour l’écrire');
+  await taper(' !');
+  verifier((await bloc('b_titre')).titre.endsWith('Pentecôte !') && (await titrePlat()), 'la frappe s’ajoute au titre, resté à plat');
+  await cliquer('b_chant', 'ligne deux', 0);
+  await pause();
+  verifier(!(await titrePlat()), 'le curseur parti, le dessin revient');
+  await courbure.isDisabled().then((d) => verifier(d, 'effets éteints hors du titre'));
+  await ouvrir('b_titre', { titre: 'Un titre beaucoup trop long pour tenir sur une seule ligne de la page', effets: { relief: true } });
+  verifier((await page.locator('.planche .titre-orne').count()) === 0 && (await titrePlat()), 'titre trop long : laissé sans effet');
+  verifier(await page.getByText('Titre trop long pour les effets').isVisible(), 'titre trop long : signalé au pied de l’écran');
+
   verifier(erreurs.length === 0, `aucune erreur JavaScript${erreurs.length ? ' : ' + [...new Set(erreurs)].join(' | ') : ''}`);
 } catch (e) {
   verifier(false, `essai interrompu : ${e.stack} ${erreurs.join(' | ')}`);

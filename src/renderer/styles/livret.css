@@ -61,6 +61,11 @@
   line-height: 1.1;
   text-align: center;
 }
+.titre-livret.avec-effet:not(.en-saisie), .titre-livret.en-saisie + .titre-orne { display: none; }
+.titre-orne { text-align: center; margin: 0 0 0.3em; line-height: 0; user-select: none; }
+.titre-orne svg { overflow: visible; }
+/* Définitions des dégradés du titre : sans taille, mais jamais en `display: none`, qui les éteindrait. */
+.degrades { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sous-titre { text-align: center; font-style: italic; font-size: 1.15em; margin-bottom: 0.3em; }
 .titre-bloc {
   font-size: 1.15em;
@@ -101,7 +106,7 @@
 
 /* Mode impression : seul #impression est visible. */
 #impression { display: none; }
-body.mode-impression > *:not(#impression) { display: none !important; }
+body.mode-impression > *:not(#impression, .degrades) { display: none !important; }
 body.mode-impression { margin: 0; background: #fff; }
 body.mode-impression #impression { display: block; }
 .feuille-a4 {

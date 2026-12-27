@@ -19,6 +19,7 @@
 **Éditeur** :
 
 - blocs titre, texte et chant, sur 1 ou 2 colonnes équilibrées automatiquement ;
+- titre du livret en arc, avec relief et dégradé, sur une ou plusieurs lignes ;
 - écriture directement dans la page imprimée, zoom jusqu'à 200 %, barre unique, volet repliable (plan, chants, textes, notes, images) ; ancien éditeur accessible pendant une version ;
 - mise en forme propre à chaque livret, couplets déplacés ou retirés depuis la marge et récupérables, retour à l'original ;
 - images glissées et aimantées : en haut, au milieu ou en bas, à gauche, au centre ou à droite, plus au-dessus, en dessous et filigrane à opacité réglable ;

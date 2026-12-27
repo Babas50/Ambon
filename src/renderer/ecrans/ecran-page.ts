@@ -1,10 +1,11 @@
 // Écran d'édition sur la page (docs/EDITEUR.md) : barre unique, volet de gauche repliable, pages côte à côte où l'on
 // écrit, outils posés dans la marge, pied d'écran. L'état du livret et les actions restent dans editeur.ts.
 
-import type { Bloc, ImageDansBloc, Livret } from '../model';
+import type { Bloc, Degrade, EffetsTitre, ImageDansBloc, Livret } from '../model';
 import { libellePage, positionPour } from '../model';
 import { remplissage } from '../layout/pages';
 import { PAGE } from '../layout/rendu';
+import { DEGRADES, effetsActifs } from '../layout/titre';
 import { videImportant } from '../layout/optimisation';
 import type { ResultatPagination } from '../layout/pagination';
 import type { ImageBibliotheque } from '../library/images';
@@ -273,6 +274,7 @@ export class EcranPage {
         ),
         bouton('Logo', logo ? 'Changer le logo de la paroisse' : 'Ajouter le logo de la paroisse (bloc de titre)', () => hote.changerLogo(b.id), { disabled: !titre }),
       ),
+      this.groupeEffets(b, maj),
       // Les vignettes varient d'un bloc à l'autre : elles sont en bout de rangée. C'est ici qu'on atteint un filigrane.
       ...(b.images.length
         ? [
@@ -287,6 +289,32 @@ export class EcranPage {
           ]
         : []),
     );
+  }
+
+  /** Courbure, relief et dégradé du titre du livret. Le curseur quitte le titre, pour que le résultat se voie. */
+  private groupeEffets(b: Bloc, maj: (fn: (x: Bloc) => void) => void): HTMLElement {
+    const titre = b.type === 'titre';
+    const actifs = titre ? effetsActifs(b.effets) : null;
+    const regler = (valeurs: EffetsTitre) => {
+      this.edition.quitter();
+      this.planche.blur();
+      getSelection()?.removeAllRanges();
+      maj((x) => (x.effets = { ...x.effets, ...valeurs }));
+      this.rendreBarre();
+    };
+    const courbure = h('input', { type: 'number', min: '0', max: '180', step: '5', disabled: !titre, 'aria-label': 'Courbure du titre, en degrés' }) as HTMLInputElement;
+    courbure.value = String(actifs?.courbure ?? 0);
+    courbure.addEventListener('change', () => regler({ courbure: Math.min(180, Math.max(0, Number(courbure.value) || 0)) }));
+    const degrade = h(
+      'select',
+      { disabled: !titre, 'aria-label': 'Dégradé du titre' },
+      h('option', { value: '' }, 'Sans dégradé'),
+      ...Object.entries(DEGRADES).map(([v, d]) => h('option', { value: v }, d.nom)),
+    ) as HTMLSelectElement;
+    degrade.value = actifs?.degrade ?? '';
+    degrade.addEventListener('change', () => regler({ degrade: (degrade.value || undefined) as Degrade | undefined }));
+    const relief = h('button', { disabled: !titre, title: 'Donner du relief au titre', 'aria-pressed': String(!!actifs?.relief), onclick: () => regler({ relief: !actifs?.relief }) }, 'Relief');
+    return h('div', { class: 'groupe-bloc effets-titre', role: 'group', 'aria-label': 'Effets du titre' }, h('label', {}, 'Courbure', courbure, '°'), relief, degrade);
   }
 
   /** La frappe ne refait pas la barre : « Rétablir l'original » s'allume dès la première modification. */
@@ -435,6 +463,8 @@ export class EcranPage {
       const raison = r.pages.some((p) => p.tropPlein) ? 'Un paragraphe est plus haut qu’une page.' : `Dépasse de ${r.pagesEnTrop} page${r.pagesEnTrop > 1 ? 's' : ''}.`;
       this.etat.append(h('span', { class: 'alerte', role: 'alert' }, `${raison} Aucun texte n’est coupé.`), h('button', { class: 'principal', onclick: this.hote.miseEnPageAuto }, 'Mise en page automatique'));
     }
+    if (this.planche.querySelector('[data-effet-impossible]'))
+      this.etat.append(h('span', { class: 'alerte', role: 'alert' }, 'Titre trop long pour les effets : coupez-le avec Maj+Entrée.'));
     if (!r.tient || videImportant(r)) this.etat.append(h('button', { onclick: this.hote.chercherDeLaPlace }, 'Chercher de la place'));
     this.jauges.replaceChildren(
       ...r.pages.map((p) => {
