@@ -4,7 +4,7 @@
 
 Référence fonctionnelle : le cahier des charges et les maquettes du projet. Toute décision nouvelle y est reportée.
 
-## État : version 0.10
+## État : version 0.11
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -15,6 +15,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - Import de chants, de textes et de notes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
 - Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation, licence ;
 - Archives : anciens livrets Word convertis en PDF allégés par Word ou LibreOffice, ou PDF ajoutés directement, classés par date, voir [docs/ARCHIVES.md](docs/ARCHIVES.md) ;
+- Convertir Word en PDF : un dossier de documents Word donne des PDF allégés à côté des originaux, sans logiciel à installer, voir [docs/CONVERTISSEUR.md](docs/CONVERTISSEUR.md) ;
 - Paroisse : une seule, avec ses communes et son logo, repris dans les nouveaux livrets ; les livrets déjà faits gardent l'ancien nom et l'ancien logo ;
 - partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, modifier et supprimer sur chaque ligne, enregistrement en variante ou en remplacement, « Sauvegarder la bibliothèque » et « Importer une sauvegarde » avec détection des doublons ;
 - « Sauvegarder tout » : copie de toutes les bibliothèques en un clic.

@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { BaseAmbon } from './bdd';
 import { arreterArchives, installerArchives } from './archives';
+import { arreterConvertisseur, installerConvertisseur } from './convertisseur';
 import { installerMiseAJour, sauvegarderAvantMiseAJour } from './miseajour';
 
 const DPI_PNG = 300;
@@ -28,6 +29,7 @@ function bdd(): BaseAmbon {
 }
 
 installerArchives(bdd);
+installerConvertisseur();
 installerMiseAJour({ cheminBase: () => bdd().chemin, sauvegarder: (d) => bdd().sauvegarderVers(d) });
 
 ipcMain.handle('bdd:lister', (_e, c: string) => bdd().lister(c));
@@ -168,6 +170,7 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => {
   arreterArchives();
+  arreterConvertisseur();
   // Une mise à jour téléchargée s'installe à la fermeture : copie de la base juste avant.
   try {
     sauvegarderAvantMiseAJour();

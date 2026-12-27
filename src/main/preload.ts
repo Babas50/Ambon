@@ -28,6 +28,21 @@ contextBridge.exposeInMainWorld('ambonArchives', {
   ouvrir: (id: string) => ipcRenderer.invoke('archives:ouvrir', id),
 });
 
+contextBridge.exposeInMainWorld('ambonConvertisseur', {
+  etat: () => ipcRenderer.invoke('convertisseur:etat'),
+  preparer: () => ipcRenderer.invoke('convertisseur:preparer'),
+  annuler: () => ipcRenderer.invoke('convertisseur:annuler'),
+  commencer: (premier: File, niveaux: number, ppp: number) => ipcRenderer.invoke('convertisseur:commencer', webUtils.getPathForFile(premier), niveaux, ppp),
+  convertir: (fichier: File, sousDossiers: string[]) => ipcRenderer.invoke('convertisseur:convertir', webUtils.getPathForFile(fichier), sousDossiers),
+  terminer: (bilan: string) => ipcRenderer.invoke('convertisseur:terminer', bilan),
+  ouvrir: () => ipcRenderer.invoke('convertisseur:ouvrir'),
+  surProgression: (f: (p: { etape: string; recus: number; total: number }) => void) => {
+    const ecouteur = (_e: unknown, p: { etape: string; recus: number; total: number }) => f(p);
+    ipcRenderer.on('convertisseur:progression', ecouteur);
+    return () => void ipcRenderer.removeListener('convertisseur:progression', ecouteur);
+  },
+});
+
 contextBridge.exposeInMainWorld('ambonMaj', {
   version: () => ipcRenderer.invoke('maj:version'),
   verifier: (manuel: boolean) => ipcRenderer.invoke('maj:verifier', manuel),

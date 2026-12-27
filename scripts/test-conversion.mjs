@@ -3,11 +3,13 @@
 
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 const { Convertisseur, SCRIPT_WORD, estPdf, estProtege, trouverMoteurs } = createRequire(import.meta.url)(path.resolve('dist-electron/conversion.js'));
+const { dossierProgrammes, preparerMoteur } = createRequire(import.meta.url)(path.resolve('dist-electron/moteur.js'));
 const fixtures = path.resolve('scripts/fixtures/import');
 const sortie = path.resolve('test-output/conversion');
 await mkdir(sortie, { recursive: true });
@@ -78,6 +80,25 @@ function New-Object($ComObject) {
     verifier((await repli.convertir(original, 'docx'))?.outil === 'LibreOffice', 'Word impossible à démarrer : LibreOffice prend le relais');
     await repli.terminer();
   }
+}
+
+if (process.platform === 'win32') {
+  // Moteur d'Ambon : vrai téléchargement, vraie mise en place, dans un dossier accentué avec des espaces.
+  const racine = path.join(sortie, 'Moteur d’Élodie');
+  await rm(racine, { recursive: true, force: true });
+  const debut = Date.now();
+  const erreur = await preparerMoteur({ racine, telecharger: fetch, signal: AbortSignal.timeout(15 * 60_000), surProgression: () => undefined }).then(() => null, (e) => e);
+  const programmes = dossierProgrammes(racine);
+  verifier(!erreur && existsSync(path.join(programmes, 'soffice.com')), `moteur d'Ambon mis en place en ${Math.round((Date.now() - debut) / 1000)} s ${erreur ?? ''}`);
+  console.log('Contenu :', (await readdir(racine)).join(), '/', (await readdir(path.dirname(programmes))).join());
+  console.log('Polices :', (await readdir(path.join(programmes, '..', 'share', 'fonts', 'truetype'))).length, '/ System64 :', (await readdir(path.join(programmes, '..', 'System64'))).join());
+  // Livrées avec le moteur : un ordinateur sans les composants de Visual C++ doit aussi pouvoir convertir.
+  for (const dll of ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll']) verifier(existsSync(path.join(programmes, dll)), `${dll} à côté du moteur`);
+  const [moteur] = (await trouverMoteurs(programmes)).filter((m) => m.nom === 'LibreOffice');
+  verifier(moteur?.programme.startsWith(racine), 'moteur d’Ambon préféré au LibreOffice installé');
+  const m = new Convertisseur([moteur]);
+  for (const nom of ['Tableau et image.docx', 'Chant d_essai à lignes vides.docx']) verifier((await m.convertir(await lire(nom), 'docx'))?.outil === 'LibreOffice', `moteur d'Ambon : ${nom} converti`);
+  await m.terminer();
 }
 
 if (echecs.length) {

@@ -58,7 +58,7 @@ function chantsDuLivret(f: FicheLivret): string[] {
   return f.livret.blocs.filter((b) => b.type === 'chant').map((b) => b.titre);
 }
 
-export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void, ouvrirArchives: () => void, surSuppression: (id: string) => void) {
+export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, ImageBibliotheque>, ouvrirLivret: (f: FicheLivret) => void, ouvrirArchives: () => void, ouvrirConvertisseur: () => void, surSuppression: (id: string) => void) {
   let fiches = await charger('livrets');
   let cats = await categories();
   let paroisses = await fichesParoisse();
@@ -97,6 +97,7 @@ export async function ecranLivrets(conteneur: HTMLElement, biblio: Map<string, I
       }),
       h('button', { class: 'gerer', onclick: gererCategories }, 'Gérer les catégories'),
       h('button', { class: 'gerer', onclick: ouvrirArchives, title: 'Anciens livrets conservés en PDF' }, `Archives (${nombreArchives})`),
+      h('button', { class: 'gerer', onclick: ouvrirConvertisseur, title: 'Un dossier de documents Word, converti en PDF légers' }, 'Convertir Word en PDF'),
     );
     const etiquettes = toutesLesEtiquettes(fiches);
     if (!etiquettes.includes(etat.etiquette)) etat.etiquette = '';
