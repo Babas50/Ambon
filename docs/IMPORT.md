@@ -1,6 +1,6 @@
 # Import de textes, de chants et de notes depuis Word et PDF
 
-Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows ni sur de vrais fichiers de la paroisse.
+Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Essayé sous Windows et approuvé par Sébastien le 27/12/2026.
 
 ## Décisions
 
@@ -149,7 +149,7 @@ Lancer cette seconde étape demande d'abord un essai sur quelques scans réels :
 
 `npm run test:import` (captures dans `test-output/import/`), et l'import dans la vraie application avec `npm run test:electron`. Fichiers d'essai fabriqués par `scripts/generer_fixtures_import.py`, sans texte liturgique réel : lignes vides, retours simples, numérotation automatique, styles, insécables, image, tableau, colonnes, scan, PDF protégé, fichiers abîmés, dossier avec sous-dossiers, document contenant du code, échec d'écriture.
 
-**Reste à faire** : essai sous Windows, sur une dizaine de vrais fichiers de Sébastien. Ils restent hors du dépôt, car celui-ci est public. Non essayés : document Word protégé par un mot de passe, PDF à police incohérente, fichier OneDrive non téléchargé.
+**Essai** : import approuvé sous Windows le 27/12/2026. Les vrais fichiers restent hors du dépôt, car celui-ci est public. Non essayés : document Word protégé par un mot de passe, PDF à police incohérente, fichier OneDrive non téléchargé.
 
 ## Suite
 
