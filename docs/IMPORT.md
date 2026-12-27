@@ -149,7 +149,7 @@ Lancer cette seconde étape demande d'abord un essai sur quelques scans réels :
 
 `npm run test:import` (captures dans `test-output/import/`), et l'import dans la vraie application avec `npm run test:electron`. Fichiers d'essai fabriqués par `scripts/generer_fixtures_import.py`, sans texte liturgique réel : lignes vides, retours simples, numérotation automatique, styles, insécables, image, tableau, colonnes, scan, PDF protégé, fichiers abîmés, dossier avec sous-dossiers, document contenant du code, échec d'écriture.
 
-**Essai** : import approuvé sous Windows le 27/12/2026. Les vrais fichiers restent hors du dépôt, car celui-ci est public. Non essayés : document Word protégé par un mot de passe, PDF à police incohérente, fichier OneDrive non téléchargé.
+**Essai** : import approuvé sous Windows le 27/12/2026. Les vrais fichiers restent hors du dépôt, car celui-ci est public. Trois cas non essayés, écartés par Sébastien le 27/12/2026 car jamais rencontrés, à revoir si l’un d’eux se présente : document Word protégé par un mot de passe, PDF à police incohérente, fichier OneDrive non téléchargé.
 
 ## Suite
 
