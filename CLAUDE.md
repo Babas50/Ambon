@@ -7,7 +7,7 @@ Logiciel Windows 11 d'édition de livrets de messe. Démarrage et tests : README
 - Ne pas coder sans un « go » explicite de Sébastien. Proposer d'abord, avec une maquette si l'écran change.
 - Répondre en français, verdict d'abord, sans tiret cadratin.
 - Reporter toute décision nouvelle, datée, dans le document de `docs/` concerné, et rappeler à Sébastien de la reporter dans le cahier des charges.
-- Le cahier des charges et les maquettes sont hors du dépôt. Les demander si un point en dépend. Le cahier s'arrête au 23/12/2026 : s'il contredit `docs/` ou ce fichier, le signaler et suivre la décision la plus récente.
+- Le cahier des charges et les maquettes sont hors du dépôt. Les demander si un point en dépend. Le cahier est à jour au 27/12/2026 : s'il contredit ensuite `docs/` ou ce fichier, le signaler et suivre la décision la plus récente.
 
 ## Décisions figées
 
