@@ -89,9 +89,8 @@ Principe : **rien ne bouge dans l'ordre du livret sans accord**. L'ordre d'une m
 | Passer un chant à vers courts en deux colonnes | « Chant d'envoi en 2 colonnes : gain 38 mm » |
 | Réduire une image précise | « Colombe à 60 % : gain 12 mm » |
 | Passer une image en filigrane | « Croix glorieuse en filigrane : gain 30 mm » |
-| Échanger deux blocs **marqués « ordre libre »** | « Échanger Annonces et Prière finale : le livret tient sur 4 pages » |
 
-Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler la défait). Le marquage « ordre libre » est une case à cocher par bloc, décochée par défaut : sans case cochée, aucun réordonnancement n'est proposé (choix E).
+Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler la défait). Ambon ne propose jamais de changer l'ordre des blocs : la case « ordre libre » (choix E) a été retirée le 27/12/2026 à la demande de Sébastien.
 
 **Étape 4, remplissage harmonieux (option)** : quand tout tient avec de la marge, l'espace restant d'une page peut être réparti entre ses blocs (espacement jusqu'à 150 %) au lieu de rester en bas. Sauf la dernière page, qui garde les crédits en pied. Désactivé par défaut (choix F).
 
@@ -142,7 +141,7 @@ Tableau d'origine, pour mémoire :
 - **Coupures** : règles 1 à 5, 7 et 8 comme décrites. Coupure entre deux lignes **pour les textes en une colonne seulement** ; en deux colonnes, la coupure reste entre paragraphes (risque signalé plus bas). Un chant de moins de 4 strophes ne se coupe pas, sauf s'il ne tient pas sur une page entière.
 - **Doubles pages (règle 6)** : seule l'alerte est codée (« il faut tourner la page pendant le chant », dans le bandeau). Ambon ne déplace rien pour l'éviter : cela recréerait des vides, contraire à l'objectif.
 - **Mise en page automatique** : pas de 5 % et 0,25 pt, dichotomie ; plus rapide qu'avant (environ 1,2 s au lieu de 1,9 s sur le livret de test). Avertissement dans le bandeau sous 10 pt.
-- **Chercher de la place** : bouton du bandeau quand le contenu dépasse ou qu'une page autre que la dernière est vide à plus de 25 %. Pistes : chant en 2 colonnes, image réduite à 60 % de sa taille, image en filigrane, échange de deux blocs « ordre libre ». Gain affiché en millimètres. Case « Ordre libre » dans le panneau du bloc.
+- **Chercher de la place** : bouton du bandeau quand le contenu dépasse ou qu'une page autre que la dernière est vide à plus de 25 %. Pistes : chant en 2 colonnes, image réduite à 60 % de sa taille, image en filigrane. Gain affiché en millimètres.
 - **Dépassement** : la fenêtre propose d'abord les pistes qui suffisent (suivies d'une mise en page automatique), puis « Ajouter une feuille ». L'encart n'est plus proposé ; un livret qui en a un reste lisible et exportable, et le bandeau propose « Retirer l'encart » quand le contenu tient sans lui. Même chose pour une feuille devenue inutile (« Retirer la dernière feuille »).
 - **Remplissage harmonieux** : case « Répartir l'espace restant » dans l'en-tête de l'aperçu, enregistrée avec le livret, appliquée aussi aux exports.
 - **Tests ajoutés** (`scripts/test-prototype.mjs`) : trois vues, absence de marques d'édition, aperçu identique à l'export page par page, lecture coupée entre deux lignes avec au moins 2 lignes de chaque côté, chant coupé en strophes entières avec refrain rappelé, alerte « tourner la page », pistes sans modification du livret et sans échange non autorisé, retrait de feuille proposé et non appliqué.

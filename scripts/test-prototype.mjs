@@ -306,7 +306,7 @@ try {
   const pistes = await page.evaluate(() => window.__ambon.chercherDeLaPlace());
   const apresPistes = await page.evaluate(() => JSON.stringify(window.__ambon.livret()));
   verifier(pistes.length > 0 && avantPistes === apresPistes, `pistes pour gagner de la place sans rien changer : ${pistes.slice(0, 3).map((x) => `${x.libelle} (${x.gainMm} mm)`).join(' ; ')}`);
-  verifier(!pistes.some((x) => x.libelle.startsWith('Échanger')), 'aucun échange de blocs proposé sans « ordre libre »');
+  verifier(!pistes.some((x) => x.libelle.startsWith('Échanger')), 'aucun échange de blocs proposé');
 
   // 4 septies. Feuille devenue inutile : retrait proposé, pas automatique (livret de démonstration, qui tient en 4 pages).
   await page.goto(url);

@@ -260,7 +260,13 @@ try {
   // Sélection à la souris d'une page à l'autre, puis gras.
   await page.locator('.pied-editeur select').selectOption('page');
   await pause();
-  await page.evaluate(() => (document.querySelector('.apercu').scrollLeft = 0));
+  // Les deux morceaux peuvent être sur deux rangées de pages : la coupure au milieu de l'écran.
+  await page.evaluate((debut) => {
+    const p = [...document.querySelectorAll('.planche .bloc[data-bloc-id="b_lecture"] .corps p')].find((x) => x.textContent.startsWith(debut));
+    const zone = document.querySelector('.apercu');
+    const r = zone.getBoundingClientRect();
+    zone.scrollTop += p.getBoundingClientRect().top - r.top - r.height / 2;
+  }, co.debut);
   const lieux = await page.evaluate(
     ([fin, debut]) => {
       const ps = [...document.querySelectorAll('.planche .bloc[data-bloc-id="b_lecture"] .corps p')];
@@ -443,6 +449,7 @@ try {
   verifier(await page.locator('.barre-page.sur-image').isVisible(), 'filigrane atteint depuis la barre');
   // Glisser depuis le volet.
   await page.locator('.rail [data-volet="images"]').click();
+  await page.locator('.planche .bloc[data-bloc-id="b_lecture"]').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const v = await page.locator('.vignette').first().boundingBox();
   const cible = await page.locator('.planche .bloc[data-bloc-id="b_lecture"]').first().boundingBox();
   await page.mouse.move(v.x + 20, v.y + 20);
@@ -504,30 +511,60 @@ try {
   await pause(300);
   verifier((await page.evaluate(() => window.__ambon.livret().pages)) === 8, 'feuille ajoutée après confirmation');
 
-  // 13 bis. Menu « Plus » : rétablir l'original, titre à ajouter, logo.
+  // 13 bis. Réglages rares, dans la barre : rétablir l'original, titre à ajouter, logo.
   await ouvrir('b_chant');
   const origine = await texte('b_chant');
   await cliquer('b_chant', 'ligne deux', 0);
   await taper('modifié ');
-  await page.locator('.menu-plus summary').click();
   await page.getByRole('button', { name: 'Rétablir l’original' }).click();
   await pause();
   verifier((await texte('b_chant')) === origine, 'Rétablir l’original');
   await page.evaluate(() => window.__ambon.modifier((l) => (l.blocs.find((b) => b.id === 'b_chant').titre = '')));
   await pause();
-  await page.locator('.menu-plus summary').click();
-  await page.getByRole('button', { name: 'Ajouter un titre au bloc' }).click();
+  await page.getByRole('button', { name: 'Titre du bloc' }).click();
   await taper('Titre neuf');
   await pause();
   verifier((await bloc('b_chant')).titre === 'Titre neuf', 'titre ajouté à un bloc qui n’en avait pas');
   await cliquer('b_titre', 'Messe', 2);
-  await page.locator('.menu-plus summary').click();
   const fichier = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /logo de la paroisse/ }).click();
   await (await fichier).setFiles(path.resolve('scripts/fixtures/logo-test.png'));
   await page.locator('.modale button.principal').click();
   await pause(300);
-  verifier((await bloc('b_titre')).images[0].imageId.startsWith('perso_'), 'logo de la paroisse placé depuis le menu');
+  verifier((await bloc('b_titre')).images[0].imageId.startsWith('perso_'), 'logo de la paroisse placé depuis la barre');
+
+  // 13 ter. Barre : mêmes boutons à la même place, quel que soit le bloc et la largeur de la fenêtre.
+  // Pages : aucun défilement horizontal, à aucun zoom.
+  const taille = page.viewportSize();
+  for (const largeur of [1180, 1366, 1536, 1920]) {
+    await page.setViewportSize({ width: largeur, height: 760 });
+    const places = new Set();
+    let deborde = 0;
+    for (const { id } of await page.evaluate(() => window.__ambon.livret().blocs.map((b) => ({ id: b.id })))) {
+      await page.locator(`.liste-blocs li[data-bloc-id="${id}"] .nom`).click();
+      await pause();
+      const r = await page.evaluate(() => ({
+        places: [...document.querySelectorAll('.barre-page button:not(.image-du-bloc)')].filter((b) => b.offsetWidth).map((b) => [b.offsetWidth, ...['left', 'top'].map((c) => Math.round(b.getBoundingClientRect()[c]))].join('/')).join(),
+        deborde: Math.max(...[...document.querySelectorAll('.rangee')].map((x) => x.scrollWidth - x.clientWidth)),
+      }));
+      places.add(r.places);
+      deborde = Math.max(deborde, r.deborde);
+    }
+    verifier(places.size === 1 && deborde === 0, `barre identique pour tous les blocs à ${largeur} px (${places.size} disposition, ${deborde} px en trop)`);
+    const larges = [];
+    for (const z of ['page', 'largeur', '0.75', '1', '1.25', '1.5', '2']) {
+      await page.locator('.pied-editeur select').selectOption(z);
+      await pause();
+      if (await page.evaluate(() => { const a = document.querySelector('.apercu').getBoundingClientRect(); return [...document.querySelectorAll('.echelle')].some((e) => e.getBoundingClientRect().left < a.left || e.getBoundingClientRect().right > a.right); })) larges.push(z);
+    }
+    verifier(!larges.length, `pages dans la largeur visible à tous les zooms, à ${largeur} px${larges.length ? ` : ${larges}` : ''}`);
+  }
+  await page.setViewportSize(taille);
+  await page.locator('.pied-editeur select').selectOption('1');
+  await pause();
+  await page.locator('.jauges button').nth(2).click();
+  await pause(800);
+  verifier(await page.evaluate(() => { const a = document.querySelector('.apercu').getBoundingClientRect(); const p = document.querySelectorAll('.echelle')[2].getBoundingClientRect(); return p.top < a.bottom - 100 && p.bottom > a.top; }), 'un clic sur la jauge mène à la page 3');
 
   // 14. L'ancien éditeur reste accessible, et on en revient, sans rien perdre.
   await ouvrir('b_chant');

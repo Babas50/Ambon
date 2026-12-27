@@ -77,25 +77,45 @@ try {
   verifier((await page.locator('.ligne-fiche').count()) === 3 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 1, 'enregistrement comme variante (l’original reste)');
   await capture('02-chants');
 
-  // Modifier et Supprimer depuis la liste.
-  await page.locator('.liste-fiches li', { hasText: 'Autre chant' }).getByRole('button', { name: /^Modifier/ }).click();
+  // La fiche s'ouvre d'un clic sur sa ligne ; la suppression passe par les cases à cocher.
+  const cocher = (nom) => page.locator('.liste-fiches li', { hasText: nom }).getByRole('checkbox').check();
+  const supprimerCochees = () => page.locator('.barre-selection').getByRole('button', { name: 'Supprimer' }).click();
+  await page.locator('.liste-fiches li', { hasText: 'Autre chant' }).locator('.ligne-fiche').click();
   await page.waitForTimeout(100);
+  await page.getByLabel('Titre', { exact: true }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' corrigé');
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
   await page.waitForTimeout(150);
-  verifier((await page.locator('.ligne-fiche', { hasText: 'Autre chant corrigé' }).count()) === 1 && (await page.locator('.ligne-fiche').count()) === 3, 'Modifier : la fiche est changée, pas dupliquée');
-  await page.locator('.liste-fiches li', { hasText: '(variante)' }).getByRole('button', { name: /^Supprimer/ }).click();
+  verifier((await page.locator('.ligne-fiche', { hasText: 'Autre chant corrigé' }).count()) === 1 && (await page.locator('.ligne-fiche').count()) === 3, 'fiche ouverte depuis la liste : changée, pas dupliquée');
+  await cocher('(variante)');
+  await supprimerCochees();
   await page.locator('.modale').getByRole('button', { name: 'Annuler' }).click();
   verifier((await page.locator('.ligne-fiche').count()) === 3, 'Supprimer, puis Annuler : rien ne change');
   const sauvegarde = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Sauvegarder la bibliothèque' }).click();
   const fichierSauvegarde = path.join(sortie, 'chants.json');
   await (await sauvegarde).saveAs(fichierSauvegarde);
-  await page.locator('.liste-fiches li', { hasText: '(variante)' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await cocher('(variante)');
+  await supprimerCochees();
   await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
   await page.waitForTimeout(150);
   verifier((await page.locator('.ligne-fiche').count()) === 2 && (await page.locator('.ligne-fiche', { hasText: '(variante)' }).count()) === 0, 'Supprimer depuis la liste, après confirmation');
+  // Suppression groupée : annulable, et jamais une fiche masquée par un filtre.
+  const nombre = () => page.locator('.ligne-fiche').count();
+  await page.getByLabel('Tout cocher').check();
+  await page.getByRole('searchbox').fill('eveil');
+  verifier((await page.locator('.nombre-cochees').textContent()) === '1 fiche cochée', 'une fiche masquée par la recherche n’est plus cochée');
+  await page.getByRole('searchbox').fill('');
+  await page.locator('.barre-selection input').check();
+  await supprimerCochees();
+  verifier((await page.locator('.modale').textContent()).includes('Supprimer 2 fiches'), 'la confirmation annonce le nombre de fiches');
+  await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
+  await page.waitForTimeout(150);
+  verifier((await nombre()) === 0, 'suppression de toutes les fiches cochées');
+  await page.getByRole('button', { name: 'Annuler la suppression' }).click();
+  await page.waitForTimeout(150);
+  verifier((await nombre()) === 2 && (await page.evaluate(() => JSON.parse(localStorage.getItem('ambon.bdd.chants')).length)) === 2, 'suppression groupée annulée');
   const reprise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importer une sauvegarde' }).click();
   await (await reprise).setFiles(fichierSauvegarde);
@@ -167,7 +187,8 @@ try {
   await page.getByRole('button', { name: 'Sauvegarder la bibliothèque' }).click();
   const fichierNotes = path.join(sortie, 'notes.json');
   await (await copieNotes).saveAs(fichierNotes);
-  await page.locator('.liste-fiches li', { hasText: 'ÉTÉ' }).getByRole('button', { name: /^Supprimer/ }).click();
+  await cocher('ÉTÉ');
+  await supprimerCochees();
   await page.locator('.modale').getByRole('button', { name: 'Supprimer' }).click();
   await page.waitForTimeout(150);
   const repriseNotes = page.waitForEvent('filechooser');

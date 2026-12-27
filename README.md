@@ -17,7 +17,7 @@ Référence fonctionnelle : le cahier des charges et les maquettes du projet. To
 - Archives : anciens livrets Word convertis en PDF allégés par Word ou LibreOffice, ou PDF ajoutés directement, classés par date, voir [docs/ARCHIVES.md](docs/ARCHIVES.md) ;
 - Convertir Word en PDF : un dossier de documents Word donne des PDF allégés à côté des originaux, sans logiciel à installer, voir [docs/CONVERTISSEUR.md](docs/CONVERTISSEUR.md) ;
 - Paroisse : une seule, avec ses communes et son logo, repris dans les nouveaux livrets ; les livrets déjà faits gardent l'ancien nom et l'ancien logo ;
-- partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, modifier et supprimer sur chaque ligne, enregistrement en variante ou en remplacement, « Sauvegarder la bibliothèque » et « Importer une sauvegarde » avec détection des doublons ;
+- partout : recherche sans accents ni majuscules, filtres combinables, favoris, étiquettes, tris, fiche modifiable d'un clic sur sa ligne, cases à cocher pour supprimer plusieurs fiches (annulable), enregistrement en variante ou en remplacement, « Sauvegarder la bibliothèque » et « Importer une sauvegarde » avec détection des doublons ;
 - « Sauvegarder tout » : copie de toutes les bibliothèques en un clic.
 
 **Éditeur** :

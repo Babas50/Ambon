@@ -84,3 +84,9 @@ Encart A5 (anciens livrets seulement, plus proposé) : placé au centre du livre
 
 - Césure automatique : dépend des dictionnaires de Chromium, absents hors ligne dans Electron sous Linux. À vérifier sous Windows ; sinon, intégrer un dictionnaire français (Hyphenopoly, licence MIT).
 - Mise en page automatique : environ 2 s sur un livret chargé. Un cache des mesures est prévu si cela gêne.
+
+## Listes des chants, textes et notes (27/12/2026)
+
+- Pas de bouton « Modifier » : un clic sur la ligne ouvre la fiche, entièrement modifiable. Le texte est à gauche, le classement (moments, temps, étiquettes) à droite.
+- Suppression par cases à cocher, même pour une seule fiche. Une fiche masquée par un filtre est décochée : on ne supprime que ce qu'on voit.
+- « Annuler la suppression » remet les fiches, tant que l'écran de la bibliothèque reste ouvert.

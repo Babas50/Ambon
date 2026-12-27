@@ -5,11 +5,12 @@ Codé le 27/12/2026 après le « go » de Sébastien sur la maquette (dossier `e
 ## Décisions (27/12/2026)
 
 - **On écrit dans la page elle-même.** Le panneau de droite et la fenêtre flottante du 23/12/2026 disparaissent. Pour voir plus gros : zoom de la page, de « Page entière » à 200 %.
-- **Barre unique** : mise en forme à gauche, réglages du bloc à droite (colonnes, page suivante, ordre, copie, suppression). Quand une image est choisie, la barre montre ses réglages. Les images du bloc y ont une vignette : c'est le seul accès à un filigrane, placé derrière le texte.
-- **Menu « Plus »** : titre ou sous-titre à ajouter, « Rétablir l'original », « Ordre libre », logo de la paroisse.
+- **Barre fixe sur deux rangées** : « Texte » (mise en forme) et « Bloc » (colonnes, page suivante, ordre, copie, suppression, titre, « Rétablir l'original », logo). Mêmes boutons à la même place pour tous les blocs : un réglage sans objet est éteint, jamais retiré. Ce qui varie est en bout de rangée. Quand une image est choisie, la seconde rangée montre ses réglages. Les images du bloc y ont une vignette : c'est le seul accès à un filigrane, placé derrière le texte.
+- **Retirés** : le menu « Plus » (tout est visible) et « Ordre libre », qui n'autorisait qu'une suggestion d'échange de blocs. Un ancien livret où la case était cochée s'ouvre normalement.
 - **Volet de gauche repliable** : plan du livret, chants, textes, notes, images. Un clic sur un chant l'insère après le bloc sélectionné, là où un trait doré le montre. Si le bloc sélectionné est vide et de même nature, il est rempli.
 - **Marge** : ↑ ↓ ✕ à côté du passage où est le curseur, dans la marge de droite pour la seconde colonne. « Remettre » est au pied de l'écran.
-- **Pages côte à côte.** Le texte passe d'une page à l'autre pendant la frappe. Une page en trop est cernée de rouge, et le pied d'écran dit de combien le livret dépasse.
+- **Défilement vertical seulement.** Deux pages de front si la fenêtre est assez large, sinon une seule, la suite dessous. Le zoom ne dépasse jamais la largeur visible : le pied d'écran donne alors le zoom réel. L'aperçu avant impression n'est pas concerné.
+- Le texte passe d'une page à l'autre pendant la frappe. Une page en trop est cernée de rouge, et le pied d'écran dit de combien le livret dépasse.
 - **Bandeau** : au bas de l'écran, seulement s'il y a une alerte ou un réglage à signaler. « Chercher de la place » est au pied de l'écran.
 - **Ancien éditeur** gardé en secours pendant une version : bouton « Ancien éditeur » en haut. Le choix est gardé sur le poste.
 

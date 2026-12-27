@@ -45,7 +45,16 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
   let modifiee = false;
   const etat = { recherche: '', favoris: false, etiquette: '', tri: cfg.tris[0], filtres: cfg.filtres.map(() => '') };
 
-  const zoneListe = h('ul', { class: 'liste-fiches', role: 'listbox', 'aria-label': cfg.titre });
+  /** Fiches cochées pour une suppression groupée. */
+  const cochees = new Set<string>();
+  let affichees: T[] = [];
+  const toutCocher = h('input', { type: 'checkbox' }) as HTMLInputElement;
+  const libelleCochees = h('span', { class: 'nombre-cochees', 'aria-live': 'polite' });
+  const boutonSupprimer = h('button', { class: 'danger', onclick: () => void supprimerCochees() }, 'Supprimer');
+  const barreSelection = h('div', { class: 'barre-selection' }, h('label', { class: 'case' }, toutCocher, libelleCochees), h('span', { class: 'espace' }), boutonSupprimer);
+  const retour = h('div', { class: 'retour-suppression', role: 'status', hidden: true });
+
+  const zoneListe = h('ul', { class: 'liste-fiches', 'aria-label': cfg.titre });
   const zoneFiche = h('section', { class: 'fiche', 'aria-label': 'Fiche' });
   const compte = h('span', { class: 'compte' });
   const choixEtiquette = h('select', { 'aria-label': 'Filtrer : Étiquette' }) as HTMLSelectElement;
@@ -68,6 +77,11 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
         cfg.filtres.every((flt, i) => !etat.filtres[i] || flt.test(f, etat.filtres[i])),
     );
     visibles = trier(visibles, etat.tri, { nom: cfg.nom, ajout: (f) => f.cree, modification: (f) => f.modifie, utilisation: cfg.utilisation, date: (f) => (f as unknown as { date?: string }).date ?? '' });
+    affichees = visibles;
+    // Une fiche masquée par un filtre n'est plus cochée : on ne supprime que ce qu'on voit.
+    const vues = new Set(visibles.map((f) => f.id));
+    for (const id of [...cochees]) if (!vues.has(id)) cochees.delete(id);
+    majSelection();
     compte.textContent = `${visibles.length} / ${fiches.length}`;
     zoneListe.replaceChildren();
     if (!visibles.length) zoneListe.append(h('li', { class: 'vide' }, fiches.length ? 'Aucune fiche ne correspond.' : `Bibliothèque vide. Utilisez « ${cfg.libelleAjout} » ou un bouton d’import.`));
@@ -75,17 +89,76 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
       zoneListe.append(
         h(
           'li',
-          { role: 'option', 'aria-selected': String(f.id === courante?.id) },
+          { 'aria-current': String(f.id === courante?.id), 'data-id': f.id, class: cochees.has(f.id) ? 'cochee' : '' },
+          caseDe(f),
           h(
             'button',
             { class: 'ligne-fiche', onclick: () => void ouvrir(f) },
             h('span', { class: 'nom' }, f.favori ? '★ ' : '', cfg.nom(f) || '(sans titre)'),
             h('small', {}, cfg.detail(f)),
           ),
-          h('button', { class: 'action-ligne', 'aria-label': `Modifier : ${cfg.nom(f)}`, onclick: () => void modifierFiche(f) }, 'Modifier'),
-          h('button', { class: 'action-ligne danger', 'aria-label': `Supprimer : ${cfg.nom(f)}`, onclick: () => void supprimerFiche(f) }, 'Supprimer'),
         ),
       );
+  };
+
+  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+  const caseDe = (f: T) => {
+    const c = h('input', { type: 'checkbox', checked: cochees.has(f.id), 'aria-label': `Cocher : ${cfg.nom(f) || '(sans titre)'}` }) as HTMLInputElement;
+    c.addEventListener('change', () => {
+      if (c.checked) cochees.add(f.id);
+      else cochees.delete(f.id);
+      c.closest('li')!.classList.toggle('cochee', c.checked);
+      majSelection();
+    });
+    return h('label', { class: 'case-fiche' }, c);
+  };
+
+  const majSelection = () => {
+    const n = cochees.size;
+    toutCocher.checked = !!n && n === affichees.length;
+    toutCocher.indeterminate = !!n && n < affichees.length;
+    toutCocher.disabled = !affichees.length;
+    libelleCochees.textContent = n ? `${pluriel(n, 'fiche')} cochée${n > 1 ? 's' : ''}` : 'Tout cocher';
+    boutonSupprimer.disabled = !n;
+  };
+  toutCocher.addEventListener('change', () => {
+    cochees.clear();
+    if (toutCocher.checked) affichees.forEach((f) => cochees.add(f.id));
+    afficherListe();
+  });
+
+  const supprimerCochees = async () => {
+    const lot = affichees.filter((f) => cochees.has(f.id));
+    const noms = lot.map((f) => `« ${cfg.nom(f) || '(sans titre)'} »`);
+    const suite = noms.length > 6 ? `${noms.slice(0, 6).join(', ')} et ${pluriel(noms.length - 6, 'autre')}` : noms.join(', ');
+    const enCours = modifiee && lot.some((f) => f.id === courante?.id) ? ' La fiche ouverte a des modifications non enregistrées, elles seront perdues.' : '';
+    if (!(await confirmer(`Supprimer ${pluriel(lot.length, 'fiche')}`, `${suite}. Les livrets déjà faits gardent leur contenu.${enCours}`, 'Supprimer'))) return;
+    for (const f of lot) await supprimer(cfg.collection, f.id);
+    if (lot.some((f) => f.id === courante?.id)) {
+      courante = null;
+      modifiee = false;
+      afficherFiche();
+    }
+    cochees.clear();
+    retour.hidden = false;
+    retour.replaceChildren(
+      h('span', {}, `${pluriel(lot.length, 'fiche')} supprimée${lot.length > 1 ? 's' : ''}.`),
+      h(
+        'button',
+        {
+          onclick: async () => {
+            // Une sauvegarde importée entre-temps a pu ramener une fiche : elle reste telle quelle.
+            const presentes = new Set(fiches.map((f) => f.id));
+            for (const f of lot) if (!presentes.has(f.id)) await enregistrer(cfg.collection, f as never, { garderDate: true });
+            retour.hidden = true;
+            await recharger();
+          },
+        },
+        'Annuler la suppression',
+      ),
+    );
+    await recharger();
   };
 
   const quitterSiModifiee = async () => !modifiee || (await confirmer('Modifications non enregistrées', 'Abandonner les modifications de la fiche en cours ?', 'Abandonner'));
@@ -97,23 +170,6 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
     modifiee = nouvelle;
     afficherFiche();
     afficherListe();
-  };
-
-  /** « Modifier » : ouvre la fiche (sauf si elle l'est déjà) et place le curseur dans son premier champ. */
-  const modifierFiche = async (f: T) => {
-    if (courante?.id !== f.id) await ouvrir(f);
-    if (courante?.id === f.id) zoneFiche.querySelector<HTMLElement>('input')?.focus();
-  };
-
-  const supprimerFiche = async (f: T) => {
-    if (!(await confirmer('Supprimer la fiche', `Supprimer « ${cfg.nom(f)} » de la bibliothèque ? Les livrets déjà faits gardent leur contenu.`, 'Supprimer'))) return;
-    await supprimer(cfg.collection, f.id);
-    if (courante?.id === f.id) {
-      courante = null;
-      modifiee = false;
-      afficherFiche();
-    }
-    await recharger();
   };
 
   const enregistrerFiche = async (mode: 'remplacer' | 'variante') => {
@@ -161,13 +217,19 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
           h('button', { onclick: () => void enregistrerFiche('variante') }, 'Enregistrer comme variante'),
           h('button', { class: 'principal', onclick: () => void enregistrerFiche('remplacer') }, 'Enregistrer les modifications'),
         ];
-    zoneFiche.append(
-      ...cfg.formulaire(f, changer),
-      h('div', { class: 'ligne-champs' }, h('label', { class: 'case' }, favori, ' Favori'), champ('Étiquettes', etiquettes)),
+    const [titre, ...reste] = cfg.formulaire(f, changer);
+    const estTexte = (e: HTMLElement | string) => typeof e !== 'string' && e.classList.contains('texte-fiche');
+    const lecture = h('div', { class: 'fiche-lecture' }, titre, ...reste.filter(estTexte));
+    const classement = h(
+      'div',
+      { class: 'fiche-classement' },
+      ...reste.filter((e) => !estTexte(e)),
+      h('label', { class: 'case' }, favori, ' Favori'),
+      champ('Étiquettes', etiquettes),
       f.importe ? h('p', { class: 'vide' }, `Fiche importée de « ${f.importe.fichier} » le ${dateLisible(f.importe.date)}.`) : '',
       f.varianteDe ? h('p', { class: 'vide' }, 'Cette fiche est une variante d’une autre fiche.') : '',
-      h('div', { class: 'actions-fiche' }, ...boutons),
     );
+    zoneFiche.append(h('div', { class: 'fiche-colonnes' }, lecture, classement), h('div', { class: 'actions-fiche' }, ...boutons));
   };
 
   const sauvegarder = () => {
@@ -259,7 +321,7 @@ export async function ecranBibliotheque<T extends FicheCommune>(conteneur: HTMLE
         h('button', { class: 'principal', onclick: () => void ouvrir(cfg.nouvelle(), true) }, cfg.libelleAjout),
       ),
       h('div', { class: 'barre-filtres' }, recherche, favoris, ...filtres, choixEtiquette, tri, compte),
-      h('div', { class: 'corps-biblio' }, h('div', { class: 'colonne-liste' }, zoneListe), zoneFiche),
+      h('div', { class: 'corps-biblio corps-fiches' }, h('div', { class: 'colonne-liste' }, barreSelection, retour, zoneListe), zoneFiche),
     ),
   );
   afficherListe();

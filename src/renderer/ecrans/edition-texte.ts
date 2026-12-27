@@ -728,14 +728,7 @@ export class EditionTexte {
         groupe(
           'Interligne',
           this.interligne,
-          b('espaces', 'Retirer l’espace ajouté', 'Ce passage garde un espace avant ou après réglé dans une version précédente : revenir à l’espace normal', () =>
-            this.reglerParagraphe((p) => {
-              delete p.avant;
-              delete p.apres;
-            }),
-          ),
         ),
-        groupe('Insérer', b('saut', 'Saut de ligne', 'Saut de ligne (Entrée)', () => this.entree())),
         groupe(
           'Affichage',
           b('marques', h('span', {}, '¶', h('span', { class: 'mot' }, ' Marques')), 'Afficher les espaces, retours et insécables (jamais imprimés)', () => {
@@ -744,6 +737,17 @@ export class EditionTexte {
             this.placerCurseur();
           }),
         ),
+        // En dernier : ce bouton n'apparaît que sur d'anciens passages et ne doit décaler aucun autre.
+        groupe(
+          'Espace',
+          b('espaces', 'Retirer l’espace ajouté', 'Ce passage garde un espace avant ou après réglé dans une version précédente : revenir à l’espace normal', () =>
+            this.reglerParagraphe((p) => {
+              delete p.avant;
+              delete p.apres;
+            }),
+          ),
+        ),
+        groupe('Insérer', b('saut', 'Saut de ligne', 'Saut de ligne (Entrée)', () => this.entree())),
       ),
     );
   }

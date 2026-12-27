@@ -1,6 +1,6 @@
 // Suggestions pour gagner de la place (« Chercher de la place »). Chaque piste est essayée sur une copie du livret,
 // repaginée, et gardée si elle fait gagner de la place. Rien n'est appliqué sans clic (docs/APERCU-IMPRESSION.md).
-// L'ordre des blocs ne change que pour les blocs cochés « ordre libre » (choix E).
+// L'ordre des blocs n'est jamais remis en cause.
 
 import type { Livret } from '../model';
 import type { ImageBibliotheque } from '../library/images';
@@ -53,22 +53,6 @@ export function chercherDeLaPlace(livret: Livret, biblio: Map<string, ImageBibli
       }
     }
   }
-  // Échanges entre blocs « ordre libre » seulement.
-  const libres = livret.blocs.filter((b) => b.ordreLibre);
-  for (let a = 0; a < libres.length; a++)
-    for (let c = a + 1; c < libres.length; c++) {
-      const ba = libres[a];
-      const bc = libres[c];
-      pistes.push({
-        libelle: `Échanger « ${ba.titre} » et « ${bc.titre} »`,
-        appliquer: (l) => {
-          const x = l.blocs.findIndex((y) => y.id === ba.id);
-          const y = l.blocs.findIndex((z) => z.id === bc.id);
-          if (x < 0 || y < 0) return;
-          [l.blocs[x], l.blocs[y]] = [l.blocs[y], l.blocs[x]];
-        },
-      });
-    }
 
   const res: Suggestion[] = [];
   for (const piste of pistes) {
@@ -77,7 +61,7 @@ export function chercherDeLaPlace(livret: Livret, biblio: Map<string, ImageBibli
     const essai = paginer(copie, biblio, copie.reglages);
     const gainMm = (reference - encombrement(essai)) / MM;
     const suffit = essai.tient && !base.tient;
-    // Pour un échange, le gain se lit en blancs de coupure évités ; on garde aussi une piste qui fait tenir le livret.
+    // On garde aussi une piste au gain faible si elle fait tenir le livret.
     if (gainMm >= GAIN_MIN_MM || suffit) res.push({ ...piste, gainMm: Math.round(gainMm), suffit });
   }
   return res.sort((x, y) => Number(y.suffit) - Number(x.suffit) || y.gainMm - x.gainMm);

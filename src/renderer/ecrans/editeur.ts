@@ -597,8 +597,6 @@ function rendrePanneau() {
       libelle,
     );
   const choix = b.type === 'chant' ? [choisir('chants', 'Choisir un chant dans la bibliothèque')] : [choisir('textes', 'Choisir un texte dans la bibliothèque'), choisir('notes', 'Choisir une note dans la bibliothèque')];
-  const libre = h('input', { type: 'checkbox', checked: !!b.ordreLibre }) as HTMLInputElement;
-  libre.addEventListener('change', () => maj((x) => (x.ordreLibre = libre.checked || undefined)));
   const zoneTexte = new EditionTexte(
     {
       bloc: () => livret.blocs.find((x) => x.id === b.id)!,
@@ -616,7 +614,6 @@ function rendrePanneau() {
     { class: 'corps-panneau' },
     fenetre.ouverte ? h('p', { class: 'vide' }, 'Le texte est ouvert dans la fenêtre flottante.') : h('div', { class: 'cadre-texte' }, zoneTexte.texte, agrandir, zoneTexte.pied),
     ...choix,
-    h('label', { class: 'case-seule', title: 'Ambon peut proposer d’échanger ce bloc avec un autre bloc « ordre libre » pour gagner de la place. Jamais sans votre clic.' }, libre, 'Ordre libre (peut changer de place)'),
     ...images,
   );
   const pageSuivante = h(
@@ -815,7 +812,7 @@ function proposerDeLaPlace() {
     'Chercher de la place',
     liste.length
       ? [h('p', {}, 'Pistes mesurées sur une copie du livret, de la plus utile à la moins utile. Rien n’est changé sans votre clic.'), listeSuggestions(liste)]
-      : [h('p', {}, 'Aucune piste ne fait gagner de place. Pour échanger des blocs, cochez « Ordre libre » sur les blocs dont la place peut changer.')],
+      : [h('p', {}, 'Aucune piste ne fait gagner de place.')],
     [{ texte: 'Fermer', principal: true, action: () => undefined }],
   );
 }
