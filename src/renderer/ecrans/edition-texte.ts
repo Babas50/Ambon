@@ -62,6 +62,18 @@ const nombre = (v: number) => String(v).replace('.', ',');
 
 /** Réglages d'affichage gardés quand on change de bloc. */
 let marques = false;
+export const marquesAffichees = () => marques;
+/** Découpe un texte en rendant visibles les espaces, retours et insécables. */
+function marquer(texte: string): (string | HTMLElement)[] {
+  return texte
+    .split(/([ \u00a0\u2003\n])/)
+    .filter((m) => m)
+    .map((m) => {
+      const type = { ' ': 'espace', [INSECABLE]: 'insecable', [ESPACE_LARGE]: 'large', '\n': 'retour' }[m];
+      return type ? h('span', { class: `marque-${type}` }, m) : m;
+    });
+}
+
 /** Édition affichée : une seule à la fois, l'écoute de la sélection est commune. */
 let courante: EditionTexte | null = null;
 document.addEventListener('selectionchange', () => courante?.lireSelection());
@@ -69,26 +81,29 @@ document.addEventListener('selectionchange', () => courante?.lireSelection());
 export class EditionTexte {
   readonly barre: HTMLElement;
   readonly boutonOriginal: HTMLElement;
-  private readonly zone = h('div', { class: 'saisie', contenteditable: 'plaintext-only', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true', lang: 'fr' });
+  /** Élément où l'on écrit : une zone à part, ou les pages du livret (edition-page.ts). */
+  protected readonly zone: HTMLElement;
   /** ↑ ↓ ✕ du couplet du curseur, posés sur la marge. */
-  private readonly outils = h('div', { class: 'outils-para', role: 'group', hidden: true });
+  protected readonly outils = h('div', { class: 'outils-para', role: 'group', hidden: true });
   /** Texte et marge. */
-  readonly texte = h('div', { class: 'texte-suivi' }, this.zone, this.outils);
+  readonly texte: HTMLElement;
   /** Aide, couplets retirés à remettre, boutons des fiches. */
   readonly pied = h('div', { class: 'pied-texte' });
   /** Dernière sélection dans le texte, gardée quand on clique ailleurs. */
-  private curseur: Etendue | null = null;
+  protected curseur: Etendue | null = null;
   /** Style choisi sans sélection : il s'applique à ce qui sera tapé à cette position. */
-  private enAttente: { place: Place; style: Partial<Record<keyof StyleTexte, unknown>> } | null = null;
+  protected enAttente: { place: Place; style: Partial<Record<keyof StyleTexte, unknown>> } | null = null;
   /** Ligne vide laissée au milieu d'un couplet par Entrée : elle le sépare en deux dès que le curseur la quitte sans l'avoir remplie. */
-  private ligneVide: Place | null = null;
+  protected ligneVide: Place | null = null;
   /** Couplets choisis au début d'un accent composé : le navigateur les fusionne à sa façon, le modèle refait le remplacement. */
   private aComposer: Etendue | null = null;
   private boutons = new Map<string, HTMLButtonElement>();
   private readonly interligne = this.listeInterligne();
   private taille = h('output', { class: 'valeur', 'aria-label': 'Taille du texte' });
 
-  constructor(private readonly liens: LiensEdition, precedente: EditionTexte | null = null, private readonly fiche: TexteDeFiche | null = null) {
+  constructor(protected readonly liens: LiensEdition, precedente: EditionTexte | null = null, private readonly fiche: TexteDeFiche | null = null, pages: HTMLElement | null = null) {
+    this.zone = pages ?? h('div', { class: 'saisie', contenteditable: 'plaintext-only', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true', lang: 'fr' });
+    this.texte = pages ?? h('div', { class: 'texte-suivi' }, this.zone, this.outils);
     // Après une annulation, le panneau est refait : on garde la place du curseur.
     if (precedente) this.curseur = precedente.curseur;
     this.barre = this.construireBarre();
@@ -97,11 +112,17 @@ export class EditionTexte {
       this.curseur = null;
       this.rendre();
     });
+    // Sur les pages, les champs de la classe dérivée ne sont pas encore prêts : c'est elle qui démarre.
+    if (pages) return;
+    this.demarrer();
+    this.rendre();
+  }
+
+  protected demarrer() {
     courante = this;
     this.ecouter();
     // La hauteur des lignes change avec la largeur : les boutons de la marge suivent leur couplet.
     new ResizeObserver(() => this.placerOutils()).observe(this.zone);
-    this.rendre();
   }
 
   /** Paragraphe imprimé où se trouve le curseur (`paragraphes`, texte/riche.ts) et place dans son texte. */
@@ -136,20 +157,20 @@ export class EditionTexte {
   // ---------- Modèle ----------
 
   /** Paragraphes du bloc, avec au moins un paragraphe où écrire. */
-  private paras(): Paragraphe[] {
+  protected paras(): Paragraphe[] {
     const p = paragraphesEdition(this.liens.bloc());
     return p.some((x) => !x.retire) ? p : [...p, { segments: [] }];
   }
 
-  private visibles(paras = this.paras()): number[] {
+  protected visibles(paras = this.paras()): number[] {
     return paras.flatMap((p, i) => (p.retire ? [] : [i]));
   }
 
-  private nom(paras: Paragraphe[], i: number): string {
+  protected nom(paras: Paragraphe[], i: number): string {
     return this.fiche ? this.fiche.nommer(paras, i) : nomParagraphe(this.liens.bloc(), paras, i);
   }
 
-  private modifier(fn: (paras: Paragraphe[]) => void, fusion?: string) {
+  protected modifier(fn: (paras: Paragraphe[]) => void, fusion?: string) {
     this.ligneVide = null;
     this.liens.modifier((b) => {
       const paras: Paragraphe[] = structuredClone(this.paras());
@@ -159,7 +180,7 @@ export class EditionTexte {
   }
 
   /** Modification suivie d'un nouvel affichage, curseur à la place renvoyée par `fn`. */
-  private changer(fn: (paras: Paragraphe[]) => Place) {
+  protected changer(fn: (paras: Paragraphe[]) => Place) {
     let place!: Place;
     this.modifier((paras) => (place = fn(paras)));
     this.enAttente = null;
@@ -169,7 +190,7 @@ export class EditionTexte {
   }
 
   /** Parties de texte visées par une commande de style : la sélection, sinon le mot sous le curseur. */
-  private cibles(paras: Paragraphe[]): [Paragraphe, number, number][] {
+  protected cibles(paras: Paragraphe[]): [Paragraphe, number, number][] {
     const c = this.curseur;
     if (!c || !paras[c.debut.para]) return [];
     if (estVide(c)) {
@@ -195,7 +216,7 @@ export class EditionTexte {
     return p ? ({ ...styleCommun(p, c.debut.pos, c.debut.pos), ...this.enAttente?.style } as StyleTexte) : {};
   }
 
-  private styler(style: Partial<Record<keyof StyleTexte, unknown>>) {
+  protected styler(style: Partial<Record<keyof StyleTexte, unknown>>) {
     if (this.cibles(this.paras()).length) {
       this.modifier((paras) => this.cibles(paras).forEach((c) => appliquerStyle(...c, style)));
       this.rendre();
@@ -207,7 +228,7 @@ export class EditionTexte {
     this.majBarre();
   }
 
-  private basculer(cle: Bascule) {
+  protected basculer(cle: Bascule) {
     this.styler({ [cle]: this.styleActuel()[cle] ? undefined : true });
   }
 
@@ -223,7 +244,7 @@ export class EditionTexte {
   }
 
   /** Écrit un texte à la place de la sélection. */
-  private inserer(texte: string, ou: Etendue | null = this.curseur) {
+  protected inserer(texte: string, ou: Etendue | null = this.curseur) {
     if (!ou) return;
     this.changer((paras) => {
       const { para, pos } = ou.debut;
@@ -237,7 +258,7 @@ export class EditionTexte {
   }
 
   /** Entrée : retour à la ligne. Sur une ligne déjà vide, la suite devient un nouveau couplet ou paragraphe. */
-  private entree() {
+  protected entree() {
     const c = this.curseur;
     if (!c) return;
     const { para, pos } = c.debut;
@@ -254,7 +275,7 @@ export class EditionTexte {
   }
 
   /** Le curseur a quitté une ligne laissée vide : elle sépare deux couplets, comme annoncé sous le texte. */
-  private finirLigneVide() {
+  protected finirLigneVide() {
     const v = this.ligneVide;
     const c = this.curseur;
     if (!v || !c || (estVide(c) && c.debut.para === v.para && c.debut.pos === v.pos)) return;
@@ -266,7 +287,7 @@ export class EditionTexte {
   }
 
   /** Collage : une ligne vide dans le texte collé commence un nouveau couplet ou paragraphe. */
-  private coller(brut: string) {
+  protected coller(brut: string) {
     const c = this.curseur;
     if (!c || !brut) return;
     if (!/\n[ \t]*\r?\n/.test(brut.trim())) return this.inserer(brut.replace(/\r\n/g, '\n'));
@@ -284,7 +305,7 @@ export class EditionTexte {
   }
 
   /** Ctrl+Entrée : sépare le couplet à l'endroit du curseur ; les blancs autour disparaissent. */
-  private couperIci() {
+  protected couperIci() {
     const c = this.curseur;
     if (!c) return;
     this.changer((paras) => {
@@ -296,7 +317,7 @@ export class EditionTexte {
   }
 
   /** Retour arrière au début d'un couplet, ou Suppr à la fin : les deux couplets se rejoignent, sur une nouvelle ligne. */
-  private rejoindre(sens: -1 | 1) {
+  protected rejoindre(sens: -1 | 1) {
     const c = this.curseur!.debut;
     const visibles = this.visibles();
     const k = visibles.indexOf(c.para);
@@ -326,7 +347,7 @@ export class EditionTexte {
 
   // ---------- Affichage ----------
 
-  private rendre() {
+  protected rendre() {
     const paras = this.paras();
     const c = this.curseur;
     if (c && [c.debut, c.fin].some(({ para }) => !paras[para] || paras[para].retire)) this.curseur = null;
@@ -347,11 +368,7 @@ export class EditionTexte {
     for (const s of p.segments) {
       const span = h('span', { 'data-style': JSON.stringify(styleDe(s)) });
       habiller(span, s);
-      if (marques)
-        for (const m of s.texte.split(/([ \u00a0\u2003\n])/)) {
-          const type = { ' ': 'espace', [INSECABLE]: 'insecable', [ESPACE_LARGE]: 'large', '\n': 'retour' }[m];
-          if (m) span.append(type ? h('span', { class: `marque-${type}` }, m) : m);
-        }
+      if (marques) span.append(...marquer(s.texte));
       else span.textContent = s.texte;
       el.append(span);
     }
@@ -360,12 +377,12 @@ export class EditionTexte {
     return el;
   }
 
-  private elementDe(i: number): HTMLElement | null {
+  protected elementDe(i: number): HTMLElement | null {
     return this.zone.querySelector<HTMLElement>(`.para[data-para="${i}"]`);
   }
 
   /** Noms dans la marge, boutons du couplet du curseur et bas du texte. */
-  private majMarge(refaire = false) {
+  protected majMarge(refaire = false) {
     const paras = this.paras();
     for (const el of this.zone.querySelectorAll<HTMLElement>('.para')) {
       const nom = this.nom(paras, Number(el.dataset.para));
@@ -413,31 +430,22 @@ export class EditionTexte {
     this.pied.replaceChildren(h('span', { class: 'aide-saisie' }, `Ligne vide : nouveau ${chant ? 'couplet' : 'paragraphe'}.`), ...boutonsFiche, ...retires);
   }
 
-  private placerOutils() {
+  protected placerOutils() {
     const el = this.outils.hidden ? null : this.elementDe(Number(this.outils.dataset.para));
     if (el) this.outils.style.top = `${el.offsetTop + 19}px`;
   }
 
   // ---------- Saisie ----------
 
-  private ecouter() {
+  protected ecouter() {
     const z = this.zone;
     z.addEventListener('focusin', () => (courante = this));
     z.addEventListener('beforeinput', (e) => this.avantSaisie(e));
     z.addEventListener('input', (e) => {
       if (!(e as InputEvent).isComposing) this.apresSaisie();
     });
-    z.addEventListener('compositionstart', () => {
-      this.lireSelection();
-      const c = this.curseur;
-      this.aComposer = c && c.debut.para !== c.fin.para ? c : null;
-    });
-    z.addEventListener('compositionend', (e) => {
-      const ou = this.aComposer;
-      this.aComposer = null;
-      if (ou) this.inserer(e.data, ou);
-      else this.apresSaisie();
-    });
+    z.addEventListener('compositionstart', () => this.debutComposition());
+    z.addEventListener('compositionend', (e) => this.finComposition(e.data));
     z.addEventListener('paste', (e) => {
       e.preventDefault();
       this.lireSelection();
@@ -446,7 +454,7 @@ export class EditionTexte {
     const copier = (e: ClipboardEvent) => {
       e.preventDefault();
       this.lireSelection();
-      const texte = this.curseur && !estVide(this.curseur) ? this.cibles(this.paras()).map(([p, a, b]) => texteDe(p).slice(a, b)).join('\n\n') : '';
+      const texte = this.texteChoisi();
       if (texte) e.clipboardData?.setData('text/plain', texte);
       return !!texte;
     };
@@ -461,7 +469,24 @@ export class EditionTexte {
       });
   }
 
-  private avantSaisie(e: InputEvent) {
+  protected debutComposition() {
+    this.lireSelection();
+    const c = this.curseur;
+    this.aComposer = c && c.debut.para !== c.fin.para ? c : null;
+  }
+
+  protected finComposition(texte: string) {
+    const ou = this.aComposer;
+    this.aComposer = null;
+    if (ou) this.inserer(texte, ou);
+    else this.apresSaisie();
+  }
+
+  protected texteChoisi(): string {
+    return this.curseur && !estVide(this.curseur) ? this.cibles(this.paras()).map(([p, a, b]) => texteDe(p).slice(a, b)).join('\n\n') : '';
+  }
+
+  protected avantSaisie(e: InputEvent) {
     // `selectionchange` arrive après coup : relire la position avant d'agir.
     this.lireSelection();
     const c = this.curseur;
@@ -507,7 +532,7 @@ export class EditionTexte {
   }
 
   /** Relit le texte après une frappe. Si le navigateur a changé la structure (accent composé sur plusieurs couplets), elle est refaite. */
-  private apresSaisie() {
+  protected apresSaisie() {
     const attente = this.enAttente;
     this.enAttente = null;
     const ici = this.lireEtendue()?.fin ?? null;
@@ -562,7 +587,7 @@ export class EditionTexte {
     return segments;
   }
 
-  private raccourci(e: KeyboardEvent) {
+  protected raccourci(e: KeyboardEvent) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const action = {
       g: () => this.basculer('gras'),
@@ -624,7 +649,7 @@ export class EditionTexte {
     this.majBarre();
   }
 
-  private placerCurseur() {
+  protected placerCurseur() {
     const c = this.curseur;
     if (!c || !this.zone.isConnected) return;
     const borne = ({ para, pos }: Place): [Node, number] | null => {
@@ -650,7 +675,7 @@ export class EditionTexte {
   }
 
   /** Fait défiler juste assez pour voir la ligne du curseur : un paragraphe peut être plus haut que la fenêtre. */
-  private montrerCurseur() {
+  protected montrerCurseur() {
     const cadre = conteneurDefilant(this.texte)?.getBoundingClientRect();
     const r = getSelection()!.getRangeAt(0).cloneRange();
     r.collapse(false);
@@ -713,7 +738,7 @@ export class EditionTexte {
         groupe('Insérer', b('saut', 'Saut de ligne', 'Saut de ligne (Entrée)', () => this.entree())),
         groupe(
           'Affichage',
-          b('marques', '¶ Marques', 'Afficher les espaces, retours et insécables (jamais imprimés)', () => {
+          b('marques', h('span', {}, '¶', h('span', { class: 'mot' }, ' Marques')), 'Afficher les espaces, retours et insécables (jamais imprimés)', () => {
             marques = !marques;
             this.rendre();
             this.placerCurseur();
@@ -755,7 +780,7 @@ export class EditionTexte {
     ]);
   }
 
-  private majBarre() {
+  protected majBarre() {
     const c = this.curseur;
     const p = c ? this.paras()[c.debut.para] : undefined;
     const style = this.styleActuel();
@@ -784,7 +809,7 @@ export class EditionTexte {
 }
 
 /** Le clic sur un bouton ne doit pas faire perdre la sélection du texte. */
-function sansPerdreLaSelection<T extends HTMLElement>(b: T): T {
+export function sansPerdreLaSelection<T extends HTMLElement>(b: T): T {
   b.addEventListener('mousedown', (e) => e.preventDefault());
   return b;
 }

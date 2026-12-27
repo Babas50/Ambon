@@ -36,6 +36,8 @@ const verifier = (cond, msg, detail) => {
 const navigateur = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } });
 try {
   const page = await navigateur.newPage({ viewport: { width: 1440, height: 920 } });
+  // Panneau de droite et fenêtre flottante : l'ancien éditeur, gardé en secours. L'écriture sur la page : test-page.mjs.
+  await page.addInitScript(() => localStorage.setItem('ambon.editeur', 'ancien'));
   const erreurs = [];
   const requetes = [];
   page.on('pageerror', (e) => erreurs.push(e.message));

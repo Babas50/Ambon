@@ -22,7 +22,8 @@ const texteNote = 'Complément imprimable venu des notes.';
 await page.evaluate((contenu) => window.ambonBdd.enregistrer('notes', { id: 'note_test', titre: 'Note de test', type: 'Extrait', contenu, favori: false, etiquettes: ['essai'], cree: '2026-12-24T10:00:00.000Z', modifie: '' }), texteNote);
 await page.getByRole('button', { name: '+ Texte' }).click();
 await page.waitForTimeout(200);
-await page.getByRole('button', { name: 'Choisir une note' }).click();
+// Écriture sur la page : le bloc vide sélectionné est rempli par la note choisie dans le volet.
+await page.locator('.rail [data-volet="notes"]').click();
 await page.locator('.ligne-choix', { hasText: 'Note de test' }).click();
 await page.waitForTimeout(400);
 for (const type of ['pdf-impression', 'pdf-leger', 'png']) {
