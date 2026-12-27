@@ -92,7 +92,7 @@ Principe : **rien ne bouge dans l'ordre du livret sans accord**. L'ordre d'une m
 
 Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler la défait). Ambon ne propose jamais de changer l'ordre des blocs : la case « ordre libre » (choix E) a été retirée le 27/12/2026 à la demande de Sébastien.
 
-**Étape 4, remplissage harmonieux (option)** : quand tout tient avec de la marge, l'espace restant d'une page peut être réparti entre ses blocs (espacement jusqu'à 150 %) au lieu de rester en bas. Sauf la dernière page, qui garde les crédits en pied. Désactivé par défaut (choix F).
+**Étape 4, remplissage harmonieux (option)** : quand tout tient avec de la marge, l'espace restant d'une page peut être réparti entre ses blocs (espacement jusqu'à 150 %) au lieu de rester en bas. Désactivé par défaut (choix F).
 
 ### 4. Dépassement de 4 pages
 
@@ -107,7 +107,7 @@ Chaque piste a un bouton « Appliquer » ; elle passe par l'historique (Annuler 
 
 ### 5. Cohérence avec les exports
 
-- L'aperçu et les trois exports appellent la même fonction de pagination en mode impression, avec les mêmes réglages : mêmes coupures, même numérotation, mêmes crédits en dernière page.
+- L'aperçu et les trois exports appellent la même fonction de pagination en mode impression, avec les mêmes réglages : mêmes coupures, même numérotation.
 - PDF léger : seules les images matricielles sont recompressées (150 points par pouce) ; leur taille affichée ne change pas, donc la mise en page est identique. La vue « Mail » de l'aperçu montre les images non recompressées ; la différence de netteté n'est pas visible à l'écran.
 - PDF d'impression : la vue « Feuilles à imprimer » utilise `imposer()` ; la ligne de pli et les contours de marges sont des éléments d'écran, absents du DOM d'impression.
 - Test prévu (dans `scripts/test-prototype.mjs`) : pour le livret de démonstration et un livret qui déborde, comparer la liste des coupures (bloc, paragraphe, ligne) de l'aperçu et du DOM d'export ; vérifier que les règles de veuves et orphelines sont respectées et qu'aucune page en trop n'est exportée.

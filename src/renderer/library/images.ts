@@ -1,4 +1,4 @@
-// Bibliothèque d'images : chaque image porte sa source, son auteur et sa licence.
+// Bibliothèque d'images : fonds Ambon et images importées.
 
 export interface ImageBibliotheque {
   id: string;
@@ -8,11 +8,6 @@ export interface ImageBibliotheque {
   usage: ('illustration' | 'filigrane' | 'ornement' | 'logo')[];
   /** Largeur / hauteur. */
   ratio: number;
-  auteur: string;
-  source: string;
-  licence: string;
-  urlLicence: string;
-  creditObligatoire: boolean;
   dateAjout: string;
   /** Pour les images matricielles : dimensions en pixels (alerte si trop petite à l'impression). */
   pixels?: { largeur: number; hauteur: number };
@@ -54,7 +49,7 @@ export async function chargerBibliotheque(): Promise<Map<string, ImageBibliotheq
   return cache;
 }
 
-/** Change une image du fonds Ambon : titre, thèmes, usage, ou retrait de la liste. Le dessin et sa licence restent. */
+/** Change une image du fonds Ambon : titre, thèmes, usage, ou retrait de la liste. Le dessin reste. */
 export async function enregistrerImageFonds(biblio: Map<string, ImageBibliotheque>, img: ImageBibliotheque) {
   biblio.set(img.id, img);
   await enregistrer('images', { ...img, perso: false });

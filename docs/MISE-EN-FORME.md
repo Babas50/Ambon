@@ -15,7 +15,7 @@ Décidé et codé le 23/12/2026, d'après la maquette validée par Sébastien (d
 
 ## Simplification (décisions de Sébastien, 23/12/2026)
 
-- **Droits et source** : le statut des droits (textes, chants, images) et la source des textes et chants sont supprimés partout. Cela annule la décision figée « statut des droits sur chaque texte, chant et image » et la mention « © » imprimée en dernière page. Raison donnée : il travaille avec des bibliothèques personnelles. Restent : source, auteur, licence et crédit obligatoire des images. Conversion des données : [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Bibliothèques personnelles** : aucune notion de droits, de licence, d'auteur, de source ou de cote, sur les textes, les chants, les notes et les images (décidé le 23/12/2026, étendu aux images le 27/12/2026).
 - **Barre allégée** : boutons Ligne vide, Insécable, Espace large, Tout le bloc, Supprimer la sélection, Couper avec marque et Couper ici supprimés, ainsi que les listes Espace avant et Espace après. Même barre dans les fiches et à l'import.
 - Les raccourcis Ctrl+Entrée et Ctrl+Maj+Espace restent : le premier est nécessaire aux chants importés sans repère.
 - Un espace avant ou après réglé auparavant reste imprimé, pour ne pas changer les livrets existants. Le bouton « Retirer l'espace ajouté » n'apparaît que sur ces passages.
@@ -29,7 +29,6 @@ Décidé et codé le 23/12/2026, d'après la maquette validée par Sébastien (d
 - **Fenêtre flottante** : la barre en haut, tout le texte en dessous. On l'ouvre par l'icône d'agrandissement dans le coin du texte, ou par un double-clic sur le bloc dans la page. Le bouton séparé « Agrandir le texte » est supprimé. Elle s'ouvre à droite, sur le panneau, pour laisser la page visible ; elle se déplace, se redimensionne et suit le bloc choisi. « Réduire » ou Échap ramène le texte dans le panneau. En bas, un zoom d'affichage (100, 125 ou 150 %, 150 % par défaut, choix gardé) et la mention « Texte agrandi à l'écran, taille imprimée inchangée » (24/12/2026) : 100 % est la taille du panneau, et le livret n'est jamais touché.
 - **L'aperçu suit l'édition** (24/12/2026) : la vue va au couplet ou paragraphe du curseur quand il change, ou quand il passe sur une autre page. Elle ne bouge ni à chaque lettre, ni s'il est déjà visible. Si l'on défile à la main, elle attend le prochain changement de passage.
 - Les fiches des bibliothèques et l'écran d'import utilisent la même zone, sans la fenêtre flottante.
-- **Auteurs et cote des chants supprimés** partout : fiches, import, impression et alerte avant export. Conversion des données : [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Positions des images (décision de Sébastien, 23/12/2026)
 

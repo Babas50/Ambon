@@ -1,6 +1,6 @@
 # Fonctions d'Ambon
 
-État à la version 0.12.0. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
+État à la version 0.12.0, avec en plus le retrait des crédits d'images, qui paraîtra dans la version suivante. Une feuille A4 paysage pliée en deux (4 pages A5), extensible par feuilles de 4 pages après alerte et confirmation.
 
 **Bibliothèques** (base SQLite locale, un seul fichier) :
 
@@ -9,7 +9,7 @@
 - Textes : lectures, psaumes, prières, référence biblique, année A, B ou C, temps liturgique ;
 - Notes : notes personnelles et extraits, même éditeur que les textes, type, étiquettes, date de création, à insérer dans un livret comme compléments ;
 - Import de chants, de textes et de notes depuis Word (.docx) et PDF avec texte : un fichier par fiche ou dossier entier, gras, italique, souligné et retours à la ligne repris, écran de vérification avant enregistrement, doublons et fichiers illisibles signalés ;
-- Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation, licence ;
+- Images : fonds Ambon et images importées, modifiables et supprimables (une image du fonds supprimée peut être remise), filtres par thème, usage, orientation ;
 - Archives : anciens livrets Word convertis en PDF allégés par Word ou LibreOffice, ou PDF ajoutés directement, classés par date, voir [docs/ARCHIVES.md](ARCHIVES.md) ;
 - Convertir Word en PDF : un dossier de documents Word donne des PDF allégés à côté des originaux, sans logiciel à installer, voir [docs/CONVERTISSEUR.md](CONVERTISSEUR.md) ;
 - Paroisse : une seule, avec ses communes et son logo, repris dans les nouveaux livrets ; les livrets déjà faits gardent l'ancien nom et l'ancien logo ;
@@ -28,11 +28,11 @@
 - exports PDF d'impression imposé (recto 4 et 1, verso 2 et 3), PDF léger pour mail, PNG à 300 points par pouce ;
 - alertes avant export ;
 - « Page suivante » pour qu'un texte ou un chant commence toujours en haut d'une page ;
-- fonds de 55 images originales (illustrations, filigranes, ornements) avec source, auteur et licence ;
-- import d'images personnelles (logo de la paroisse, photos) avec source, auteur et licence ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
+- fonds de 55 images originales (illustrations, filigranes, ornements) ;
+- import d'images personnelles (logo de la paroisse, photos) ; le logo se place en haut à gauche de la première page, à côté du titre ; alerte si une image est trop petite pour l'impression.
 
 Aucun texte liturgique ni chant n'est fourni. Le livret de démonstration (`?demo=1`) ne contient qu'un texte de remplissage neutre.
 
 **Mise à jour** : Ambon vérifie une fois par jour (ou sur demande, bouton « ? ») s'il existe une version plus récente sur GitHub, propose une sauvegarde complète, la télécharge, contrôle son empreinte, puis demande de redémarrer pour terminer. Voir [docs/MISE-A-JOUR.md](MISE-A-JOUR.md).
 
-L'import AELF, abandonné le 23/12/2026, est retiré depuis la version 0.6.0. Import Word et PDF : voir [docs/IMPORT.md](IMPORT.md).
+Import Word et PDF : voir [docs/IMPORT.md](IMPORT.md).

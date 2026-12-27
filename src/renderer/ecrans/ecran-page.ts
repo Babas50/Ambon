@@ -301,7 +301,7 @@ export class EcranPage {
     const r = this.hote.reglagesImage(b, img);
     this.droite.replaceChildren(
       h('button', { onclick: () => this.choisir(b.id) }, '← Texte'),
-      h('span', { class: 'nom-image' }, h('b', {}, info?.titre ?? 'Image introuvable'), info ? h('small', { title: `${info.auteur}, ${info.licence}` }, `${info.auteur}, ${info.licence}`) : null),
+      h('span', { class: 'nom-image' }, h('b', {}, info?.titre ?? 'Image introuvable')),
       h('label', {}, 'Placement', r.placement),
       r.largeur,
       r.opacite,

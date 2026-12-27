@@ -137,7 +137,6 @@ button[aria-pressed='true'] { background: var(--bleu); color: #fff; border-color
 .carte-image.image-selectionnee { border-color: var(--or); box-shadow: 0 0 0 2px var(--or); }
 .carte-image .entete-carte { display: flex; gap: 8px; align-items: center; }
 .carte-image .entete-carte img { width: 40px; height: 40px; object-fit: contain; }
-.carte-image .licence { font-size: 11px; color: var(--gris); }
 .curseur { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 6px; font-size: 12px; }
 .vide { color: var(--gris); font-style: italic; }
 
@@ -202,9 +201,6 @@ button.danger:hover { border-color: var(--rouge); }
 .vignette.choisie { border-color: var(--bleu); box-shadow: 0 0 0 2px var(--bleu); }
 .apercu-fiche { max-width: 260px; max-height: 200px; object-fit: contain; align-self: flex-start; border: 1px solid var(--bord); border-radius: 6px; padding: 6px; background: #fff; }
 .apercu-import { max-height: 110px; max-width: 200px; object-fit: contain; align-self: center; }
-.meta { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0; }
-.meta dt { color: var(--gris); font-weight: 600; font-size: 12px; }
-.meta dd { margin: 0; }
 .zone-logo { display: flex; gap: 10px; align-items: center; }
 .zone-logo img { width: 90px; height: 90px; object-fit: contain; border: 1px solid var(--bord); border-radius: 6px; background: #fff; }
 .corps-livrets { display: grid; grid-template-columns: 240px 1fr; min-height: 0; }
@@ -433,7 +429,6 @@ button.discret { border-color: transparent; color: var(--gris); font-size: 13px;
 .image-du-bloc img { display: block; width: 100%; height: 24px; object-fit: contain; }
 .sur-image .curseur { grid-template-columns: auto 130px 40px; font-size: 13px; }
 .nom-image { max-width: 260px; }
-.nom-image small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gris); font-size: 11px; }
 .rail { flex: none; width: 76px; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; background: #fff; border-right: 1px solid var(--bord); }
 .rail button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-color: transparent; font-size: 12px; }
 .rail .icone svg { width: 20px; height: 20px; stroke-width: 1.3; }

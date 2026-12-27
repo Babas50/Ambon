@@ -12,9 +12,8 @@ export type Collection = (typeof COLLECTIONS)[number];
 const SCHEMA = 3;
 
 /**
- * Champs abandonnés le 23/12/2026 : statut des droits et source des textes (schéma 2), auteurs et cote des chants
- * (schéma 3). Retirés d'une fiche ; indique si elle a changé.
- * La source, l'auteur et la licence des images restent : ils servent aux crédits.
+ * Champs abandonnés, retirés d'une fiche (schémas 2 et 3) ; indique si elle a changé.
+ * Les anciens champs des images ne sont ni lus ni affichés, mais ce qui a été saisi reste dans la base.
  */
 function retirerAnciensChamps(c: Collection, fiche: unknown): boolean {
   let change = false;

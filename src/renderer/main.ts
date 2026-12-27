@@ -221,7 +221,7 @@ async function demarrer() {
   } else await aller('livrets');
   document.body.dataset.pret = '1';
   const copie = await copieMigration();
-  if (copie) informer('Bibliothèques mises à jour', `Les auteurs et la cote des chants, le statut des droits et la source des textes ne sont plus utilisés par Ambon : ils ont été retirés des fiches. Tout ce qui était noté est conservé dans une copie faite juste avant : ${copie}`);
+  if (copie) informer('Bibliothèques mises à jour', `D’anciens champs qui ne servent plus ont été retirés des fiches. Tout ce qui était noté est conservé dans une copie faite juste avant : ${copie}`);
   void verifierAuDemarrage({ sauvegarder: copierTout, avantRedemarrage });
 }
 

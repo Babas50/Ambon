@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Génère le fonds d'images originales d'Ambon (SVG) et leur manifeste (source, auteur, licence).
+"""Génère le fonds d'images originales d'Ambon (SVG) et leur manifeste.
 
-Toutes les images sont des créations originales dessinées par ce script : aucune n'est copiée
-d'une œuvre existante. Relancer le script régénère les fichiers à l'identique.
+Toutes les images sont dessinées par ce script. Relancer le script régénère les fichiers à l'identique.
 Usage : python3 scripts/generer_images.py
 """
 import json
@@ -11,10 +10,6 @@ import os
 
 DOSSIER = os.path.join(os.path.dirname(__file__), '..', 'public', 'bibliotheque', 'images')
 ENCRE = '#2b2b2b'
-AUTEUR = 'Projet Ambon (dessin vectoriel original généré par programme, avec l’aide de Claude, IA d’Anthropic)'
-SOURCE = 'Création originale Ambon, scripts/generer_images.py'
-LICENCE = 'CC0 1.0 (domaine public)'
-URL_LICENCE = 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr'
 DATE = '2026-12-16'
 DATE_AJOUTS = '2026-12-23'
 
@@ -824,11 +819,6 @@ def main():
                 'theme': themes,
                 'usage': usages,
                 'ratio': ratio(contenu),
-                'auteur': AUTEUR,
-                'source': SOURCE,
-                'licence': LICENCE,
-                'urlLicence': URL_LICENCE,
-                'creditObligatoire': False,
                 'dateAjout': date,
             }
         )

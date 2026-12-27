@@ -1,19 +1,18 @@
 # Import de textes, de chants et de notes depuis Word et PDF
 
-Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows ni sur de vrais fichiers de la paroisse. L'import AELF est retiré.
+Statut : **codé** le 23/12/2026, après le « go » de Sébastien. Pas encore essayé sous Windows ni sur de vrais fichiers de la paroisse.
 
 ## Décisions
 
 Décidé par Sébastien le 23/12/2026 :
 
-- L'import AELF est abandonné.
 - Les textes et chants s'importent depuis des fichiers Word et PDF.
 - Sa bibliothèque personnelle est sous Word, avec **un fichier par chant ou par texte**.
 - Première version : Word et PDF avec texte sélectionnable. La lecture des PDF scannés et des photos est reportée à une seconde étape.
 
 - « Go » de codage pour l'ensemble : un fichier égale une fiche, import d'un dossier entier, nom du fichier comme titre, découpage sur les lignes vides avec coupe à la main en repli, relecture avant enregistrement, doublons et fichiers illisibles signalés.
 - Notes, le 24/12/2026 : même import que les textes, depuis la bibliothèque des notes. Type « Note personnelle » par défaut, à changer sur l'écran de vérification.
-- Décision suivante, le même jour que l'import : statut des droits et source supprimés partout, donc aussi à l'import ; « Couper ici » n'a plus de bouton, Ctrl+Entrée fait la même chose. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
+- Décision suivante, le même jour que l'import : « Couper ici » n'a plus de bouton, Ctrl+Entrée fait la même chose. Voir [MISE-EN-FORME.md](MISE-EN-FORME.md).
 
 Les exports ne changent pas : PDF et PNG, pas d'export Word.
 
@@ -145,12 +144,6 @@ Lancer cette seconde étape demande d'abord un essai sur quelques scans réels :
 - Les deux bibliothèques sont intégrées à l'interface à la compilation (`devDependencies`) : l'installeur n'embarque pas leurs dossiers complets.
 - Code : `src/renderer/import/` (lecture et découpage), `ecrans/import.ts` (choix des fichiers et écran de vérification), `ecrans/texte-fiche.ts`, `texte/fiche.ts`.
 - **OCR** (seconde étape) : `tesseract.js` fonctionne hors ligne avec un fichier de langue français, mais ne lit pas les PDF. Il faut d'abord convertir chaque page en image avec `pdf.js`.
-
-## Retrait de l'import AELF
-
-Fait le 23/12/2026 : bouton, écran, conversion, accès réseau, autorisation `https://api.aelf.org`, tests et fiche d'essai sont retirés. La version 0.5.0 le contient encore.
-
-Gardé : les fiches déjà importées.
 
 ## Tests
 

@@ -196,7 +196,7 @@ document.addEventListener('wheel', (e) => (suiviEnPause ||= !!(e.target as Eleme
 function rendreApercu() {
   if (modeApercu) return rendreApercuImpression();
   resultat = paginer(livret, biblio, livret.reglages);
-  const pages = construireToutesLesPages(resultat, livret, biblio);
+  const pages = construireToutesLesPages(resultat);
   if (ecranPage) {
     ecranPage.afficherPages(pages);
     return rendreBandeau();
@@ -413,7 +413,7 @@ function rendreBibliotheque() {
         {
           class: 'vignette',
           'data-image-id': img.id,
-          title: `${img.titre}\n${img.auteur}, ${img.licence}\nCliquer pour ajouter au bloc sélectionné, ou glisser sur un bloc.`,
+          title: `${img.titre}\nCliquer pour ajouter au bloc sélectionné, ou glisser sur un bloc.`,
         },
         h('img', { src: urlImage(img), alt: '' }),
         h('span', {}, img.titre),
@@ -479,7 +479,7 @@ function carteImage(b: Bloc, img: ImageDansBloc) {
       'div',
       { class: 'entete-carte' },
       info ? h('img', { src: urlImage(info), alt: '' }) : null,
-      h('div', {}, h('b', {}, info?.titre ?? 'Image introuvable'), info ? h('div', { class: 'licence' }, `${info.auteur}, ${info.licence}`) : null),
+      h('b', {}, info?.titre ?? 'Image introuvable'),
     ),
     h('div', { class: 'champ' }, h('span', { class: 'libelle' }, 'Placement'), r.placement),
     r.largeur,

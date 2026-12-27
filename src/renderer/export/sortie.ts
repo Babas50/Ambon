@@ -64,7 +64,7 @@ function styleTaillePage(css: string) {
  */
 export function preparerImpression(livret: Livret, biblio: Map<string, ImageBibliotheque>, type: TypeSortie): () => void {
   const res = paginer(livret, biblio, livret.reglages);
-  const pages = construireToutesLesPages(res, livret, biblio);
+  const pages = construireToutesLesPages(res);
   const racine = document.getElementById('impression')!;
   racine.replaceChildren();
   racine.dataset.type = type;
