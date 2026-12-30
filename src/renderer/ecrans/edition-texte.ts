@@ -3,6 +3,7 @@
 // Le navigateur gère la frappe dans un paragraphe ; tout le reste (style, effacements, coupures, collage, retours
 // à la ligne) passe par le modèle, qui refait ensuite la zone.
 
+import { avis, menuContextuel } from '../menu';
 import type { Bloc, Paragraphe, Segment, StyleTexte } from '../model';
 import { habiller, habillerParagraphe, RETRAIT_MM } from '../layout/rendu';
 import {
@@ -462,11 +463,46 @@ export class EditionTexte {
     z.addEventListener('cut', (e) => copier(e) && this.inserer(''));
     z.addEventListener('drop', (e) => e.preventDefault());
     z.addEventListener('keydown', (e) => this.raccourci(e));
+    z.addEventListener('contextmenu', (e) => this.ouvrirMenu(e));
     for (const type of ['keyup', 'pointerup'] as const)
       z.addEventListener(type, () => {
         this.lireSelection();
         this.finirLigneVide();
       });
+  }
+
+  /** Vrai si l'on sait où couper et coller. */
+  protected aUnCurseur(): boolean {
+    return !!this.curseur;
+  }
+
+  /** Clic droit dans le texte : couper, copier, coller. */
+  private ouvrirMenu(e: MouseEvent) {
+    e.preventDefault();
+    if ((e.target as Element).closest('img, .filigrane, .frise')) return;
+    this.lireSelection();
+    if (!this.aUnCurseur()) return;
+    const rien = !this.texteChoisi();
+    // La touche « menu » du clavier ne donne pas de position : le menu s'ouvre alors au curseur.
+    const r = e.clientX || e.clientY ? null : getSelection()?.getRangeAt(0).getBoundingClientRect();
+    menuContextuel(r?.left ?? e.clientX, r?.bottom ?? e.clientY, [
+      // `execCommand` passe par les mêmes écouteurs `cut` et `copy` que le clavier.
+      { texte: 'Couper', raccourci: 'Ctrl+X', inactif: rien, action: () => void document.execCommand('cut') },
+      { texte: 'Copier', raccourci: 'Ctrl+C', inactif: rien, action: () => void document.execCommand('copy') },
+      {
+        texte: 'Coller',
+        raccourci: 'Ctrl+V',
+        action: () =>
+          void navigator.clipboard.readText().then(
+            (texte) => {
+              if (!texte) return;
+              this.lireSelection();
+              this.coller(texte);
+            },
+            () => avis('Coller impossible depuis le menu : utilisez Ctrl+V.'),
+          ),
+      },
+    ]);
   }
 
   protected debutComposition() {
