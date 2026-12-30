@@ -109,6 +109,10 @@ export class EditionPage extends EditionTexte {
     this.planche.querySelectorAll('.titre-livret.avec-effet').forEach((t) => t.classList.toggle('en-saisie', !!ici && ici.contains(t)));
   }
 
+  protected override aUnCurseur(): boolean {
+    return !!(this.curseur || this.champ);
+  }
+
   get enComposition() {
     return !!this.compose;
   }

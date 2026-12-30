@@ -1,5 +1,6 @@
 // Écran d'édition d'un livret : blocs, aperçu des pages, images aimantées, exports.
 
+import { avis } from '../menu';
 import type { Bloc, ImageDansBloc, Livret, PositionImage, TypeBloc } from '../model';
 import { LIBELLES_POSITION, POLICE_LISIBLE_MIN, REGLAGES_PAR_DEFAUT, libellePage, nouveauBloc, nouvelId, positionPour } from '../model';
 import type { ImageBibliotheque } from '../library/images';
@@ -10,7 +11,7 @@ import { controlerAvantExport, imagesTropPetites, preparerImpression, appliquerA
 import { installerGlisser, type SourceGlisser } from '../editor/glisser';
 import { chercherDeLaPlace, videImportant, type Suggestion } from '../layout/optimisation';
 import { construireApercu, resumeApercu, type VueApercu, type ZoomApercu } from './apercu';
-import { $, champ, h, icone, ICONES, modale } from '../ui';
+import { $, champ, h, icone, ICONES, modale, informer } from '../ui';
 import type { FicheLivret } from '../donnees/types';
 import { enregistrer, maintenant } from '../donnees/depot';
 import { choisirDansBibliotheque } from './choix';
@@ -1077,7 +1078,7 @@ function construireInterface(conteneur: HTMLElement) {
         sansPerdreLaSelection(h('button', { id: 'btn-annuler', class: 'avec-icone', onclick: annuler, title: 'Ctrl+Z' }, icone(ICONES.annuler), 'Annuler')),
         sansPerdreLaSelection(h('button', { id: 'btn-retablir', class: 'avec-icone', onclick: retablir, title: 'Ctrl+Y' }, icone(ICONES.retablir), 'Rétablir')),
         h('button', { onclick: lancerMiseEnPageAuto }, 'Mise en page automatique'),
-        h('button', { id: 'btn-apercu', 'aria-pressed': 'false', onclick: () => basculerApercu(!modeApercu) }, 'Aperçu avant impression'),
+        h('button', { id: 'btn-apercu', title: 'Ctrl+P', 'aria-pressed': 'false', onclick: () => basculerApercu(!modeApercu) }, 'Aperçu avant impression'),
         h('button', { class: 'principal', onclick: demanderExport }, 'Exporter'),
       ),
       ...(ecranPage
@@ -1190,7 +1191,20 @@ function construireInterface(conteneur: HTMLElement) {
   if (clavierInstalle) return;
   clavierInstalle = true;
   document.addEventListener('keydown', (e) => {
-    if (!ecranActif || document.querySelector('.modale')) return;
+    if (!ecranActif) return;
+    const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    // Même devant une fenêtre ouverte : le navigateur ne doit ni imprimer l'écran ni enregistrer la page.
+    if (ctrl && (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'p')) e.preventDefault();
+    if (document.querySelector('.modale')) return;
+    // Réflexes d'un traitement de texte : ils valent aussi depuis un champ de saisie.
+    if (ctrl && e.key.toLowerCase() === 's') {
+      if (!e.repeat) void confirmerEnregistrement();
+      return;
+    }
+    if (ctrl && e.key.toLowerCase() === 'p') {
+      if (!modeApercu) basculerApercu(true);
+      return;
+    }
     const dansChamp = (e.target as HTMLElement).closest('input, textarea, select');
     if (ecranPage && imageSelectionnee && !dansChamp && !modeApercu && ['Delete', 'Backspace', 'Escape'].includes(e.key)) {
       e.preventDefault();
@@ -1213,6 +1227,16 @@ function construireInterface(conteneur: HTMLElement) {
 export async function enregistrerLivretOuvert() {
   clearTimeout(minuterieSauvegarde);
   if (fiche) await enregistrer('livrets', { ...fiche, livret });
+}
+
+/** Ctrl+S : tout est déjà enregistré au fil de la frappe, on le fait sans attendre et on le dit. */
+async function confirmerEnregistrement() {
+  try {
+    await enregistrerLivretOuvert();
+    avis('Livret enregistré. Ambon enregistre aussi tout seul.');
+  } catch (e) {
+    informer('Enregistrement impossible', e instanceof Error ? e.message : String(e));
+  }
 }
 
 export async function fermerEditeur() {

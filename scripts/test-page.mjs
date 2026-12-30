@@ -688,6 +688,34 @@ try {
   verifier((await page.locator('.planche .titre-orne').count()) === 0 && (await titrePlat()), 'titre trop long : laissé sans effet');
   verifier(await page.getByText('Titre trop long pour les effets').isVisible(), 'titre trop long : signalé au pied de l’écran');
 
+  // 16. Réflexes de traitement de texte : menu du clic droit, Ctrl+S et Ctrl+P.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await ouvrir('b_chant');
+  const menu = page.locator('.menu-contextuel');
+  const choisir = (nom) => menu.getByRole('menuitem', { name: nom }).click();
+  await cliquer('b_chant', 'ligne deux', 0);
+  await page.mouse.click(...Object.values(await point('b_chant', 'ligne deux', 0)), { button: 'right' });
+  verifier((await menu.isVisible()) && (await menu.getByRole('menuitem', { name: 'Copier' }).isDisabled()), 'clic droit : menu, sans rien à copier');
+  await page.keyboard.press('Escape');
+  verifier((await menu.count()) === 0, 'Échap ferme le menu');
+  for (let i = 0; i < 'ligne '.length; i++) await page.keyboard.press('Shift+ArrowRight');
+  const clicDroit = async () => page.mouse.click(...Object.values(await point('b_chant', 'ligne deux', 2)), { button: 'right' });
+  const complet = await texte('b_chant');
+  await clicDroit();
+  await choisir('Couper');
+  await pause();
+  verifier((await texte('b_chant')) === complet.replace('ligne deux', 'deux'), 'menu : couper');
+  await page.mouse.click(...Object.values(await point('b_chant', 'deux du couplet', 0)), { button: 'right' });
+  await choisir('Coller');
+  await pause(200);
+  verifier((await texte('b_chant')) === complet, 'menu : coller');
+  await page.keyboard.press('Control+S');
+  await pause();
+  verifier(await page.getByText('Livret enregistré').isVisible(), 'Ctrl+S confirme l’enregistrement');
+  await page.keyboard.press('Control+P');
+  await pause(400);
+  verifier((await page.locator('#btn-apercu').getAttribute('aria-pressed')) === 'true', 'Ctrl+P ouvre l’aperçu avant impression');
+
   verifier(erreurs.length === 0, `aucune erreur JavaScript${erreurs.length ? ' : ' + [...new Set(erreurs)].join(' | ') : ''}`);
 } catch (e) {
   verifier(false, `essai interrompu : ${e.stack} ${erreurs.join(' | ')}`);

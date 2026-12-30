@@ -26,6 +26,13 @@ Codé après le « go » de Sébastien. Pas encore essayé sous Windows.
 - L'ancien éditeur affiche le titre sur une ligne : l'y modifier retire le retour à la ligne.
 - Code : `layout/titre.ts`, une lettre par élément SVG, identique à l'écran et dans les exports.
 
+## Réflexes de traitement de texte (27/12/2026)
+
+Codé après le « go » de Sébastien. Pas encore essayé sous Windows.
+
+- Ctrl+P ouvre l'aperçu avant impression. Ctrl+S enregistre sans attendre et le confirme. Les deux valent dans l'éditeur de livret.
+- Clic droit dans un texte, sur la page ou dans une fiche : « Couper », « Copier », « Coller ». Comme au clavier, seul le texte brut passe.
+
 ## Clavier
 
 - Entrée : à la ligne. Deux fois : nouveau couplet ou paragraphe. Laissé vide, il disparaît.

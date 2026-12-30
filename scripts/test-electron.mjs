@@ -26,6 +26,15 @@ await page.waitForTimeout(200);
 await page.locator('.rail [data-volet="notes"]').click();
 await page.locator('.ligne-choix', { hasText: 'Note de test' }).click();
 await page.waitForTimeout(400);
+// Menu du clic droit dans la vraie application : « Coller » lit le presse-papiers du système.
+await app.evaluate(({ clipboard }) => clipboard.writeText('collé par le menu '));
+await page.locator('.planche .bloc .corps p').first().click({ button: 'right' });
+await page.locator('.menu-contextuel').getByRole('menuitem', { name: 'Coller' }).click();
+await page.waitForTimeout(400);
+const colle = await page.evaluate(() => window.__ambon.livret().blocs.some((b) => b.texte.includes('collé par le menu')));
+console.log('Menu : coller', colle);
+if (!colle) process.exitCode = 1;
+await page.keyboard.press('Control+Z');
 // Titre avec courbure, relief et dégradé : il doit sortir à l'identique dans les trois exports.
 await page.evaluate(() => window.__ambon.modifier((l) => Object.assign(l.blocs.find((b) => b.type === 'titre'), { titre: 'Dimanche\nde la Pentecôte', effets: { courbure: 90, relief: true, degrade: 'bordeaux' } })));
 await page.waitForTimeout(300);
